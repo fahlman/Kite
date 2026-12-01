@@ -56,3 +56,10 @@ were empty, and no running measurement worker was observed.
   were created. CUA could not attach to the windowless menu-only app (two
   timeouts); UI behavior not yet verified. Added native Settings scene launch
   presentation for discoverable setup/reopening. Raw: `launch-01.log`.
+- Launch/UI 02: commit `6e86c9b`, build/run script exit 0. Native Settings opened
+  and its tabs, fields and controls were accessible. Saved a harmless, invalid
+  test credential in Keychain with no records configured and no token-test/API
+  action. Background registration succeeded but launchd reported helper spawn
+  failure (`OS_REASON_EXEC`). The XPC timeout exposed a continuation that never
+  resumed after session cancellation; fixed with an exactly-once Mutex waiter.
+  App sample: `app-stall.sample.txt`. Helper execution is not yet proven.
