@@ -1,0 +1,258 @@
+# macOS DDNS Client — Project Profile (product name pending)
+
+## Status and owning documents
+
+This is a planning-stage native Mac app. The folder currently contains the
+product plan and agent guidance; it has no application source, Xcode project,
+Git repository or remote, automated checks, or release process.
+
+- Read `AGENTS.md` for the installed shared development rules and their linked
+  workflow guides. `CLAUDE.md` points to that same entry point.
+- Read `CLOUDFLARE_DDNS_PLAN.md` for the product scope and requirements.
+- This profile records the current plan and shared requirements. Unresolved
+  design choices below are pending decisions, not approved implementation.
+- Ryan's requests in this chat are the record for the guidance setup and plan
+  revision. No GitHub work item exists for this folder yet.
+
+## Purpose, scope, and identity
+
+Build a proprietary, closed-source Cloudflare Dynamic DNS updater in Swift,
+presented as a native SwiftUI menu bar app. An optional per-user background
+helper performs scheduled updates while the UI app is closed.
+
+- The public product name is pending. Ryan rejected **Tether** because of the
+  existing TetherDNS Cloudflare DDNS project and **DynaLink** as too common.
+  Neither is the working name; the current project folder is unchanged.
+- Product type: Mac app with shared business logic and a non-UI helper.
+- Support Cloudflare only and explicitly configured, existing A/AAAA records.
+- Approved network modes: **Follow current connection** is the default;
+  **Designated network only** is an optional user-selected restriction. Both
+  continue to track changing public addresses through the Mac's connection.
+- Record creation, record deletion, a CLI, other providers, Intel builds, and
+  support for macOS versions below the recorded minimum are outside the
+  first-release scope.
+- Approved private source repository: **`fahlman/DDNS`**. It has not been created.
+  Keep source/history there and use a separate public download repository for
+  packaged apps and public release material. Proposed public destination:
+  `fahlman/DDNS-Releases`, pending Ryan's choice.
+- Approved app bundle identifier: **`com.fahlsing.DDNS`**. The display name does
+  not need to match it. Keep this technical identity stable across branding
+  changes; internal Xcode project, module, target, and scheme names may also be
+  independent of the display name.
+- Approved distribution channels: both GitHub Releases and the Mac App Store.
+- Approved pricing: **free through both channels**, including all planned
+  features. Do not add purchases, subscriptions, paid tiers, or trial/payment
+  flows to the planned app.
+- Approved signing owner/team: **Ryan Fahlsing (`PUT2KYMV2W`)**. Set
+  `DEVELOPMENT_TEAM = PUT2KYMV2W` for development and both distribution channels.
+- Derive helper, App Group, Keychain, and Mach-service identifiers from the
+  approved app identity and team during bootstrap. The plan selects an App Group
+  container and shared Keychain access; verify exact entitlements and access in
+  the signed prototype. Apple identifier registration/availability is unchecked.
+  Use App Sandbox with minimal capabilities in both builds. The Mac App Store
+  build cannot resolve a capability problem by disabling its sandbox; bring any
+  demonstrated design constraint back to Ryan.
+- Approved licensing choice: **no open-source license**. Do not add a source-code
+  `LICENSE` file or describe the app as open source or public domain. Source
+  remains private despite the app being free to download and use.
+- No third-party dependencies have been selected.
+
+The plan records the naming review, the rejected names, and supporting sources.
+Recommend an independent product name and original icon, with factual Cloudflare
+compatibility wording and appropriate attribution. Product naming does not block
+technical identifier derivation or a local prototype. It must not reopen the
+approved `com.fahlsing.DDNS` bundle identifier or private `fahlman/DDNS` source
+destination. Confirm the public download repository name before creating that
+separate repository; public-name availability has not been cleared.
+
+## Native macOS requirements
+
+Ryan explicitly requires macOS first and only, taking full advantage of native
+features and APIs, and rejects JSON for app configuration. Apply these choices:
+
+- Use modern stable Swift and macOS capabilities by default where they do not
+  weaken the app. Assess correctness, reliability, security, accessibility,
+  performance, and maintainability; document concrete drawbacks when choosing
+  an alternative.
+- Use SwiftUI scenes, Observation, native controls, keyboard/accessibility
+  support, semantic appearance, and String Catalogs.
+- Store ordinary UI preferences in `UserDefaults` / `@AppStorage`.
+- Store shared structured configuration and status in versioned binary property
+  lists through `PropertyListEncoder` / `PropertyListDecoder`. Use atomic writes
+  in an App Group container located by `FileManager`, with the app as the only
+  configuration writer. Derive IP family from record type.
+- Keep tokens in Keychain. Cloudflare's JSON wire protocol belongs only to the
+  API transport; do not introduce JSON/TOML configuration or persistence files.
+- Use `SMAppService.agent(plistName:)` for the embedded per-user helper and Swift
+  XPC with `XPCPeerRequirement` matching the team and expected signing identifier.
+- Use Foundation networking, Network framework change monitoring, typed
+  `NSWorkspace` lifecycle messages, Unified Logging, and native testing tools.
+- Keep the shared core macOS-specific and independent of SwiftUI/lifecycle.
+  Do not introduce portability layers or a generic provider framework.
+
+The product plan owns detailed behavior, defaults, and acceptance criteria;
+update it and this profile together when a scoped decision changes them.
+
+## Platform and toolchain
+
+Use the latest stable macOS release, including point and patch updates, as the
+minimum deployment target. The current minimum is macOS 27.2.1, on Apple Silicon
+(`arm64`) only. Apply it to the app, helper, shared core, and test targets. Build
+the app with a tracked `.xcodeproj`; a standalone Swift package may hold shared
+logic and tests, but must not replace the app's Xcode project. Use the latest
+stable toolchain and Swift 6 language mode. Use APIs available at the recorded
+minimum directly; do not add older-OS compatibility branches, availability
+fallbacks, or back-deployment shims. Do not use beta APIs.
+
+Baseline verified on 2026-11-30:
+
+| Setting | Required baseline / observed value |
+| --- | --- |
+| Xcode | 27.2, build `27B52` installed |
+| Swift compiler | Apple Swift 6.4.2, `swiftlang-6.4.2.1.9`, `clang-2100.4.1.1` installed |
+| Swift language mode | Swift 6; pending enforcement in project build settings |
+| macOS SDK | 27.2 installed |
+| Minimum deployment target | macOS 27.2.1, the latest stable release verified on 2026-11-30; pending enforcement in project build settings |
+| Architectures | `arm64` only; pending enforcement in project build settings |
+
+The inspection host runs macOS 27.2.1 (`26B131`) on `arm64`. Installed software
+is not proof that the app builds or works. There is no project to inspect yet.
+
+Apple's [Xcode requirements](https://developer.apple.com/xcode/system-requirements)
+list Xcode 27.2 with the macOS 27.2 SDK; the newer listed 27.3 release is a beta.
+The official [Swift 6.4.2 release announcement](https://forums.swift.org/t/announcing-swift-6-4-2/90337)
+identifies that compiler as included in Xcode 27.2. Apple's
+[release list](https://support.apple.com/en-us/100100) identifies macOS 27.2.1
+as the current stable macOS release at this inspection.
+
+Recheck the latest stable releases when implementation begins and during planned
+toolchain upgrades. Update the minimum to that verified stable macOS release;
+do not retain an older support floor. Record the compiler, language mode, SDK,
+and minimum deployment target separately. The macOS 27.2 SDK and macOS 27.2.1
+minimum are distinct settings, not a requirement for an unshipped 27.2.1 SDK.
+
+## Architecture and ownership
+
+Bootstrap approved by Ryan's “build!” on 2026-11-30. Temporary product name:
+`DDNS`; repository `fahlman/DDNS` (private); tracked project `DDNS.xcodeproj`;
+targets/modules `DDNS`, `DDNSCore`, `DDNSHelper`, and `DDNSCoreTests`.
+No third-party runtime or build dependencies are selected. Shared data lives
+in the FileManager-resolved App Group's Application Support directory. Derive
+the Mac App Group as `PUT2KYMV2W.com.fahlsing.DDNS.shared`, shared Keychain
+group `PUT2KYMV2W.com.fahlsing.DDNS`, helper identifier
+`com.fahlsing.DDNS.Helper`, and Mach service
+`PUT2KYMV2W.com.fahlsing.DDNS.shared.helper`. These require signed validation.
+Both executable targets use App Sandbox, outgoing network access, the App
+Group, and shared Keychain access. Only the optional Wi-Fi restriction requests
+location access. The public download repository remains uncreated.
+
+The following are planned responsibilities, not existing modules:
+
+| Component | Owns | Allowed dependencies |
+| --- | --- | --- |
+| Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, cross-process locking, sanitized diagnostics | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
+| Menu bar app | SwiftUI menu and Settings UI, presentation state, user actions, configuration/credential edits, app lifecycle, local-mode scheduling, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
+| Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
+
+Both executables use the same core update rules. Neither owns a second copy of
+those rules. The shared core must not depend on either executable. Follow the
+plan's single-scheduler modes, shared property-list ownership, and narrow XPC
+contract. A Darwin file lock protects passes and configuration/credential edits
+across both processes. Registration, runtime health, and DNS outcomes are
+separate state; an enabled service alone is not evidence that it is running.
+
+Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
+dedicated Settings scene. Keep any necessary AppKit bridge narrow and document
+the missing SwiftUI capability. Provide keyboard operation, accessibility,
+light/dark appearance, and localization support in applicable features.
+
+## Required behavior and safeguards
+
+- Update only enabled records explicitly configured by the user. Never create
+  or delete DNS records. Require exactly one matching existing record.
+- Validate configuration and discovered IP addresses, including address
+  family. Discovery failure must never produce an empty or invalid DNS update.
+- Skip writes when the existing record content already matches. Preserve
+  properties the updater does not own, including TTL, proxy state, comments,
+  and tags; prefer supported partial updates.
+- Provide dry-run behavior in both the UI and the shared update core.
+- Persist the selected network policy in the shared configuration and enforce it
+  for app/helper, scheduled, and manual checks. In designated-network mode, pause
+  with a reason when the network does not match or its identity is unavailable.
+  Revalidate before writes/retries, discard observations on context changes,
+  and resume with fresh discovery while respecting shared cooldowns.
+- Match a designated network independently of its changing public IP. Prove the
+  native matching criteria, Wi-Fi/Ethernet and VPN/path transitions, permissions,
+  and app-closed helper behavior in the signed prototype. The default follow
+  mode must not require permissions needed only for network identity matching.
+- First-release addresses come from the Mac's current internet egress over normal
+  system routing, which may include a VPN/proxy exit. The app does not bypass a
+  VPN or claim these observations identify another device's IPv6 address.
+- Store API tokens only in Keychain. Never put secrets in settings, logs, IPC,
+  process arguments, environment variables, or launch-agent property lists.
+  Keychain failures must stop affected work safely without plaintext fallback.
+- Prevent overlapping manual and scheduled passes within a process and between
+  app/helper processes. Handle invalid input, network/API failures, sleep/wake,
+  retries, and rate limits safely with bounded work.
+- Make the helper optional, user-scoped, and controlled by supported Service
+  Management APIs. Do not install a system daemon or require administrator
+  privileges. Disabling background updates must stop and unregister it.
+- Keep credential removal and record-configuration removal explicit and
+  confirmable. Closing Settings must not quit the menu bar app.
+- Describe when updates can run accurately. Do not promise updates while both
+  executables are stopped, the user is logged out, or the Mac is shut down.
+- Validate the app, helper, Keychain access, registration, and relevant lifecycle
+  behavior on the recorded minimum macOS release before release. Earlier OS
+  releases are outside the acceptance matrix.
+
+## Pending bootstrap and design decisions
+
+Before creating the application project, follow the shared
+`creating-a-project.md` workflow. The approved native storage design is in the
+plan; derive related technical identifiers from app identity `com.fahlsing.DDNS`
+under signing team `PUT2KYMV2W` and verify them in the signed prototype.
+The public display name need not match those identifiers or block this work.
+This documentation work does not create a Git repository or select the remaining
+product/identity decisions.
+
+Only two naming decisions remain in the plan: the public display name and the
+public download repository name (proposed `fahlman/DDNS-Releases`). These are
+independent of approved app identity `com.fahlsing.DDNS` and private source
+destination `fahlman/DDNS`.
+
+The plan now defines native persistence, scheduler ownership and transitions,
+runtime-health reporting, bounded retries and intervals, both network policies
+with follow-current as the default, family-specific plain-text IP discovery,
+Cloudflare matching/update behavior, acceptance checks, and implementation
+milestones. The first implementation milestone after
+bootstrap is a signed app/helper proof of registration, XPC authentication,
+shared storage, unattended Keychain access, and native network recognition with
+its permissions. Verify the actual API update payload and platform behavior
+during implementation; a plan is not test evidence.
+
+Use one codebase and the same DDNS features for both distribution channels.
+Validate each channel's signing/provisioning, helper lifecycle, shared storage,
+and Keychain access, including replacement between channels. Direct downloads
+use Developer ID signing, hardened runtime, and notarization, with public GitHub
+releases hosted separately from the private source repository. Keep private
+source/history out of public release assets and repository contents. Mac App Store
+builds use store signing/submission and store-delivered updates. Exact release
+commands are still pending bootstrap.
+
+## Build, test, and release commands
+
+| Operation | Current status |
+| --- | --- |
+| Build | Pending bootstrap: no `.xcodeproj`, targets, or shared schemes exist |
+| Run / launch smoke check | Pending bootstrap: no executable exists |
+| Unit and integration tests | Pending bootstrap: no test target or test commands exist |
+| Native UI/helper acceptance | Pending bootstrap: no app/helper exists |
+| Automated GitHub checks | None: no Git repository, remote, or workflow exists |
+| Archive, signing, notarization, distribution | Both channels selected; exact commands and release procedure pending bootstrap |
+
+Do not guess commands or report these checks as passed. Bootstrap must add the
+test target, track shared schemes and required configuration, record exact
+commands, and prove them from a clean checkout. Use the shared workflow for
+initial Git/README/ignore-file setup and for subsequent worktrees and review.
+Before builds or tests that could disturb shared-Mac measurements, follow the
+shared reservation guide. Keep generated build output out of tracked source.
