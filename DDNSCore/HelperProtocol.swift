@@ -14,8 +14,10 @@ public struct HelperReply: Codable, Sendable {
     public var accepted: Bool
     public var revision: UUID?
     public var status: UpdateStatus?
-    public init(id: UUID, accepted: Bool, revision: UUID?, status: UpdateStatus?) {
+    public var credentialAvailable: Bool
+    public init(id: UUID, accepted: Bool, revision: UUID?, status: UpdateStatus?, credentialAvailable: Bool) {
         self.id = id; self.accepted = accepted; self.revision = revision; self.status = status
+        self.credentialAvailable = credentialAvailable
     }
 }
 

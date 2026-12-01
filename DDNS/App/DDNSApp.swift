@@ -18,5 +18,6 @@ struct DDNSApp: App {
             SettingsView(model: model)
                 .task { await model.start(); await model.refresh() }
         }
+        .defaultLaunchBehavior(.presented)
     }
 }

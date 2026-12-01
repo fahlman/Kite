@@ -70,7 +70,7 @@ final class AppModel {
             try await load()
             if registration == .enabled {
                 let response = try await HelperClient.send(HelperRequest(.status))
-                helperMessage = "Background helper is responding."
+                helperMessage = response.credentialAvailable ? "Background helper is responding and can read the saved token." : "Background helper is responding. Its token is unavailable."
                 if response.revision == configuration.revision, let status = response.status { self.status = status }
             } else if registration == .requiresApproval {
                 helperMessage = "Allow DDNS in Login Items. Updates currently run only while this app is open."

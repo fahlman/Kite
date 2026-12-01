@@ -45,3 +45,14 @@ were empty, and no running measurement worker was observed.
   host. Switched to Foundation `URLComponents.encodedHost`. Cross-process lock
   exclusion and release after SIGKILL passed. Raw: `test-02.log`.
   Xcode also reported a non-product logarchive collection permission error.
+- Test 03: commit `782cb08`, `./script/test.sh`, exit 0. All 12 tests in four
+  suites passed, including both cases of the dry-run/unchanged test. Raw:
+  `test-03.log`; result bundle retained under the checkout's `.build/DerivedData`.
+- Launch 01: same commit, `./script/build_and_run.sh --verify`, exit 0. Normal
+  Debug build succeeded and the app remained running. Strict deep signature
+  verification passed; normal-build entitlements include sandbox, outbound
+  networking, intended App Group/Keychain and optional Location access, without
+  Xcode test-only temporary exceptions. Shared Status.plist and stable lock
+  were created. CUA could not attach to the windowless menu-only app (two
+  timeouts); UI behavior not yet verified. Added native Settings scene launch
+  presentation for discoverable setup/reopening. Raw: `launch-01.log`.

@@ -42,7 +42,8 @@ final class HelperHost {
                     let config = try? store.configuration()
                     let accepted = message.command == .status || message.command == .cancel || message.revision == config?.revision
                     if accepted { Task { @MainActor in await self?.handle(message.command) } }
-                    return HelperReply(id: message.id, accepted: accepted, revision: config?.revision, status: try? store.status())
+                    return HelperReply(id: message.id, accepted: accepted, revision: config?.revision,
+                                       status: try? store.status(), credentialAvailable: (try? CredentialStore().read()) != nil)
                 }
             }
             await network.start { [weak self] in await self?.networkChanged() }
