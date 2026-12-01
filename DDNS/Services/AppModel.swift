@@ -77,7 +77,7 @@ final class AppModel {
             } else { helperMessage = "Updates run while DDNS is open." }
         } catch { helperMessage = safeDescription(error) }
     }
-    func check(manual: Bool = true) async {
+    func check(manual: Bool = true, freshContext: Bool = false) async {
         guard ready, !isSaving, !isChecking else { return }
         isChecking = true
         defer { isChecking = false; scheduleNext() }
@@ -88,7 +88,7 @@ final class AppModel {
                 guard reply.accepted else { throw DDNSError.networkChanged }
                 helperMessage = "Background helper is responding."
                 if let saved = reply.status { status = saved }
-            } else if let coordinator { status = try await coordinator.check(manual: manual) }
+            } else if let coordinator { status = try await coordinator.check(manual: manual, freshContext: freshContext) }
         } catch { errorMessage = safeDescription(error) }
     }
     private func scheduleNext() {
@@ -96,18 +96,18 @@ final class AppModel {
         let next = service.status == .enabled ? 30 : max(1, (status.nextDue ?? Date().addingTimeInterval(300)).timeIntervalSinceNow)
         schedule(after: next)
     }
-    private func schedule(after seconds: Double) {
+    private func schedule(after seconds: Double, freshContext: Bool = false) {
         scheduled?.cancel()
         scheduled = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(seconds), tolerance: .seconds(min(seconds / 10, 2))) }
             catch { return }
-            await self?.check(manual: false)
+            await self?.check(manual: false, freshContext: freshContext)
         }
     }
     private func networkChanged() async {
         await coordinator?.cancel()
         guard !isSaving else { return }
-        schedule(after: 1)
+        schedule(after: 1, freshContext: true)
     }
     func save(_ draft: Configuration, token: String? = nil, removeToken: Bool = false) async {
         guard let store, !isSaving else { return }

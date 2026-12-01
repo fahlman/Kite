@@ -246,7 +246,7 @@ Run from the task checkout with Xcode 27.2 selected and Swift.org stable 6.4.3
 installed (`org.swift.643202611191a`). No packages or third-party dependencies
 are used; there is no dependency resolution file to track. Shared scheme: DDNS.
 
-- Build: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -toolchain org.swift.643202611191a -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData build`
+- Build: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -toolchain org.swift.643202611191a -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
 - Build and launch: `./script/build_and_run.sh --verify` (Codex Run uses the same script).
 - Tests: `./script/test.sh` (Swift Testing, hostless test bundle).
 - Native helper/UI acceptance: inspect the signed running app and use its Settings;

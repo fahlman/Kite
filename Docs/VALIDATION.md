@@ -26,3 +26,8 @@ were empty, and no running measurement worker was observed.
   the project because its helper parameter collided with a `name` field.
   Corrected the generator; `plutil -lint DDNS.xcodeproj/project.pbxproj` passed.
   No compiler or product validation ran in that attempt.
+- Build 01: commit `2d98986`, documented Debug build command, exit 65 before
+  compilation. No development provisioning profile existed for the new app ID.
+  Xcode requires `-allowProvisioningUpdates` to perform the approved automatic
+  development signing setup. Added that flag to maintained commands.
+  Raw log: `build-01.log` in the evidence home.

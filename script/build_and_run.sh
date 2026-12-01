@@ -11,7 +11,7 @@ if [[ -d "$APP_BUNDLE" ]]; then
 fi
 xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug \
     -toolchain org.swift.643202611191a -destination 'platform=macOS,arch=arm64' \
-    -derivedDataPath .build/DerivedData build
+    -derivedDataPath .build/DerivedData -allowProvisioningUpdates build
 case "$MODE" in
     --debug) exec lldb -- "$APP_BUNDLE/Contents/MacOS/DDNS" ;;
     *) /usr/bin/open -n "$APP_BUNDLE" ;;

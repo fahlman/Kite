@@ -19,14 +19,22 @@ public actor UpdateCoordinator {
     public func cancel() async {
         let task = active; task?.cancel(); _ = try? await task?.value
     }
-    public func check(manual: Bool = false) async throws -> UpdateStatus {
+    public func check(manual: Bool = false, freshContext: Bool = false) async throws -> UpdateStatus {
         if let active { return try await active.value }
-        let task = Task { try await perform(manual: manual) }
+        let task = Task {
+            try await withThrowingTaskGroup(of: UpdateStatus.self) { group in
+                group.addTask { try await self.perform(manual: manual, freshContext: freshContext) }
+                group.addTask { try await Task.sleep(for: .seconds(120)); throw DDNSError.timeout }
+                defer { group.cancelAll() }
+                guard let result = try await group.next() else { throw DDNSError.timeout }
+                return result
+            }
+        }
         active = task
         defer { active = nil }
         return try await task.value
     }
-    private func perform(manual: Bool) async throws -> UpdateStatus {
+    private func perform(manual: Bool, freshContext: Bool) async throws -> UpdateStatus {
         let lock = try store.lock()
         defer { withExtendedLifetime(lock) {} }
         let config = try store.configuration()
@@ -35,7 +43,7 @@ public actor UpdateCoordinator {
         let now = Date()
         if let until = status.cooldownUntil, until > now { return status }
         if status.blockedRevision == config.revision, !manual { return status }
-        if !manual, status.configurationRevision == config.revision, let due = status.nextDue, due > now { return status }
+        if !manual, !freshContext, status.configurationRevision == config.revision, let due = status.nextDue, due > now { return status }
         let records = config.records.filter(\.enabled)
         status.configurationRevision = config.revision; status.runID = UUID()
         status.lastCheck = now; status.outcomes = []; status.cooldownUntil = nil

@@ -67,21 +67,21 @@ final class HelperHost {
         case .check: await check(manual: true)
         }
     }
-    private func check(manual: Bool = false) async {
+    private func check(manual: Bool = false, freshContext: Bool = false) async {
         do {
-            let status = try await coordinator.check(manual: manual)
+            let status = try await coordinator.check(manual: manual, freshContext: freshContext)
             schedule(after: max(5, (status.nextDue ?? Date().addingTimeInterval(300)).timeIntervalSinceNow))
         } catch { schedule(after: 30) }
     }
-    private func schedule(after seconds: Double) {
+    private func schedule(after seconds: Double, freshContext: Bool = false) {
         scheduled?.cancel()
         scheduled = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(seconds), tolerance: .seconds(min(seconds / 10, 2))) }
             catch { return }
-            await self?.check()
+            await self?.check(freshContext: freshContext)
         }
     }
     private func networkChanged() async {
-        await coordinator.cancel(); schedule(after: 1)
+        await coordinator.cancel(); schedule(after: 1, freshContext: true)
     }
 }
