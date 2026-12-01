@@ -63,3 +63,6 @@ were empty, and no running measurement worker was observed.
   failure (`OS_REASON_EXEC`). The XPC timeout exposed a continuation that never
   resumed after session cancellation; fixed with an exactly-once Mutex waiter.
   App sample: `app-stall.sample.txt`. Helper execution is not yet proven.
+- Launch 03: commit `d6d562b`, build/run script, exit 65 before launch. Added an
+  explicit optional result type to the Mutex closure; Swift inferred a
+  nonoptional result from its first return. Raw: `launch-03.log`.

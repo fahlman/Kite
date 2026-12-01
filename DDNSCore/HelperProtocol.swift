@@ -59,7 +59,7 @@ private final class ReplyWaiter: Sendable {
     }
     private let state = Mutex(State())
     func install(_ continuation: CheckedContinuation<HelperReply, any Error>) {
-        let ready = state.withLock { state in
+        let ready: Result<HelperReply, any Error>? = state.withLock { state in
             if let result = state.result { return result }
             state.continuation = continuation
             return nil
