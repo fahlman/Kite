@@ -39,3 +39,9 @@ were empty, and no running measurement worker was observed.
 - Test 01: commit `2954983`, `./script/test.sh`, exit 65 in test compilation.
   Swift Testing rejects nested `#require` macro expansion. Split unwrapping and
   decoding into separate statements. No tests executed. Raw: `test-01.log`.
+- Test 02: commit `5b9121e`, `./script/test.sh`, exit 65. App/helper build and
+  development signing succeeded; 11 of 12 tests passed (one parameterized test
+  has two cases). IDNA test exposed use of a percent-encoded rather than IDNA
+  host. Switched to Foundation `URLComponents.encodedHost`. Cross-process lock
+  exclusion and release after SIGKILL passed. Raw: `test-02.log`.
+  Xcode also reported a non-product logarchive collection permission error.

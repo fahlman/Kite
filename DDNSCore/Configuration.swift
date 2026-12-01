@@ -36,7 +36,8 @@ public enum DNSName {
         if name.hasSuffix(".") { name.removeLast() }
         // Foundation applies IDNA to the host; reject URL syntax before parsing.
         guard !name.isEmpty, !name.contains(where: { "/:@?#%\\".contains($0) || $0.isWhitespace }),
-              let url = URL(string: "https://" + name), let host = url.host(),
+              let url = URL(string: "https://" + name),
+              let host = URLComponents(url: url, resolvingAgainstBaseURL: false)?.encodedHost,
               !host.isEmpty else { throw DDNSError.invalidConfiguration("Enter an exact DNS name.") }
         let normalized = host.lowercased()
         let labels = normalized.split(separator: ".", omittingEmptySubsequences: false)

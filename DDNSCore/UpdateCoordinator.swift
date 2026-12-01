@@ -95,6 +95,10 @@ public actor UpdateCoordinator {
             } else { status.summary = "\(failed) of \(records.count) records need attention." }
         } catch {
             status.summary = safeDescription(error)
+            let finished = Set(status.outcomes.map(\.id))
+            status.outcomes += records.filter { !finished.contains($0.id) }.map {
+                RecordOutcome(id: $0.id, kind: .failed, message: "Not completed. " + safeDescription(error))
+            }
             if case .rateLimited(let until) = error as? DDNSError {
                 status.cooldownUntil = until; status.nextDue = max(status.nextDue ?? until, until)
             }
