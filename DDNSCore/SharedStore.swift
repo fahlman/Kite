@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import LocalAuthentication
 
 public struct SharedStore: Sendable {
     public let directory: URL
@@ -64,7 +65,9 @@ public struct CredentialStore: Sendable {
         var query = base
         query[kSecReturnData] = true
         query[kSecMatchLimit] = kSecMatchLimitOne
-        query[kSecUseAuthenticationUI] = kSecUseAuthenticationUIFail
+        let context = LAContext()
+        context.interactionNotAllowed = true
+        query[kSecUseAuthenticationContext] = context
         var value: CFTypeRef?
         let result = SecItemCopyMatching(query as CFDictionary, &value)
         if result == errSecItemNotFound { throw DDNSError.missingToken }

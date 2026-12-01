@@ -63,5 +63,5 @@ struct UpdateSettings: View {
     private let manager = CLLocationManager()
     override init() { super.init(); manager.delegate = self }
     func request() { manager.requestWhenInUseAuthorization() }
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {}
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {}
 }

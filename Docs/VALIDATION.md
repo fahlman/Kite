@@ -31,3 +31,8 @@ were empty, and no running measurement worker was observed.
   Xcode requires `-allowProvisioningUpdates` to perform the approved automatic
   development signing setup. Added that flag to maintained commands.
   Raw log: `build-01.log` in the evidence home.
+- Build 02: commit `5e0e40c`, same Debug command with provisioning updates,
+  exit 65. Provisioning succeeded, core/helper compiled; app compilation found
+  an actor-isolated empty Location delegate callback. Made the callback
+  nonisolated (it accesses no state), and replaced the deprecated Keychain
+  no-prompt option with `LAContext.interactionNotAllowed`. Raw: `build-02.log`.
