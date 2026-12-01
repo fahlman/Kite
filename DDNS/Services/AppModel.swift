@@ -89,7 +89,10 @@ final class AppModel {
                 helperMessage = "Background helper is responding."
                 if let saved = reply.status { status = saved }
             } else if let coordinator { status = try await coordinator.check(manual: manual, freshContext: freshContext) }
-        } catch { errorMessage = safeDescription(error) }
+        } catch {
+            if manual { errorMessage = safeDescription(error) }
+            else { helperMessage = safeDescription(error) }
+        }
     }
     private func scheduleNext() {
         // The UI's timer only refreshes health when the helper owns scheduling.

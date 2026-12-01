@@ -66,3 +66,13 @@ were empty, and no running measurement worker was observed.
 - Launch 03: commit `d6d562b`, build/run script, exit 65 before launch. Added an
   explicit optional result type to the Mutex closure; Swift inferred a
   nonoptional result from its first return. Raw: `launch-03.log`.
+- Launch 04: commit `6c59522`, build/run exit 0. Timeout now returns and Settings
+  recovers. Disabled background updates through Settings; read-only launchd
+  inspection confirms the job was unregistered. Direct helper launch exited
+  137 before Swift startup. Its restricted shared-Keychain entitlement needs a
+  provisioning profile, which a bare executable cannot carry. Changed only the
+  helper packaging to an embedded background-only app wrapper with its own
+  profile, retaining SMAppService LaunchAgent registration and the sandbox.
+  This follows [Apple DTS](https://developer.apple.com/forums/thread/836816)
+  and [Service Management guidance](https://developer.apple.com/forums/thread/802443).
+  Raw: `launch-04.log`. No live API requests or DNS writes occurred.

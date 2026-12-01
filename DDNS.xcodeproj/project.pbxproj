@@ -135,8 +135,8 @@
 };
 "3576517F88553256176EE85E" = {
 "isa" = "PBXFileReference";
-"explicitFileType" = "compiled.mach-o.executable";
-"path" = "DDNSHelper";
+"explicitFileType" = "wrapper.application";
+"path" = "DDNSHelper.app";
 "sourceTree" = "BUILT_PRODUCTS_DIR";
 };
 "CFF85B45BC96366A00B2025D" = {
@@ -186,7 +186,7 @@
 "INFOPLIST_FILE" = "Config/DDNSHelper-Info.plist";
 "MARKETING_VERSION" = "0.1.0";
 "CURRENT_PROJECT_VERSION" = "1";
-"CREATE_INFOPLIST_SECTION_IN_BINARY" = "YES";
+"ENABLE_DEBUG_DYLIB" = "NO";
 "SKIP_INSTALL" = "YES";
 "SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
 "DEBUG_INFORMATION_FORMAT" = "dwarf";
@@ -207,7 +207,7 @@
 "INFOPLIST_FILE" = "Config/DDNSHelper-Info.plist";
 "MARKETING_VERSION" = "0.1.0";
 "CURRENT_PROJECT_VERSION" = "1";
-"CREATE_INFOPLIST_SECTION_IN_BINARY" = "YES";
+"ENABLE_DEBUG_DYLIB" = "NO";
 "SKIP_INSTALL" = "YES";
 "SWIFT_OPTIMIZATION_LEVEL" = "-O";
 "DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
@@ -229,7 +229,7 @@
 "name" = "DDNSHelper";
 "productName" = "DDNSHelper";
 "productReference" = "3576517F88553256176EE85E";
-"productType" = "com.apple.product-type.tool";
+"productType" = "com.apple.product-type.application";
 };
 "0D7DCFD4FE13525F620D1A33" = {
 "isa" = "PBXFileSystemSynchronizedRootGroup";
@@ -286,7 +286,7 @@
 "B0335F624DF11E4C9B56E42C" = {
 "isa" = "PBXCopyFilesBuildPhase";
 "buildActionMask" = "2147483647";
-"dstPath" = "Contents/MacOS";
+"dstPath" = "Contents/Library/Helpers";
 "dstSubfolderSpec" = "1";
 "files" = ("C6B55C5FE70A153735AC36F0");
 "name" = "Embed background helper";
