@@ -75,7 +75,8 @@ final class HelperHost {
     private func check(manual: Bool = false, freshContext: Bool = false) async {
         do {
             let status = try await coordinator.check(manual: manual, freshContext: freshContext)
-            schedule(after: max(5, (status.nextDue ?? Date().addingTimeInterval(300)).timeIntervalSinceNow))
+            let configuration = try store.configuration()
+            schedule(after: max(5, status.scheduledDelay(configuration: configuration)))
         } catch { schedule(after: 30) }
     }
     private func schedule(after seconds: Double, freshContext: Bool = false) {

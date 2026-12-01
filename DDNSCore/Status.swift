@@ -24,4 +24,14 @@ public struct UpdateStatus: Codable, Sendable {
     public var summary = "Add a token and DNS records to get started."
     public var outcomes: [RecordOutcome] = []
     public init() {}
+
+    public func scheduledDelay(configuration: Configuration, now: Date = Date()) -> TimeInterval {
+        let interval = Double(configuration.updateIntervalSeconds)
+        // A credential/configuration failure waits for an edit or manual check.
+        // Its old due date must not turn the scheduler into a tight polling loop.
+        let due = blockedRevision == configuration.revision
+            ? now.addingTimeInterval(interval)
+            : nextDue ?? now.addingTimeInterval(interval)
+        return max(1, max(due, cooldownUntil ?? .distantPast).timeIntervalSince(now))
+    }
 }

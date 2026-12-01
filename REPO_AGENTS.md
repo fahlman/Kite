@@ -12,8 +12,8 @@ Swift Testing target. Distribution and independent review remain pending.
 - Read `CLOUDFLARE_DDNS_PLAN.md` for the product scope and requirements.
 - This profile records the current plan and shared requirements. Unresolved
   design choices below are pending decisions, not approved implementation.
-- Ryan's requests in this chat are the record for the guidance setup and plan
-  revision. No GitHub work item exists for this folder yet.
+- Ryan's requests approved bootstrap and implementation. Current ownership,
+  evidence and handoff are recorded in [fahlman/DDNS#1](https://github.com/fahlman/DDNS/issues/1).
 
 ## Purpose, scope, and identity
 
@@ -49,7 +49,8 @@ helper performs scheduled updates while the UI app is closed.
 - Derive helper, App Group, Keychain, and Mach-service identifiers from the
   approved app identity and team during bootstrap. The plan selects an App Group
   container and shared Keychain access; verify exact entitlements and access in
-  the signed prototype. Apple identifier registration/availability is unchecked.
+  the signed prototype. Development profiles for both executable identities are registered and verified.
+  Both distribution signing configurations still require acceptance.
   Use App Sandbox with minimal capabilities in both builds. The Mac App Store
   build cannot resolve a capability problem by disabling its sandbox; bring any
   demonstrated design constraint back to Ryan.
@@ -117,12 +118,13 @@ Baseline verified on 2026-11-30:
 | Architectures | `arm64` only; enforced in project settings |
 
 The inspection host runs macOS 27.2.1 (`26B131`) on `arm64`. Installed software
-is not proof that the app builds or works. There is no project to inspect yet.
+is not proof that the app builds or works. Read `Docs/VALIDATION.md` for the
+exact committed builds, tests and native checks that actually ran.
 
 Apple's [Xcode requirements](https://developer.apple.com/xcode/system-requirements)
 list Xcode 27.2 with the macOS 27.2 SDK; the newer listed 27.3 release is a beta.
-The official [Swift 6.4.2 release announcement](https://forums.swift.org/t/announcing-swift-6-4-2/90337)
-identifies that compiler as included in Xcode 27.2. Apple's
+The official [Swift installation page](https://www.swift.org/install/macos/)
+provides stable Swift 6.4.3; Xcode 27.2 bundles 6.4.2. The scripts select 6.4.3. Apple's
 [release list](https://support.apple.com/en-us/100100) identifies macOS 27.2.1
 as the current stable macOS release at this inspection.
 
@@ -142,7 +144,8 @@ in the FileManager-resolved App Group's Application Support directory. Derive
 the Mac App Group as `PUT2KYMV2W.com.fahlsing.DDNS.shared`, shared Keychain
 group `PUT2KYMV2W.com.fahlsing.DDNS`, helper identifier
 `com.fahlsing.DDNS.Helper`, and Mach service
-`PUT2KYMV2W.com.fahlsing.DDNS.shared.helper`. These require signed validation.
+`PUT2KYMV2W.com.fahlsing.DDNS.shared.helper`. Development-signed shared access and authenticated IPC were verified; release
+signing and cross-channel replacement remain pending.
 Both executable targets use App Sandbox, outgoing network access, the App
 Group, and shared Keychain access. Only the optional Wi-Fi restriction requests
 location access. The public download repository remains uncreated.
@@ -206,15 +209,13 @@ light/dark appearance, and localization support in applicable features.
   behavior on the recorded minimum macOS release before release. Earlier OS
   releases are outside the acceptance matrix.
 
-## Pending bootstrap and design decisions
+## Remaining product and release decisions
 
-Before creating the application project, follow the shared
-`creating-a-project.md` workflow. The approved native storage design is in the
-plan; derive related technical identifiers from app identity `com.fahlsing.DDNS`
-under signing team `PUT2KYMV2W` and verify them in the signed prototype.
-The public display name need not match those identifiers or block this work.
-This documentation work does not create a Git repository or select the remaining
-product/identity decisions.
+Bootstrap followed `creating-a-project.md`. The tracked project, private repository,
+and signed development identities now exist. The helper is an embedded background-only
+app wrapper so it can carry the profile required for shared Keychain access; its
+LaunchAgent still uses SMAppService. The public display name need not match these
+identifiers or block development.
 
 Only two naming decisions remain in the plan: the public display name and the
 public download repository name (proposed `fahlman/DDNS-Releases`). These are
@@ -238,7 +239,7 @@ use Developer ID signing, hardened runtime, and notarization, with public GitHub
 releases hosted separately from the private source repository. Keep private
 source/history out of public release assets and repository contents. Mac App Store
 builds use store signing/submission and store-delivered updates. Exact release
-commands are still pending bootstrap.
+commands remain pending distribution acceptance and publication approval.
 
 ## Build, test, and release commands
 
@@ -249,6 +250,9 @@ are used; there is no dependency resolution file to track. Shared scheme: DDNS.
 - Build: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -toolchain org.swift.643202611191a -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
 - Build and launch: `./script/build_and_run.sh --verify` (Codex Run uses the same script).
 - Tests: `./script/test.sh` (Swift Testing, hostless test bundle).
+- Before rebuilding a changed helper, turn background updates off in Settings and
+  save, so Service Management unregisters the old embedded service. Re-enable it
+  after launching the new build. Release upgrade/relocation behavior is not yet accepted.
 - Native helper/UI acceptance: inspect the signed running app and use its Settings;
   record each actual scenario in `Docs/VALIDATION.md` and issue #1.
 - Automated GitHub checks: none yet. No runner with the required macOS 27.2.1,

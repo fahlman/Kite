@@ -14,8 +14,10 @@ final class AppModel {
     var tokenTestMessage: String?
     var helperMessage = "Updates run while DDNS is open."
     var registration: SMAppService.Status = .notRegistered
+    private(set) var helperResponding = false
     var currentNetwork: NetworkBinding?
     private(set) var ready = false
+    private var starting = false
     private let network = NetworkObserver()
     private var store: SharedStore?
     private var coordinator: UpdateCoordinator?
@@ -24,7 +26,8 @@ final class AppModel {
     private let service = SMAppService.agent(plistName: AppIdentity.agentPlist)
 
     var isHistorical: Bool {
-        status.configurationRevision != configuration.revision || status.lastCheck == nil
+        (registration == .enabled && !helperResponding)
+        || status.configurationRevision != configuration.revision || status.lastCheck == nil
         || Date().timeIntervalSince(status.lastCheck ?? .distantPast) > Double(configuration.updateIntervalSeconds + 60)
     }
     var summary: String {
@@ -36,7 +39,9 @@ final class AppModel {
     var symbol: String { isChecking ? "arrow.triangle.2.circlepath" : "network" }
 
     func start() async {
-        guard !ready else { return }
+        guard !ready, !starting else { return }
+        starting = true
+        defer { starting = false }
         do {
             let store = try await Task.detached { try SharedStore.live() }.value
             self.store = store
@@ -66,16 +71,19 @@ final class AppModel {
         registration = service.status
     }
     func refresh() async {
+        guard ready else { return }
         do {
             try await load()
+            helperResponding = false
             if registration == .enabled {
                 let response = try await HelperClient.send(HelperRequest(.status))
+                helperResponding = true
                 helperMessage = response.credentialAvailable ? "Background helper is responding and can read the saved token." : "Background helper is responding. Its token is unavailable."
                 if response.revision == configuration.revision, let status = response.status { self.status = status }
             } else if registration == .requiresApproval {
                 helperMessage = "Allow DDNS in Login Items. Updates currently run only while this app is open."
             } else { helperMessage = "Updates run while DDNS is open." }
-        } catch { helperMessage = safeDescription(error) }
+        } catch { helperResponding = false; helperMessage = safeDescription(error) }
     }
     func check(manual: Bool = true, freshContext: Bool = false) async {
         guard ready, !isSaving, !isChecking else { return }
@@ -86,9 +94,11 @@ final class AppModel {
             if registration == .enabled {
                 let reply = try await HelperClient.send(HelperRequest(manual ? .check : .status, revision: configuration.revision))
                 guard reply.accepted else { throw DDNSError.networkChanged }
+                helperResponding = true
                 helperMessage = reply.credentialAvailable ? "Background helper is responding and can read the saved token." : "Background helper is responding. Its token is unavailable."
                 if let saved = reply.status { status = saved }
             } else if let coordinator {
+                helperResponding = false
                 helperMessage = registration == .requiresApproval ? "Allow DDNS in Login Items. Updates currently run only while this app is open." : "Updates run while DDNS is open."
                 status = try await coordinator.check(manual: manual, freshContext: freshContext)
             }
@@ -96,13 +106,14 @@ final class AppModel {
             // Coalescing a newer network/lifecycle trigger deliberately cancels
             // the old request; it is not an actionable failure for the user.
         } catch {
+            if registration == .enabled { helperResponding = false }
             if manual { errorMessage = safeDescription(error) }
             else { helperMessage = safeDescription(error) }
         }
     }
     private func scheduleNext() {
         // The UI's timer only refreshes health when the helper owns scheduling.
-        let next = service.status == .enabled ? 30 : max(1, (status.nextDue ?? Date().addingTimeInterval(300)).timeIntervalSinceNow)
+        let next = service.status == .enabled ? 30 : status.scheduledDelay(configuration: configuration)
         schedule(after: next)
     }
     private func schedule(after seconds: Double, freshContext: Bool = false) {

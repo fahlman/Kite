@@ -34,7 +34,7 @@ struct MenuContent: View {
             HStack {
                 SettingsLink { Label("Settings…", systemImage: "gearshape") }.keyboardShortcut(",")
                 Spacer()
-                Button("Quit") { showQuit = true }.keyboardShortcut("q")
+                Button("Quit") { showQuit = true }
             }.buttonStyle(.borderless)
         }
         .padding(20).frame(width: 320)

@@ -35,6 +35,21 @@ import Testing
         #expect(throws: DDNSError.self) { try store.configuration() }
         #expect(try Data(contentsOf: url) == future)
     }
+
+    @Test func blockedScheduleDoesNotPollAnExpiredDueDate() {
+        let now = Date(timeIntervalSince1970: 1_000)
+        let configuration = Configuration()
+        var status = UpdateStatus()
+        status.nextDue = now.addingTimeInterval(-60)
+        status.blockedRevision = configuration.revision
+        #expect(status.scheduledDelay(configuration: configuration, now: now) == 300)
+        status.cooldownUntil = now.addingTimeInterval(7_200)
+        #expect(status.scheduledDelay(configuration: configuration, now: now) == 7_200)
+        status.blockedRevision = nil
+        #expect(status.scheduledDelay(configuration: configuration, now: now) == 7_200)
+        status.cooldownUntil = nil
+        #expect(status.scheduledDelay(configuration: configuration, now: now) == 1)
+    }
 }
 
 @Suite struct AddressTests {
@@ -59,6 +74,15 @@ import Testing
 }
 
 @Suite struct CloudflareTests {
+    @Test(arguments: [0, 1]) func missingRecordNeverWrites(pages: Int) async throws {
+        let data = Data("{\"success\":true,\"result\":[],\"result_info\":{\"page\":1,\"total_pages\":\(pages),\"count\":0,\"total_count\":0}}".utf8)
+        let http = FixtureTransport([.success(HTTPResponse(data: data))])
+        await #expect(throws: DDNSError.recordMissing) {
+            try await CloudflareClient(token: "fixture", transport: http).update(record(), address: IPAddress("1.1.1.1", type: .A), dryRun: false, context: PassContext())
+        }
+        #expect(await http.requests.map(\.httpMethod) == ["GET"])
+    }
+
     @Test(arguments: [false, true]) func unchangedAndPreviewNeverWrite(dryRun: Bool) async throws {
         let http = FixtureTransport([.success(list(content: dryRun ? "8.8.8.8" : "1.1.1.1"))])
         let outcome = try await CloudflareClient(token: "fixture", transport: http).update(record(), address: IPAddress("1.1.1.1", type: .A), dryRun: dryRun, context: PassContext())

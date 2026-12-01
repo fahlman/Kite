@@ -660,6 +660,26 @@
           }
         }
       }
+    },
+    "Quit DDNS; Keep Background On": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit DDNS; Keep Background On"
+          }
+        }
+      }
+    },
+    "Quit DDNS and Stop Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit DDNS and Stop Updates"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

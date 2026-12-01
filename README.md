@@ -1,11 +1,67 @@
 # DDNS
 
-A native macOS menu bar app for updating existing Cloudflare A and AAAA records.
-DDNS is a temporary display name. This repository is private; the application
-will be free through direct downloads and the Mac App Store.
+A native macOS menu bar app that keeps existing Cloudflare A and AAAA records
+aligned with the Mac’s current public addresses. DDNS is the temporary display
+name. Source is private and proprietary; the app is planned to be free through
+both direct downloads and the Mac App Store. This is a development build.
 
-The approved requirements are in [CLOUDFLARE_DDNS_PLAN.md](CLOUDFLARE_DDNS_PLAN.md).
-Build commands and implementation status are maintained in
-[REPO_AGENTS.md](REPO_AGENTS.md).
+## Build and run
 
-Requires Apple Silicon and macOS 27.2.1. Project bootstrap is in progress.
+Requires Apple Silicon, macOS 27.2.1, Xcode 27.2 and the stable Swift 6.4.3
+release toolchain (`org.swift.643202611191a`). Development signing uses team
+`PUT2KYMV2W`. No third-party packages are required.
+
+```sh
+./script/build_and_run.sh --verify
+./script/test.sh
+```
+
+The Codex Run action uses the same build/run script. You can also open
+`DDNS.xcodeproj` and select the shared DDNS scheme and Swift 6.4.3 toolchain.
+If background updates are enabled, turn them off and save in Settings before
+rebuilding a changed helper. Re-enable them after launching the new build.
+
+## Set up
+
+1. In **Cloudflare**, save a token scoped to DNS editing for your chosen zones.
+   **Test Saved Token** checks validity and record access without changing DNS;
+   it does not prove editing permission.
+2. In **DNS Records**, add the zone ID, exact name and A or AAAA type of each
+   existing record you want DDNS to update.
+3. In **Updates**, choose an interval (five minutes by default). Enable **Dry run**
+   to preview first. Saving an enabled record with a valid token and dry run off
+   permits actual updates.
+4. Optionally enable **Keep updating when DDNS is closed**. macOS may require
+   approval in Login Items; Settings reports registration and helper health.
+
+Settings opens for setup; closing it leaves DDNS in the menu bar. Quit explains
+whether background updates stay enabled. Updates require an awake Mac and a
+logged-in user. Disabling background updates unregisters the helper.
+
+**Follow current connection** is the default and uses normal macOS routing,
+including a VPN or proxy. **Designated network only** pauses unless the saved
+interface/router identity matches; Wi-Fi identification may need optional
+Location permission. Unknown or ambiguous connections fail closed. This Mac’s
+observed IPv6 address does not identify another LAN device. DDNS never creates
+or deletes DNS records or changes TTL, proxy state, comments or tags.
+
+## Storage and privacy
+
+Tokens stay in the shared macOS Data Protection Keychain. Configuration and the
+latest sanitized results use binary property lists in the native App Group;
+UI preferences use UserDefaults. JSON is limited to Cloudflare’s HTTP protocol.
+The Apple String Catalog uses Xcode’s native source format. The app contacts
+Cloudflare and ipify; there is no analytics or iCloud sync.
+
+## Validation and remaining work
+
+See [Docs/VALIDATION.md](Docs/VALIDATION.md) for exact revisions, checks and limits.
+The development helper has been observed running with the UI closed and reading
+the shared test credential; an unrelated signing identity was rejected. No live
+DNS write has been used as a check. Wi-Fi/Ethernet restriction transitions,
+locked-Keychain recovery, sleep/login, upgrades, both distribution signatures,
+notarization and Store acceptance still require validation. No release is published.
+
+Requirements: [CLOUDFLARE_DDNS_PLAN.md](CLOUDFLARE_DDNS_PLAN.md).
+Development profile and commands: [REPO_AGENTS.md](REPO_AGENTS.md).
+Work item: [fahlman/DDNS#1](https://github.com/fahlman/DDNS/issues/1).

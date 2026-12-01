@@ -88,3 +88,46 @@ were empty, and no running measurement worker was observed.
   Ryan explicitly authorized completing checks/restarting DDNS after using the
   UI. During his UI use a read-only token test showed the expected authentication
   rejection; no DNS records are configured and no DNS writes occurred.
+- Launch/UI 06: commit `3f9efae`, build/run exit 0. With interval 60 and no
+  records, quit the UI through its native application menu. The UI process was
+  absent while helper PID 29625 remained alive and wrote newer run IDs/check
+  timestamps. A native test probe linked to this core obtained a status response
+  with `credentialAvailable=true` while the UI was closed. The same probe signed
+  with the same team but a different signing ID was rejected; changing only its
+  signing ID to the expected app ID succeeded. This proves the peer requirement,
+  not a shipped CLI. Source and observations: `NativeProbe.swift` and
+  `native-helper-06.txt` in the evidence home; build log `launch-06.log`.
+  Cleanup signing first failed because codesign's display output was not XML;
+  the probe did not run. Correctly encoded existing app entitlements/profile then
+  allowed exact-match removal of only the owned invalid fixture. Reopened UI
+  showed No token saved; restored interval 300, background off and follow-current.
+  Read-only launchd inspection confirmed the service was absent after disabling.
+  Optional Use Current Network showed an ambiguous-connection pause; no binding
+  was saved and no Location permission was requested.
+- Final source review found and fixed blocked-check polling against an expired
+  due date, duplicate concurrent startup, and stale success presentation when
+  the helper is unreachable. The shared scheduling calculation now respects
+  longer cooldowns and is tested. Native application-menu Quit now explicitly
+  describes background continuation. Added missing-record fixtures, including
+  zero-page empty results. URLSession ownership now invalidates its session on
+  release. Corrected routing-message sockaddr alignment to 32 bits, as shown by
+  [Apple's native routing reader](https://github.com/apple-oss-distributions/network_cmds/blob/main/rtsol.tproj/if.c).
+  These changes require the final build/test below.
+
+## Open acceptance
+
+The development checks above do not cover Developer ID/notarized or Store builds,
+channel replacement, relocation/upgrades, login, sleep/wake, approval revocation,
+locked-Keychain failure/recovery, successful Wi-Fi/Ethernet designated binding
+or its full transition/permission matrix. Native controls and English String
+Catalogs are present; full VoiceOver, appearance/localization and automated
+XCTest UI acceptance remain pending. No current-baseline CI runner is configured.
+Live Cloudflare updates require separately authorized existing test records and
+a scoped token. No such DNS mutations ran.
+
+The final shared-Mac check found no active reservation and empty automatic
+StrengthExam queues; Codex's Tetris automation remained paused. A separate
+EuchreKitBots #558 quality-only worker was running. Its owner explicitly records
+that grades do not depend on time and that it gives way to app tests; no timing
+or performance claim is made for this app's builds/tests, and that worker was
+not changed or stopped.

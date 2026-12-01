@@ -20,14 +20,17 @@ is the default; **Designated network only** is optional. Both track changing
 public addresses. The optional restriction controls where updates may run,
 without pinning a network to its current public IP address.
 
-This is the implementation plan, not evidence of an implemented or tested app.
+This plan owns the requirements. Implementation and signed development checks
+are in progress; [Docs/VALIDATION.md](Docs/VALIDATION.md) records actual evidence
+and separates it from remaining release acceptance.
 The approved app bundle identifier is **`com.fahlsing.DDNS`**. The product's
 display name is still undecided and does not need to match that identifier.
 Keep the bundle identifier stable when the display name is chosen or changed.
 Ryan has rejected **Tether** and **DynaLink**. The approved source repository is
 **`fahlman/DDNS` (private)**. A separate public repository will hold downloads
 and public release information; its name is still pending. Repository
-bootstrap has not started. Distribution will include both GitHub Releases and
+bootstrap is complete in the private repository. A tracked Xcode project and
+first development build now exist. Distribution will include both GitHub Releases and
 the Mac App Store. The approved signing team is
 **Ryan Fahlsing (`PUT2KYMV2W`)**.
 Remaining decisions are listed at the end. See `REPO_AGENTS.md`
@@ -50,8 +53,8 @@ identifier are independent choices. The unresolved product name does not block
 technical identifier derivation or a local prototype. Use the approved
 `com.fahlsing.DDNS` identity for the app and derive related helper, App Group,
 Keychain, and Mach-service identifiers from that stable identity under team
-`PUT2KYMV2W`; verify them in the signed prototype. Apple identifier registration
-and availability have not been checked. The local folder and document filenames
+`PUT2KYMV2W`; verify them in the signed prototype. Development profiles for the app and embedded helper are now registered and
+verified. Both release signing configurations still need acceptance. The local folder and document filenames
 are unchanged. The source destination is settled; confirm the public download
 repository name before creating that separate repository.
 
@@ -170,6 +173,10 @@ Keep interfaces small. Inject HTTP transport, credentials, a clock, discovery,
 and logging where needed for meaningful tests. Do not build a general scheduler,
 service framework, or duplicate updater implementation for the helper.
 
+Implementation mapping: `SharedStore` owns configuration/status persistence,
+`CloudflareClient` owns exact matching and content updates, and `AppModel` owns
+the app coordinator. These responsibilities do not need separate wrapper types.
+
 ## Native persistence
 
 ### Preferences, configuration, and status
@@ -283,7 +290,9 @@ introduce extra OS integrations unless a defined feature needs them.
 Use an embedded per-user LaunchAgent registered by
 `SMAppService.agent(plistName:)`; bundle its property list in
 `Contents/Library/LaunchAgents` and use the supported bundle-relative executable
-reference. Do not copy jobs into Library manually, shell out to `launchctl`,
+reference. The executable is in the embedded background-only
+`Contents/Library/Helpers/DDNSHelper.app` wrapper, with its own provisioning
+profile for shared Keychain access. Do not copy jobs into Library manually, shell out to `launchctl`,
 install a root daemon, or require Terminal commands from the user.
 
 Registration is subject to system approval. The helper starts when permitted,
@@ -570,8 +579,8 @@ Keep source, source history, Xcode project files, and implementation work in
 **`fahlman/DDNS` (private)**. Use a separate public download repository under
 `fahlman` for approved release binaries, release notes, and user documentation.
 Do not mirror the private source repository into it. The proposed public
-download destination is `fahlman/DDNS-Releases`, pending Ryan's choice. No
-repository is created or published by this planning work.
+download destination is `fahlman/DDNS-Releases`, pending Ryan's choice. The private source repository was created during approved bootstrap; the public
+download repository is still uncreated. No release has been published.
 
 GitHub releases inherit repository read access and automatically offer archives
 of the tagged repository contents. A separate public download repository keeps
@@ -589,7 +598,7 @@ Ryan selected both channels, with the app and all planned features free in each:
   build are delivered through the Mac App Store.
 
 Use **Ryan Fahlsing, team `PUT2KYMV2W`**, for both channels and development.
-Set `DEVELOPMENT_TEAM = PUT2KYMV2W` consistently when the Xcode project is created.
+The Xcode project sets `DEVELOPMENT_TEAM = PUT2KYMV2W` for both executables.
 
 Use one codebase with the same DDNS behavior and native UI for both channels.
 Keep channel-specific signing and distribution settings explicit. Validate
@@ -617,6 +626,22 @@ approval of a particular release.
 | 2. Update core | Implement configuration, discovery, Cloudflare operations, locking, retries, and results; pass focused fixture tests and real cross-process exclusion checks |
 | 3. Native UI and lifecycle | Integrate menu bar, Settings, effective scheduling modes, wake/network events, confirmations, and diagnostics; validate real user workflows |
 | 4. Distribution acceptance | Validate both signed release configurations, upgrades/removal and channel replacement, documented requirements and setup, and approved live test records; verify public download contents contain no private source/history; complete direct-download and Mac App Store checks |
+
+Current implementation status (2026-11-30): stages 0–3 have a working development
+implementation, with limits recorded in `Docs/VALIDATION.md`. Native checks prove
+helper registration/unregister, same-team and signing-ID authentication, shared
+plists and Keychain access with the UI closed. The network restriction uses the
+primary interface, IPv4 router MAC and Wi-Fi SSID where applicable; IPv6 must use
+the same identified interface. IPv6-only, unknown and ambiguous contexts pause
+restricted mode. This Mac demonstrated the ambiguous-path pause; successful
+Wi-Fi/Ethernet binding and the full transition matrix remain unaccepted.
+
+The stable build baseline is Xcode 27.2, standalone Swift 6.4.3, SDK 27.2,
+Swift 6 language mode, minimum macOS 27.2.1 and arm64 only. No CI runner for this
+exact baseline/signing setup is configured yet. Focused Swift Testing and manual
+native UI checks exist; automated XCTest UI acceptance, the remaining lifecycle
+matrix and stage 4 are still pending. These are open acceptance items, not waived
+requirements. No production token or live DNS write was used for validation.
 
 A successful build is not evidence of helper execution, credential sharing, or
 correct DNS updates. Record exact revisions, settings, commands, and outcomes.

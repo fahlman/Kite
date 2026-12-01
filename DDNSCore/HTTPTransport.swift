@@ -21,7 +21,7 @@ private final class RejectRedirects: NSObject, URLSessionTaskDelegate, Sendable 
     }
 }
 
-public struct SystemHTTPTransport: HTTPTransport {
+public final class SystemHTTPTransport: HTTPTransport {
     private let session: URLSession
     public init() {
         let config = URLSessionConfiguration.ephemeral
@@ -31,6 +31,7 @@ public struct SystemHTTPTransport: HTTPTransport {
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         session = URLSession(configuration: config, delegate: RejectRedirects(), delegateQueue: nil)
     }
+    deinit { session.invalidateAndCancel() }
     public func send(_ request: URLRequest, limit: Int) async throws -> HTTPResponse {
         let (bytes, response) = try await session.bytes(for: request)
         guard let response = response as? HTTPURLResponse,

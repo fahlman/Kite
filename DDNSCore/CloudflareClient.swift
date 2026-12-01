@@ -40,9 +40,14 @@ public struct CloudflareClient: Sendable {
                     URLQueryItem(name: "name", value: config.name), URLQueryItem(name: "type", value: config.type.rawValue),
                     URLQueryItem(name: "page", value: String(page)), URLQueryItem(name: "per_page", value: "100")], context: context)
             guard let records = envelope.result, let info = envelope.result_info,
-                  info.page == page, (1...100).contains(info.total_pages), info.count == records.count,
+                  info.page == page, (0...100).contains(info.total_pages), info.count == records.count,
                   info.total_count >= 0, expectedPages == nil || expectedPages == info.total_pages,
                   expectedTotal == nil || expectedTotal == info.total_count else { throw DDNSError.invalidResponse }
+            if info.total_count == 0 {
+                guard page == 1, records.isEmpty, info.total_pages <= 1 else { throw DDNSError.invalidResponse }
+                throw DDNSError.recordMissing
+            }
+            guard info.total_pages > 0 else { throw DDNSError.invalidResponse }
             expectedPages = info.total_pages; expectedTotal = info.total_count
             for record in records {
                 try validateIdentity(record, config: config)

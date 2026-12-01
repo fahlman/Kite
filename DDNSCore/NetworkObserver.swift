@@ -114,7 +114,9 @@ enum RouterIdentity {
                             if address.contains(where: { $0 != 0 }) { hardware = address.map { String(format: "%02x", $0) }.joined(separator: ":") }
                         }
                     }
-                    let alignment = MemoryLayout<Int>.size
+                    // Darwin routing messages align sockaddrs to 32 bits, even
+                    // in a 64-bit process (network_cmds/rtsol.tproj/if.c).
+                    let alignment = MemoryLayout<UInt32>.size
                     cursor += (size + alignment - 1) & ~(alignment - 1)
                 }
                 if Int(header.rtm_index) == interfaceIndex, destination == ip.rawValue { return hardware }
