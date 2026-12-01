@@ -1,0 +1,22 @@
+import SwiftUI
+
+@main
+struct DDNSApp: App {
+    @State private var model = AppModel()
+    init() {
+        let model = AppModel()
+        _model = State(initialValue: model)
+        Task { await model.start() }
+    }
+    var body: some Scene {
+        MenuBarExtra("DDNS", systemImage: model.symbol) {
+            MenuContent(model: model)
+                .task { await model.start(); await model.refresh() }
+        }
+        .menuBarExtraStyle(.window)
+        Settings {
+            SettingsView(model: model)
+                .task { await model.start(); await model.refresh() }
+        }
+    }
+}

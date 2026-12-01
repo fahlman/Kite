@@ -1,0 +1,87 @@
+import SwiftUI
+import DDNSCore
+
+struct SettingsView: View {
+    @Bindable var model: AppModel
+    var body: some View {
+        TabView {
+            CloudflareSettings(model: model).tabItem { Label("Cloudflare", systemImage: "key") }
+            RecordsSettings(model: model).tabItem { Label("DNS Records", systemImage: "list.bullet.rectangle") }
+            UpdateSettings(model: model).tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
+            DiagnosticsSettings(model: model).tabItem { Label("Diagnostics", systemImage: "waveform.path.ecg") }
+        }
+        .padding(16).frame(width: 640, height: 520)
+        .disabled(model.isSaving)
+        .alert("DDNS", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+            Button("OK") { model.errorMessage = nil }
+        } message: { Text(model.errorMessage ?? "") }
+    }
+}
+
+private struct CloudflareSettings: View {
+    var model: AppModel
+    @State private var token = ""
+    @State private var remove = false
+    var body: some View {
+        Form {
+            Section("Cloudflare API Token") {
+                Label(model.tokenPresent ? "Token saved in Keychain" : "No token saved", systemImage: model.tokenPresent ? "key.fill" : "key")
+                SecureField(model.tokenPresent ? "Replacement token" : "API token", text: $token)
+                    .textContentType(.password)
+                HStack {
+                    Button(model.tokenPresent ? "Replace Token" : "Save Token") {
+                        let value = token.trimmingCharacters(in: .whitespacesAndNewlines)
+                        token = ""
+                        Task { await model.save(model.configuration, token: value) }
+                    }.disabled(token.isEmpty)
+                    Button("Test Saved Token") { Task { await model.testToken() } }
+                        .disabled(!model.tokenPresent || model.isChecking)
+                    Spacer()
+                    Button("Remove…", role: .destructive) { remove = true }.disabled(!model.tokenPresent)
+                }
+                if let message = model.tokenTestMessage { Text(message).font(.callout).foregroundStyle(.secondary).textSelection(.enabled) }
+            }
+            Section {
+                Text("Create a token with Zone → DNS → Edit permission for only the zones you want to update. Your token stays in this Mac’s Keychain.")
+                Link("Create a Cloudflare API token", destination: URL(string: "https://dash.cloudflare.com/profile/api-tokens")!)
+                Text("Testing checks token validity and access to your records. It does not change DNS or prove editing permission.")
+            }.font(.callout)
+            Section("Privacy") {
+                Text("DDNS contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        }.formStyle(.grouped)
+        .confirmationDialog("Remove the saved token?", isPresented: $remove, titleVisibility: .visible) {
+            Button("Remove Token", role: .destructive) { Task { await model.save(model.configuration, removeToken: true) } }
+        } message: { Text("Updates stop until you save another token. Your DNS records stay unchanged.") }
+    }
+}
+
+private struct DiagnosticsSettings: View {
+    var model: AppModel
+    @AppStorage("showObservedAddresses") private var showAddresses = false
+    var body: some View {
+        Form {
+            Section("Latest Check") {
+                Text(model.summary).textSelection(.enabled)
+                if model.isHistorical { Label("Saved results are historical", systemImage: "clock").foregroundStyle(.secondary) }
+                if let date = model.status.lastCheck { LabeledContent("Checked", value: date.formatted()) }
+                if let date = model.status.lastSuccessfulCheck { LabeledContent("Last successful check", value: date.formatted()) }
+                if let date = model.status.lastUpdate { LabeledContent("Last actual update", value: date.formatted()) }
+                if let date = model.status.cooldownUntil, date > Date() { LabeledContent("Waiting until", value: date.formatted()) }
+                Toggle("Show observed public addresses", isOn: $showAddresses)
+            }
+            Section("Records") {
+                if model.status.outcomes.isEmpty { Text("No record results yet.").foregroundStyle(.secondary) }
+                ForEach(model.status.outcomes) { outcome in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(model.configuration.records.first { $0.id == outcome.id }?.name ?? "Removed record").fontWeight(.medium)
+                        Text(outcome.message).foregroundStyle(outcome.kind == .failed ? .red : .secondary)
+                        if showAddresses, let address = outcome.address { Text(address).monospaced().textSelection(.enabled) }
+                    }.accessibilityElement(children: .combine)
+                }
+            }
+            Button("Refresh Status") { Task { await model.refresh() } }
+        }.formStyle(.grouped)
+    }
+}

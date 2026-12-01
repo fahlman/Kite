@@ -1,0 +1,28 @@
+# Implementation validation
+
+Work item: fahlman/DDNS#1. Owner: Codex, session
+01a22f65-80a1-7e70-bce5-46bdf9bd99b6. Evidence home:
+`/Users/ryan/.codex-agent-work/evidence/DDNS/1/`.
+
+Baseline: Xcode 27.2 (27B52), Swift.org stable Swift 6.4.3
+(`org.swift.643202611191a`), Swift 6 language mode, macOS 27.2 SDK,
+deployment minimum macOS 27.2.1, arm64. Apple/Xcode and Swift release pages
+rechecked 2026-11-30. Xcode's bundled Swift 6.4.2 is not the newest standalone
+release; the build scripts explicitly select installed stable 6.4.3.
+
+No live DNS writes are authorized as validation. Signing, sandbox, helper,
+Keychain and native UI outcomes must be listed separately from fixture tests.
+App Store and notarized distribution acceptance remains pending.
+
+Build, test and native check attempts are appended below and recorded on the
+work item before handoff. Generated output stays in the checkout's `.build/`.
+No active reservation remained among all 32 comments on AgentGuidelines#22 at
+bootstrap. Codex's automation was paused, EuchreKitBots' active/pending queues
+were empty, and no running measurement worker was observed.
+
+## Attempts
+
+- Project construction: the first temporary generator stopped before writing
+  the project because its helper parameter collided with a `name` field.
+  Corrected the generator; `plutil -lint DDNS.xcodeproj/project.pbxproj` passed.
+  No compiler or product validation ran in that attempt.

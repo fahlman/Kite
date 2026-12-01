@@ -1,0 +1,48 @@
+import SwiftUI
+import ServiceManagement
+
+struct MenuContent: View {
+    var model: AppModel
+    @State private var showQuit = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Label("DDNS", systemImage: "network").font(.headline)
+            Text(model.summary).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+            if let date = model.status.lastCheck {
+                LabeledContent("Last check") { Text(date, style: .relative) }
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if let date = model.status.lastUpdate {
+                LabeledContent("Last update") { Text(date, style: .relative) }
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if model.configuration.records.isEmpty {
+                Text("Connect Cloudflare and choose existing records in Settings.")
+                    .foregroundStyle(.secondary).font(.callout)
+            } else {
+                ForEach(model.configuration.records.prefix(4)) { record in
+                    HStack { Text(record.name).lineLimit(1); Spacer(); Text(record.type.rawValue).foregroundStyle(.secondary) }
+                        .font(.caption).accessibilityElement(children: .combine)
+                }
+            }
+            Button { Task { await model.check() } } label: {
+                Label("Check Now", systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent).disabled(model.isChecking || model.isSaving || model.configuration.records.isEmpty)
+            .keyboardShortcut("r", modifiers: .command)
+            Divider()
+            HStack {
+                SettingsLink { Label("Settings…", systemImage: "gearshape") }.keyboardShortcut(",")
+                Spacer()
+                Button("Quit") { showQuit = true }.keyboardShortcut("q")
+            }.buttonStyle(.borderless)
+        }
+        .padding(20).frame(width: 320)
+        .confirmationDialog("Quit DDNS?", isPresented: $showQuit, titleVisibility: .visible) {
+            Button("Quit DDNS") { NSApplication.shared.terminate(nil) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(model.registration == .enabled ? "Background updates remain enabled while you are logged in and your Mac is awake." : "Updates stop until you open DDNS again.")
+        }
+    }
+}

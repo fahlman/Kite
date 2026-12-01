@@ -1,0 +1,104 @@
+import Foundation
+import OSLog
+
+public enum ExecutorRole: Sendable { case app, helper }
+
+public actor UpdateCoordinator {
+    private let store: SharedStore
+    private let network: NetworkObserver
+    private let credentials = CredentialStore()
+    private let role: ExecutorRole
+    private let ownership: @Sendable () async -> Bool
+    private var active: Task<UpdateStatus, any Error>?
+    private let logger = Logger(subsystem: AppIdentity.app, category: "Updates")
+
+    public init(store: SharedStore, network: NetworkObserver, role: ExecutorRole,
+                ownership: @escaping @Sendable () async -> Bool) {
+        self.store = store; self.network = network; self.role = role; self.ownership = ownership
+    }
+    public func cancel() async {
+        let task = active; task?.cancel(); _ = try? await task?.value
+    }
+    public func check(manual: Bool = false) async throws -> UpdateStatus {
+        if let active { return try await active.value }
+        let task = Task { try await perform(manual: manual) }
+        active = task
+        defer { active = nil }
+        return try await task.value
+    }
+    private func perform(manual: Bool) async throws -> UpdateStatus {
+        let lock = try store.lock()
+        defer { withExtendedLifetime(lock) {} }
+        let config = try store.configuration()
+        var status = try store.status()
+        guard await ownership(), role != .helper || config.backgroundUpdatesRequested else { return status }
+        let now = Date()
+        if let until = status.cooldownUntil, until > now { return status }
+        if status.blockedRevision == config.revision, !manual { return status }
+        if !manual, status.configurationRevision == config.revision, let due = status.nextDue, due > now { return status }
+        let records = config.records.filter(\.enabled)
+        status.configurationRevision = config.revision; status.runID = UUID()
+        status.lastCheck = now; status.outcomes = []; status.cooldownUntil = nil
+        status.nextDue = now.addingTimeInterval(Double(config.updateIntervalSeconds)); status.blockedRevision = nil
+        if records.isEmpty {
+            status.summary = "Add a token and DNS records to get started."
+            try store.save(status); return status
+        }
+        do {
+            let types = Set(records.map(\.type))
+            let generation = try await network.context(policy: config.networkPolicy, types: types)
+            let context = PassContext { [network, ownership] in
+                guard await ownership() else { throw DDNSError.networkChanged }
+                try await network.validate(generation, policy: config.networkPolicy, types: types)
+            }
+            let client = CloudflareClient(token: try credentials.read())
+            let discovery = IPDiscovery()
+            var addresses: [RecordType: Result<IPAddress, DDNSError>] = [:]
+            for type in RecordType.allCases where types.contains(type) {
+                do { addresses[type] = .success(try await discovery.address(for: type, context: context)) }
+                catch let error as DDNSError {
+                    if case .rateLimited = error { throw error }
+                    addresses[type] = .failure(error)
+                } catch is CancellationError { throw CancellationError() }
+                catch { addresses[type] = .failure(.paused(safeDescription(error))) }
+            }
+            for record in records {
+                do {
+                    try await context.check()
+                    guard let observation = addresses[record.type] else { throw DDNSError.invalidAddress }
+                    let outcome = try await client.update(record, address: observation.get(), dryRun: config.dryRun, context: context)
+                    status.outcomes.append(outcome)
+                    if outcome.kind == .updated { status.lastUpdate = Date() }
+                    // Preserve confirmed writes even if a subsequent record fails or the process exits.
+                    try store.save(status)
+                } catch let error as DDNSError {
+                    status.outcomes.append(RecordOutcome(id: record.id, kind: .failed, message: safeDescription(error)))
+                    switch error {
+                    case .rateLimited, .authentication, .networkChanged, .timeout: throw error
+                    default: break
+                    }
+                } catch is CancellationError { throw CancellationError() }
+                catch { status.outcomes.append(RecordOutcome(id: record.id, kind: .failed, message: safeDescription(error))) }
+            }
+            let failed = status.outcomes.filter { $0.kind == .failed }.count
+            if failed == 0 {
+                status.lastSuccessfulCheck = Date()
+                status.summary = config.dryRun ? "Preview complete — no DNS changes made." : "All enabled records match this connection."
+            } else { status.summary = "\(failed) of \(records.count) records need attention." }
+        } catch {
+            status.summary = safeDescription(error)
+            if case .rateLimited(let until) = error as? DDNSError {
+                status.cooldownUntil = until; status.nextDue = max(status.nextDue ?? until, until)
+            }
+            if let error = error as? DDNSError {
+                switch error {
+                case .authentication, .missingToken, .invalidConfiguration, .keychain: status.blockedRevision = config.revision
+                default: break
+                }
+            }
+        }
+        try store.save(status)
+        logger.info("Completed check with \(status.outcomes.count) record outcomes.")
+        return status
+    }
+}

@@ -2,9 +2,10 @@
 
 ## Status and owning documents
 
-This is a planning-stage native Mac app. The folder currently contains the
-product plan and agent guidance; it has no application source, Xcode project,
-Git repository or remote, automated checks, or release process.
+Implementation is in progress on `codex/native-app` in the isolated Codex
+checkout. Private repository: https://github.com/fahlman/DDNS; work item #1.
+A tracked Xcode project now contains the app, static shared core, helper, and
+Swift Testing target. Distribution and independent review remain pending.
 
 - Read `AGENTS.md` for the installed shared development rules and their linked
   workflow guides. `CLAUDE.md` points to that same entry point.
@@ -31,7 +32,7 @@ helper performs scheduled updates while the UI app is closed.
 - Record creation, record deletion, a CLI, other providers, Intel builds, and
   support for macOS versions below the recorded minimum are outside the
   first-release scope.
-- Approved private source repository: **`fahlman/DDNS`**. It has not been created.
+- Approved private source repository: **`fahlman/DDNS`**. Created private during bootstrap.
   Keep source/history there and use a separate public download repository for
   packaged apps and public release material. Proposed public destination:
   `fahlman/DDNS-Releases`, pending Ryan's choice.
@@ -109,11 +110,11 @@ Baseline verified on 2026-11-30:
 | Setting | Required baseline / observed value |
 | --- | --- |
 | Xcode | 27.2, build `27B52` installed |
-| Swift compiler | Apple Swift 6.4.2, `swiftlang-6.4.2.1.9`, `clang-2100.4.1.1` installed |
-| Swift language mode | Swift 6; pending enforcement in project build settings |
+| Swift compiler | Swift 6.4.3 RELEASE, toolchain `org.swift.643202611191a`; Xcode bundles Apple Swift 6.4.2 |
+| Swift language mode | Swift 6; enforced in project settings |
 | macOS SDK | 27.2 installed |
-| Minimum deployment target | macOS 27.2.1, the latest stable release verified on 2026-11-30; pending enforcement in project build settings |
-| Architectures | `arm64` only; pending enforcement in project build settings |
+| Minimum deployment target | macOS 27.2.1, the latest stable release verified on 2026-11-30; enforced in project settings |
+| Architectures | `arm64` only; enforced in project settings |
 
 The inspection host runs macOS 27.2.1 (`26B131`) on `arm64`. Installed software
 is not proof that the app builds or works. There is no project to inspect yet.
@@ -146,7 +147,7 @@ Both executable targets use App Sandbox, outgoing network access, the App
 Group, and shared Keychain access. Only the optional Wi-Fi restriction requests
 location access. The public download repository remains uncreated.
 
-The following are planned responsibilities, not existing modules:
+Module responsibilities:
 
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
@@ -241,18 +242,23 @@ commands are still pending bootstrap.
 
 ## Build, test, and release commands
 
-| Operation | Current status |
-| --- | --- |
-| Build | Pending bootstrap: no `.xcodeproj`, targets, or shared schemes exist |
-| Run / launch smoke check | Pending bootstrap: no executable exists |
-| Unit and integration tests | Pending bootstrap: no test target or test commands exist |
-| Native UI/helper acceptance | Pending bootstrap: no app/helper exists |
-| Automated GitHub checks | None: no Git repository, remote, or workflow exists |
-| Archive, signing, notarization, distribution | Both channels selected; exact commands and release procedure pending bootstrap |
+Run from the task checkout with Xcode 27.2 selected and Swift.org stable 6.4.3
+installed (`org.swift.643202611191a`). No packages or third-party dependencies
+are used; there is no dependency resolution file to track. Shared scheme: DDNS.
 
-Do not guess commands or report these checks as passed. Bootstrap must add the
-test target, track shared schemes and required configuration, record exact
-commands, and prove them from a clean checkout. Use the shared workflow for
-initial Git/README/ignore-file setup and for subsequent worktrees and review.
-Before builds or tests that could disturb shared-Mac measurements, follow the
-shared reservation guide. Keep generated build output out of tracked source.
+- Build: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -toolchain org.swift.643202611191a -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData build`
+- Build and launch: `./script/build_and_run.sh --verify` (Codex Run uses the same script).
+- Tests: `./script/test.sh` (Swift Testing, hostless test bundle).
+- Native helper/UI acceptance: inspect the signed running app and use its Settings;
+  record each actual scenario in `Docs/VALIDATION.md` and issue #1.
+- Automated GitHub checks: none yet. No runner with the required macOS 27.2.1,
+  Xcode 27.2, Swift 6.4.3 and development signing has been configured. Local
+  commands are required; do not pretend an older hosted image covers this baseline.
+- Release: no publication process or release is approved. Signing for both
+  distribution channels, notarization and Store submission still require acceptance.
+
+Before builds/tests, reread the shared reservation list and inspect automatic
+queues. Record every attempt and exact revision in issue #1 and/or
+`Docs/VALIDATION.md`. Current evidence is in the Codex evidence home named there.
+AppKit is used only for workspace lifecycle, app termination and permission
+integration that SwiftUI does not expose. No Dock icon is intentional.

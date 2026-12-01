@@ -1,0 +1,126 @@
+import Foundation
+import Network
+import CoreWLAN
+import SystemConfiguration
+import Darwin
+
+public actor NetworkObserver {
+    private let monitor = NWPathMonitor()
+    private var path: NWPath?
+    private var generation = UUID()
+    private var sleeping = false
+    private var onChange: (@Sendable () async -> Void)?
+
+    public init() {}
+    public func start(onChange: @escaping @Sendable () async -> Void) {
+        self.onChange = onChange
+        monitor.pathUpdateHandler = { [weak self] path in Task { await self?.changed(path) } }
+        monitor.start(queue: DispatchQueue(label: AppIdentity.app + ".network"))
+    }
+    private func changed(_ path: NWPath) async {
+        self.path = path; generation = UUID()
+        await onChange?()
+    }
+    public func setSleeping(_ value: Bool) async {
+        sleeping = value; generation = UUID()
+        await onChange?()
+    }
+    public func context(policy: NetworkPolicy, types: Set<RecordType>) throws -> UUID {
+        try checkEligibility(policy: policy, types: types)
+        return generation
+    }
+    public func validate(_ expected: UUID, policy: NetworkPolicy, types: Set<RecordType>) throws {
+        guard generation == expected else { throw DDNSError.networkChanged }
+        try checkEligibility(policy: policy, types: types)
+    }
+    private func checkEligibility(policy: NetworkPolicy, types: Set<RecordType>) throws {
+        guard !sleeping else { throw DDNSError.paused("Updates pause while your Mac sleeps.") }
+        guard path?.status == .satisfied else { throw DDNSError.paused("Waiting for an internet connection.") }
+        if case .designated(let saved) = policy {
+            let current = try currentBinding(types: types)
+            guard current == saved else { throw DDNSError.paused("Updates are paused away from your designated network.") }
+        }
+    }
+    public func currentBinding(types: Set<RecordType> = [.A, .AAAA]) throws -> NetworkBinding {
+        guard let path, path.status == .satisfied, !path.usesInterfaceType(.other),
+              let store = SCDynamicStoreCreate(nil, AppIdentity.app as CFString, nil, nil) else {
+            throw DDNSError.paused("This connection cannot be identified reliably. A VPN or another route may be active.")
+        }
+        func global(_ family: String) -> [String: Any] {
+            SCDynamicStoreCopyValue(store, "State:/Network/Global/\(family)" as CFString) as? [String: Any] ?? [:]
+        }
+        let v4 = global("IPv4"), v6 = global("IPv6")
+        guard let interface = v4[kSCDynamicStorePropNetPrimaryInterface as String] as? String,
+              let gateway = v4[kSCPropNetIPv4Router as String] as? String else {
+            throw DDNSError.paused("The network has no identifiable IPv4 router. Restricted updates remain paused.")
+        }
+        if types.contains(.AAAA), path.supportsIPv6 {
+            guard (v6[kSCDynamicStorePropNetPrimaryInterface as String] as? String) == interface else {
+                throw DDNSError.paused("IPv4 and IPv6 use different or unidentified connections.")
+            }
+        }
+        let matching = path.availableInterfaces.filter { $0.name == interface }
+        guard matching.count == 1, let active = matching.first,
+              active.type == .wifi || active.type == .wiredEthernet else {
+            throw DDNSError.paused("The active connection is ambiguous. Restricted updates remain paused.")
+        }
+        var wifiName: String?
+        if active.type == .wifi {
+            guard let name = CWWiFiClient.shared().interface(withName: interface)?.ssid(), !name.isEmpty else {
+                throw DDNSError.paused("Wi-Fi identity is unavailable. Allow Location access for DDNS or use Follow current connection.")
+            }
+            wifiName = name
+        }
+        guard let hardware = RouterIdentity.hardwareAddress(gateway: gateway, interfaceIndex: active.index) else {
+            throw DDNSError.paused("The router could not be identified. Restricted updates remain paused; try again after using this connection.")
+        }
+        return NetworkBinding(interface: interface, routerHardwareAddress: hardware, wifiName: wifiName)
+    }
+}
+
+// Public BSD routing-table API. A router's link-layer address survives changing
+// public IPs. Missing neighbor data fails closed; an interface name or private
+// gateway address alone cannot distinguish two unrelated networks.
+enum RouterIdentity {
+    static func hardwareAddress(gateway: String, interfaceIndex: Int) -> String? {
+        guard let ip = IPv4Address(gateway) else { return nil }
+        var mib: [Int32] = [CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_FLAGS, RTF_LLINFO]
+        var length = 0
+        guard sysctl(&mib, UInt32(mib.count), nil, &length, nil, 0) == 0, length > 0, length < 4_194_304 else { return nil }
+        var data = Data(count: length)
+        let result = data.withUnsafeMutableBytes { sysctl(&mib, UInt32(mib.count), $0.baseAddress, &length, nil, 0) }
+        guard result == 0 else { return nil }
+        return data.withUnsafeBytes { bytes -> String? in
+            var offset = 0
+            while offset + MemoryLayout<rt_msghdr>.size <= length {
+                let header = bytes.loadUnaligned(fromByteOffset: offset, as: rt_msghdr.self)
+                let end = offset + Int(header.rtm_msglen)
+                guard end > offset, end <= length else { return nil }
+                var cursor = offset + MemoryLayout<rt_msghdr>.size
+                var destination: Data?
+                var hardware: String?
+                for index in 0..<Int(RTAX_MAX) where header.rtm_addrs & (1 << index) != 0 {
+                    guard cursor + 2 <= end else { return nil }
+                    let size = Int(bytes[cursor]); let family = Int32(bytes[cursor + 1])
+                    guard size >= 2, cursor + size <= end else { return nil }
+                    if index == Int(RTAX_DST), family == AF_INET, size >= MemoryLayout<sockaddr_in>.size {
+                        destination = Data(bytes[(cursor + 4)..<(cursor + 8)])
+                    }
+                    if index == Int(RTAX_GATEWAY), family == AF_LINK, size >= 8 {
+                        let nameLength = Int(bytes[cursor + 5]); let addressLength = Int(bytes[cursor + 6])
+                        let begin = cursor + 8 + nameLength
+                        if addressLength == 6, begin + addressLength <= cursor + size {
+                            let address = bytes[begin..<(begin + addressLength)]
+                            if address.contains(where: { $0 != 0 }) { hardware = address.map { String(format: "%02x", $0) }.joined(separator: ":") }
+                        }
+                    }
+                    let alignment = MemoryLayout<Int>.size
+                    cursor += (size + alignment - 1) & ~(alignment - 1)
+                }
+                if Int(header.rtm_index) == interfaceIndex, destination == ip.rawValue { return hardware }
+                offset = end
+            }
+            return nil
+        }
+    }
+}
