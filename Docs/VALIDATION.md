@@ -76,3 +76,15 @@ were empty, and no running measurement worker was observed.
   This follows [Apple DTS](https://developer.apple.com/forums/thread/836816)
   and [Service Management guidance](https://developer.apple.com/forums/thread/802443).
   Raw: `launch-04.log`. No live API requests or DNS writes occurred.
+- Launch/UI 05: commit `b769837`, build/run exit 0. The separately provisioned
+  sandboxed helper starts under SMAppService, answers authenticated Swift XPC,
+  and reads the shared Keychain token without prompting. Settings visibly
+  reported both health and credential availability. The nested helper's
+  SMAppService status query was relative to its own bundle, incorrectly gating
+  its scheduler. Use launchd-managed lifetime for the helper's eligibility;
+  the app remains the Service Management registration owner, and the core
+  rechecks the saved preference under flock. Direct helper launches do not
+  schedule. Disabled/unregistered the helper through the app before changing it.
+  Ryan explicitly authorized completing checks/restarting DDNS after using the
+  UI. During his UI use a read-only token test showed the expected authentication
+  rejection; no DNS records are configured and no DNS writes occurred.

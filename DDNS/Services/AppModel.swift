@@ -86,9 +86,15 @@ final class AppModel {
             if registration == .enabled {
                 let reply = try await HelperClient.send(HelperRequest(manual ? .check : .status, revision: configuration.revision))
                 guard reply.accepted else { throw DDNSError.networkChanged }
-                helperMessage = "Background helper is responding."
+                helperMessage = reply.credentialAvailable ? "Background helper is responding and can read the saved token." : "Background helper is responding. Its token is unavailable."
                 if let saved = reply.status { status = saved }
-            } else if let coordinator { status = try await coordinator.check(manual: manual, freshContext: freshContext) }
+            } else if let coordinator {
+                helperMessage = registration == .requiresApproval ? "Allow DDNS in Login Items. Updates currently run only while this app is open." : "Updates run while DDNS is open."
+                status = try await coordinator.check(manual: manual, freshContext: freshContext)
+            }
+        } catch is CancellationError {
+            // Coalescing a newer network/lifecycle trigger deliberately cancels
+            // the old request; it is not an actionable failure for the user.
         } catch {
             if manual { errorMessage = safeDescription(error) }
             else { helperMessage = safeDescription(error) }
@@ -143,6 +149,7 @@ final class AppModel {
             }
             try await load()
             if service.status == .enabled { _ = try await HelperClient.send(HelperRequest(.reload, revision: configuration.revision)) }
+            await refresh()
         } catch {
             errorMessage = safeDescription(error)
             try? await load()

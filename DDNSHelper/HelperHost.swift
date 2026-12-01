@@ -30,7 +30,11 @@ final class HelperHost {
     init() throws {
         let store = try SharedStore.live(); self.store = store
         coordinator = UpdateCoordinator(store: store, network: network, role: .helper) {
-            await MainActor.run { SMAppService.agent(plistName: AppIdentity.agentPlist).status == .enabled }
+            // SMAppService resolves jobs relative to the calling main bundle; this
+            // nested helper is not the registering app. launchd owns its authorized
+            // lifetime. The shared core also checks the saved background preference
+            // under the run lock. Directly opening the helper must not schedule work.
+            ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] == AppIdentity.helper
         }
     }
     func start() async {
