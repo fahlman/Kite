@@ -36,3 +36,6 @@ were empty, and no running measurement worker was observed.
   an actor-isolated empty Location delegate callback. Made the callback
   nonisolated (it accesses no state), and replaced the deprecated Keychain
   no-prompt option with `LAContext.interactionNotAllowed`. Raw: `build-02.log`.
+- Test 01: commit `2954983`, `./script/test.sh`, exit 65 in test compilation.
+  Swift Testing rejects nested `#require` macro expansion. Split unwrapping and
+  decoding into separate statements. No tests executed. Raw: `test-01.log`.

@@ -71,7 +71,9 @@ import Testing
         #expect(result.kind == .updated)
         let requests = await http.requests
         #expect(requests.map(\.httpMethod) == ["GET", "PATCH"])
-        let payload = try #require(try JSONSerialization.jsonObject(with: #require(requests.last?.httpBody)) as? [String: String])
+        let body = try #require(requests.last?.httpBody)
+        let object = try JSONSerialization.jsonObject(with: body)
+        let payload = try #require(object as? [String: String])
         #expect(payload == ["content": "1.1.1.1"])
     }
     @Test func multipleMatchesAcrossPagesNeverWrite() async throws {
