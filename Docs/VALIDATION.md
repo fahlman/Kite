@@ -114,6 +114,37 @@ were empty, and no running measurement worker was observed.
   [Apple's native routing reader](https://github.com/apple-oss-distributions/network_cmds/blob/main/rtsol.tproj/if.c).
   These changes require the final build/test below.
 
+- Test 04: clean commit `04f40736ec3c69a14c2a2f18bade4544422977a0`,
+  `./script/test.sh`, exit 0. All 14 Swift Testing tests in four suites passed;
+  dry-run/unchanged and empty-record pagination each include two parameter cases.
+  Covers the added blocked-schedule/cooldown regression and no-write empty lookup.
+  Raw: `test-04.log`; `.xcresult` retained under `.build/DerivedData/Logs/Test/`.
+- Launch/UI 07: same clean commit, `./script/build_and_run.sh --verify`, exit 0.
+  Normal Debug signing and process check passed after the test build. Strict deep
+  signature verification passed. Inspected both executable entitlements: intended
+  sandbox, outbound network, App Group/shared Keychain, development identity and
+  get-task-allow only; optional Location belongs to the UI app. No Xcode test-only
+  temporary exceptions remained. Native Settings opened, and application-menu
+  Quit visibly changes between “Quit DDNS and Stop Updates” and “Quit DDNS; Keep
+  Background On”. Re-enabled the rebuilt helper and received a health response;
+  its token is correctly unavailable after fixture removal. Raw: `launch-07.log`.
+  Xcode warnings were limited to skipped AppIntents extraction (no such feature)
+  and not stripping the already signed embedded helper during copy.
+  Final UI-closed scheduler check passed: with the UI process absent, the helper
+  advanced from run ID `F090AFB7-E556-4657-98C8-CCC63FE6E643` at 04:53:03 UTC to
+  `16ACCB29-7FC1-4729-8480-EB7AAA58FCA3` at 04:54:05 UTC, matching the saved revision.
+  The bounded observer waited for the state change rather than assuming a sleep
+  proved work. Evidence: `helper-schedule-07.log`. Restored interval 300, follow
+  current, no token/records and background disabled; confirmed service absent.
+  DDNS was reopened on its Cloudflare setup screen for Ryan.
+
+The test probe was never installed or registered with LaunchServices. Its owned
+scratch executable/wrapper and signing inputs were removed after validation;
+probe source and observations remain in the evidence home. The active checkout
+and `.build/DerivedData` remain protected for delivery and review. No older DDNS
+worktree exists. The task checkout is attached to this chat; its native Run
+configuration points at the verified build/run script.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
