@@ -161,7 +161,7 @@ Swift 6.4.2, Swift 6 language mode, the macOS 27.2 SDK, minimum macOS 27.2.1,
 arm64. From Test 02 on, tests used the command in `REPO_AGENTS.md`. No token,
 Cloudflare request or DNS write was involved. Background updates stayed off and
 no DDNS helper job was registered. AgentGuidelines#22 was read at 22:20, 22:27,
-22:34 and 22:55 UTC. No reservation was active; the newest entry was the
+22:34, 22:55 and 23:05 UTC. No reservation was active; the newest entry was the
 2026-12-06 release of `claude-sge-rr9-measure-1`. No other test or measurement
 job was seen running.
 
@@ -216,6 +216,10 @@ job was seen running.
   installed, so no access request reached Ryan. The Settings screens that
   Claude-F1 and Claude-F4 changed have not been seen on screen. The app was
   quit at 22:59 UTC.
+- Test 10: commit `1ec5ee7`, which after Launch 09 changes only a code comment
+  and documentation, exit 0, 30 tests in six suites. The only warnings were the
+  known App Intents notice and the unstripped signed helper. Raw:
+  `test-10.log`.
 
 Still open from these fixes: "Use Current Network" has not yet chosen a network
 on this Mac without the Wi-Fi name; only the router lookup and saving a binding
