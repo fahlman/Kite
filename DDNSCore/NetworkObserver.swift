@@ -10,11 +10,22 @@ public actor NetworkObserver {
     private var generation = UUID()
     private var sleeping = false
     private var onChange: (@Sendable () async -> Void)?
+    private var pathUpdates: Task<Void, Never>?
 
     public init() {}
+    deinit { monitor.cancel(); pathUpdates?.cancel() }
+
     public func start(onChange: @escaping @Sendable () async -> Void) {
         self.onChange = onChange
-        monitor.pathUpdateHandler = { [weak self] path in Task { await self?.changed(path) } }
+        // A task per update could reach this actor out of order and leave a stale
+        // path. The monitor's handler runs on one serial queue, so the stream keeps
+        // the monitor's order and one task applies the paths in turn. Only the
+        // newest path still waiting matters, so older waiting ones are dropped.
+        let (paths, continuation) = AsyncStream.makeStream(of: NWPath.self, bufferingPolicy: .bufferingNewest(1))
+        monitor.pathUpdateHandler = { continuation.yield($0) }
+        pathUpdates = Task { [weak self] in
+            for await path in paths { await self?.changed(path) }
+        }
         monitor.start(queue: DispatchQueue(label: AppIdentity.app + ".network"))
     }
     private func changed(_ path: NWPath) async {
