@@ -25,11 +25,17 @@ struct MenuContent: View {
                         .font(.caption).accessibilityElement(children: .combine)
                 }
             }
-            Button { Task { await model.check() } } label: {
-                Label("Check Now", systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
+            if model.needsSetup {
+                // A launch opens no window, so first-run setup starts here.
+                SettingsLink { Label("Set Up…", systemImage: "gearshape").frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent)
+            } else {
+                Button { Task { await model.check() } } label: {
+                    Label("Check Now", systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent).disabled(model.isChecking || model.isSaving)
+                .keyboardShortcut("r", modifiers: .command)
             }
-            .buttonStyle(.borderedProminent).disabled(model.isChecking || model.isSaving || model.configuration.records.isEmpty)
-            .keyboardShortcut("r", modifiers: .command)
             Divider()
             HStack {
                 SettingsLink { Label("Settings…", systemImage: "gearshape") }.keyboardShortcut(",")

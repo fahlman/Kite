@@ -68,6 +68,9 @@
     "All enabled records match this connection." : {
 
     },
+    "Allow Aerostat in Login Items to finish turning this on." : {
+
+    },
     "Allow Aerostat in Login Items. Updates currently run only while this app is open." : {
 
     },
@@ -431,6 +434,12 @@
         }
       }
     },
+    "macOS can’t tell whether Aerostat opens at login." : {
+
+    },
+    "macOS couldn’t confirm the change to Open at Login." : {
+
+    },
     "More than one matching DNS record exists. Choose an unambiguous record." : {
 
     },
@@ -465,6 +474,9 @@
           }
         }
       }
+    },
+    "Open at Login" : {
+
     },
     "Open Login Items Settings" : {
       "localizations" : {
@@ -635,6 +647,9 @@
         }
       }
     },
+    "Set Up…" : {
+
+    },
     "Settings…" : {
       "localizations" : {
         "en" : {
@@ -645,6 +660,9 @@
         }
       }
     },
+    "Show Aerostat in the menu bar when you log in to your Mac." : {
+
+    },
     "Show observed public addresses" : {
       "localizations" : {
         "en" : {
@@ -654,6 +672,9 @@
           }
         }
       }
+    },
+    "Status unavailable" : {
+
     },
     "Test Saved Token" : {
       "localizations" : {

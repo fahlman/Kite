@@ -37,6 +37,8 @@ final class AppModel {
         return status.summary.message
     }
     var symbol: String { isChecking ? "arrow.triangle.2.circlepath" : "balloon" }
+    /// No token or no record is saved yet, so checks can't run.
+    var needsSetup: Bool { !tokenPresent || configuration.records.isEmpty }
 
     func start() async {
         guard !ready, !starting else { return }

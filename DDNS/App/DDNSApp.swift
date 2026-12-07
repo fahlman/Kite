@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct DDNSApp: App {
     @State private var model = AppModel()
+    @State private var loginItem = LoginItem()
     init() {
         let model = AppModel()
         _model = State(initialValue: model)
@@ -15,10 +16,13 @@ struct DDNSApp: App {
         }
         .menuBarExtraStyle(.window)
         Settings {
-            SettingsView(model: model)
+            SettingsView(model: model, loginItem: loginItem)
                 .task { await model.start(); await model.refresh() }
         }
-        .defaultLaunchBehavior(.presented)
+        // A launch shows only the menu bar item. Settings opens from the panel, never by
+        // itself at launch or from a previous session's windows.
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
         .commands {
             CommandGroup(replacing: .appTermination) {
                 Button { NSApplication.shared.terminate(nil) } label: {
