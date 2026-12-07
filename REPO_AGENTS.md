@@ -101,8 +101,9 @@ Use the latest stable macOS release, including point and patch updates, as the
 minimum deployment target. The current minimum is macOS 27.2.1, on Apple Silicon
 (`arm64`) only. Apply it to the app, helper, shared core, and test targets. Build
 the app with a tracked `.xcodeproj`; a standalone Swift package may hold shared
-logic and tests, but must not replace the app's Xcode project. Use the latest
-stable toolchain and Swift 6 language mode. Use APIs available at the recorded
+logic and tests, but must not replace the app's Xcode project. Build with the
+Swift compiler that comes with the recorded Xcode (see the compiler exception
+below) in Swift 6 language mode. Use APIs available at the recorded
 minimum directly; do not add older-OS compatibility branches, availability
 fallbacks, or back-deployment shims. Do not use beta APIs.
 
@@ -111,7 +112,7 @@ Baseline verified on 2026-11-30:
 | Setting | Required baseline / observed value |
 | --- | --- |
 | Xcode | 27.2, build `27B52` installed |
-| Swift compiler | Swift 6.4.3 RELEASE, toolchain `org.swift.643202611191a`; Xcode bundles Apple Swift 6.4.2 |
+| Swift compiler | Apple Swift 6.4.2 (`swiftlang-6.4.2.1.9`), the compiler bundled with Xcode 27.2; no separate toolchain is selected |
 | Swift language mode | Swift 6; enforced in project settings |
 | macOS SDK | 27.2 installed |
 | Minimum deployment target | macOS 27.2.1, the latest stable release verified on 2026-11-30; enforced in project settings |
@@ -123,10 +124,18 @@ exact committed builds, tests and native checks that actually ran.
 
 Apple's [Xcode requirements](https://developer.apple.com/xcode/system-requirements)
 list Xcode 27.2 with the macOS 27.2 SDK; the newer listed 27.3 release is a beta.
-The official [Swift installation page](https://www.swift.org/install/macos/)
-provides stable Swift 6.4.3; Xcode 27.2 bundles 6.4.2. The scripts select 6.4.3. Apple's
-[release list](https://support.apple.com/en-us/100100) identifies macOS 27.2.1
-as the current stable macOS release at this inspection.
+Apple's [release list](https://support.apple.com/en-us/100100) identifies macOS
+27.2.1 as the current stable macOS release at this inspection.
+
+**Compiler exception.** DDNS builds with the Swift compiler that comes with the
+recorded Xcode, Apple Swift 6.4.2 with Xcode 27.2, and not with a newer Swift.org
+toolchain, even though the shared rules ask for the newest Swift release.
+Swift.org's [package installer page](https://www.swift.org/install/macos/package_installer/)
+says App Store submissions must be built with the Swift that ships inside Xcode,
+and the Mac App Store is an approved channel. Ryan decided this on 2026-12-05
+([fahlman/DDNS#2](https://github.com/fahlman/DDNS/pull/2#issuecomment-7433981067)).
+Don't select a toolchain with `-toolchain` or `TOOLCHAINS`; a compiler upgrade
+comes with a newer stable Xcode.
 
 Recheck the latest stable releases when implementation begins and during planned
 toolchain upgrades. Update the minimum to that verified stable macOS release;
@@ -243,11 +252,11 @@ commands remain pending distribution acceptance and publication approval.
 
 ## Build, test, and release commands
 
-Run from the task checkout with Xcode 27.2 selected and Swift.org stable 6.4.3
-installed (`org.swift.643202611191a`). No packages or third-party dependencies
-are used; there is no dependency resolution file to track. Shared scheme: DDNS.
+Run from the task checkout with Xcode 27.2 selected (`xcode-select`), using its
+bundled Swift. No packages or third-party dependencies are used; there is no
+dependency resolution file to track. Shared scheme: DDNS.
 
-- Build: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -toolchain org.swift.643202611191a -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
+- Build: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
 - Build and launch: `./script/build_and_run.sh --verify` (Codex Run uses the same script).
 - Tests: `./script/test.sh` (Swift Testing, hostless test bundle).
 - Before rebuilding a changed helper, turn background updates off in Settings and
@@ -256,7 +265,7 @@ are used; there is no dependency resolution file to track. Shared scheme: DDNS.
 - Native helper/UI acceptance: inspect the signed running app and use its Settings;
   record each actual scenario in `Docs/VALIDATION.md` and issue #1.
 - Automated GitHub checks: none yet. No runner with the required macOS 27.2.1,
-  Xcode 27.2, Swift 6.4.3 and development signing has been configured. Local
+  Xcode 27.2 and its Swift 6.4.2, and development signing has been configured. Local
   commands are required; do not pretend an older hosted image covers this baseline.
 - Release: no publication process or release is approved. Signing for both
   distribution channels, notarization and Store submission still require acceptance.

@@ -636,7 +636,7 @@ the same identified interface. IPv6-only, unknown and ambiguous contexts pause
 restricted mode. This Mac demonstrated the ambiguous-path pause; successful
 Wi-Fi/Ethernet binding and the full transition matrix remain unaccepted.
 
-The stable build baseline is Xcode 27.2, standalone Swift 6.4.3, SDK 27.2,
+The stable build baseline is Xcode 27.2 with its bundled Swift 6.4.2, SDK 27.2,
 Swift 6 language mode, minimum macOS 27.2.1 and arm64 only. No CI runner for this
 exact baseline/signing setup is configured yet. Focused Swift Testing and manual
 native UI checks exist; automated XCTest UI acceptance, the remaining lifecycle

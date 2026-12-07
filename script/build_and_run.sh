@@ -10,7 +10,7 @@ if [[ -d "$APP_BUNDLE" ]]; then
     /usr/bin/pkill -f "^${APP_BUNDLE}/Contents/MacOS/DDNS$" || true
 fi
 xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug \
-    -toolchain org.swift.643202611191a -destination 'platform=macOS,arch=arm64' \
+    -destination 'platform=macOS,arch=arm64' \
     -derivedDataPath .build/DerivedData -allowProvisioningUpdates build
 case "$MODE" in
     --debug) exec lldb -- "$APP_BUNDLE/Contents/MacOS/DDNS" ;;

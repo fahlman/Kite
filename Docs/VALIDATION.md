@@ -4,11 +4,14 @@ Work item: fahlman/DDNS#1. Owner: Codex, session
 01a22f65-80a1-7e70-bce5-46bdf9bd99b6. Evidence home:
 `/Users/ryan/.codex-agent-work/evidence/DDNS/1/`.
 
-Baseline: Xcode 27.2 (27B52), Swift.org stable Swift 6.4.3
-(`org.swift.643202611191a`), Swift 6 language mode, macOS 27.2 SDK,
-deployment minimum macOS 27.2.1, arm64. Apple/Xcode and Swift release pages
-rechecked 2026-11-30. Xcode's bundled Swift 6.4.2 is not the newest standalone
-release; the build scripts explicitly select installed stable 6.4.3.
+Baseline: Xcode 27.2 (27B52) with its bundled Apple Swift 6.4.2
+(`swiftlang-6.4.2.1.9`), Swift 6 language mode, macOS 27.2 SDK, deployment
+minimum macOS 27.2.1, arm64. Ryan chose Xcode's own compiler on 2026-12-05
+([fahlman/DDNS#2](https://github.com/fahlman/DDNS/pull/2#issuecomment-7433981067)),
+because App Store submissions must be built with it. The attempts below through
+commit `fbd16e8` used Swift.org stable Swift 6.4.3 (`org.swift.643202611191a`),
+which the build scripts selected then; Apple/Xcode and Swift release pages were
+rechecked on 2026-11-30.
 
 No live DNS writes are authorized as validation. Signing, sandbox, helper,
 Keychain and native UI outcomes must be listed separately from fixture tests.

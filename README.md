@@ -7,9 +7,9 @@ both direct downloads and the Mac App Store. This is a development build.
 
 ## Build and run
 
-Requires Apple Silicon, macOS 27.2.1, Xcode 27.2 and the stable Swift 6.4.3
-release toolchain (`org.swift.643202611191a`). Development signing uses team
-`PUT2KYMV2W`. No third-party packages are required.
+Requires Apple Silicon, macOS 27.2.1 and Xcode 27.2, which builds with its own
+Swift 6.4.2. Development signing uses team `PUT2KYMV2W`. No third-party packages
+are required.
 
 ```sh
 ./script/build_and_run.sh --verify
@@ -17,7 +17,7 @@ release toolchain (`org.swift.643202611191a`). Development signing uses team
 ```
 
 The Codex Run action uses the same build/run script. You can also open
-`DDNS.xcodeproj` and select the shared DDNS scheme and Swift 6.4.3 toolchain.
+`DDNS.xcodeproj` and select the shared DDNS scheme.
 If background updates are enabled, turn them off and save in Settings before
 rebuilding a changed helper. Re-enable them after launching the new build.
 
