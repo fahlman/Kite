@@ -1,9 +1,10 @@
-# DDNS
+# Aerostat
 
-A native macOS menu bar app that keeps existing Cloudflare A and AAAA records
-aligned with the Mac’s current public addresses. DDNS is the temporary display
-name. Source is private and proprietary; the app is planned to be free through
-both direct downloads and the Mac App Store. This is a development build.
+Aerostat is a native macOS menu bar app that keeps existing Cloudflare A and
+AAAA records aligned with the Mac’s current public addresses. The repository,
+Xcode project, targets and bundle identifier keep the name DDNS. Source is
+private and proprietary; the app is planned to be free through both direct
+downloads and the Mac App Store. This is a development build.
 
 ## Build and run
 
@@ -27,14 +28,14 @@ rebuilding a changed helper. Re-enable them after launching the new build.
    **Test Saved Token** checks validity and record access without changing DNS;
    it does not prove editing permission.
 2. In **DNS Records**, add the zone ID, exact name and A or AAAA type of each
-   existing record you want DDNS to update.
+   existing record you want Aerostat to update.
 3. In **Updates**, choose an interval (five minutes by default). Enable **Dry run**
    to preview first. Saving an enabled record with a valid token and dry run off
    permits actual updates.
-4. Optionally enable **Keep updating when DDNS is closed**. macOS may require
+4. Optionally enable **Keep updating when Aerostat is closed**. macOS may require
    approval in Login Items; Settings reports registration and helper health.
 
-Settings opens for setup; closing it leaves DDNS in the menu bar. Quit explains
+Settings opens for setup; closing it leaves Aerostat in the menu bar. Quit explains
 whether background updates stay enabled. Updates require an awake Mac and a
 logged-in user. Disabling background updates unregisters the helper.
 
@@ -42,7 +43,7 @@ logged-in user. Disabling background updates unregisters the helper.
 including a VPN or proxy. **Designated network only** pauses unless the saved
 connection and its router match. It doesn't use the Wi-Fi name, so it needs no
 Location permission. Unknown or ambiguous connections fail closed. This Mac’s
-observed IPv6 address does not identify another LAN device. DDNS never creates
+observed IPv6 address does not identify another LAN device. Aerostat never creates
 or deletes DNS records or changes TTL, proxy state, comments or tags.
 
 ## Storage and privacy

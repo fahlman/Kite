@@ -1,4 +1,4 @@
-# macOS DDNS Client — Project Profile (product name pending)
+# Aerostat (macOS DDNS client) — Project Profile
 
 ## Status and owning documents
 
@@ -21,9 +21,13 @@ Build a proprietary, closed-source Cloudflare Dynamic DNS updater in Swift,
 presented as a native SwiftUI menu bar app. An optional per-user background
 helper performs scheduled updates while the UI app is closed.
 
-- The public product name is pending. Ryan rejected **Tether** because of the
-  existing TetherDNS Cloudflare DDNS project and **DynaLink** as too common.
-  Neither is the working name; the current project folder is unchanged.
+- Public product name: **Aerostat**, chosen by Ryan on 2026-12-04
+  ([fahlman/DDNS#3](https://github.com/fahlman/DDNS/issues/3)). The app is built
+  as `Aerostat.app` and shows that name everywhere users see it. The private
+  repository, Xcode project, targets, modules, scheme, bundle identifier and the
+  identifiers derived from it keep the name `DDNS`. Ryan earlier rejected
+  **Tether** because of the existing TetherDNS Cloudflare DDNS project, and
+  **DynaLink** as too common.
 - Product type: Mac app with shared business logic and a non-UI helper.
 - Support Cloudflare only and explicitly configured, existing A/AAAA records.
 - Approved network modes: **Follow current connection** is the default;
@@ -60,12 +64,14 @@ helper performs scheduled updates while the UI app is closed.
 - No third-party dependencies have been selected.
 
 The plan records the naming review, the rejected names, and supporting sources.
-Recommend an independent product name and original icon, with factual Cloudflare
-compatibility wording and appropriate attribution. Product naming does not block
-technical identifier derivation or a local prototype. It must not reopen the
-approved `com.fahlsing.DDNS` bundle identifier or private `fahlman/DDNS` source
-destination. Confirm the public download repository name before creating that
-separate repository; public-name availability has not been cleared.
+Aerostat is an independent product name: describe Cloudflare compatibility
+factually, with appropriate attribution, and give the app an original icon. The
+menu bar shows the SF Symbol `balloon`, and a distinct symbol while a check runs.
+The name does not reopen the approved `com.fahlsing.DDNS` bundle identifier or
+private `fahlman/DDNS` source destination. Confirm the public download repository
+name before creating that separate repository. The name's informal checks are in
+fahlman/DDNS#3; it is not cleared until the official USPTO search is run and the
+name is reserved in App Store Connect, both before public release.
 
 ## Native macOS requirements
 
@@ -145,8 +151,9 @@ minimum are distinct settings, not a requirement for an unshipped 27.2.1 SDK.
 
 ## Architecture and ownership
 
-Bootstrap approved by Ryan's “build!” on 2026-11-30. Temporary product name:
-`DDNS`; repository `fahlman/DDNS` (private); tracked project `DDNS.xcodeproj`;
+Bootstrap approved by Ryan's “build!” on 2026-11-30. Product name: Aerostat,
+built as `Aerostat.app` by the `DDNS` target, whose module name stays `DDNS`;
+repository `fahlman/DDNS` (private); tracked project `DDNS.xcodeproj`;
 targets/modules `DDNS`, `DDNSCore`, `DDNSHelper`, and `DDNSCoreTests`, plus
 the test-only command-line tool `DDNSTestLockHolder`, which the lock test
 launches as a second process and which is never shipped.
@@ -234,13 +241,12 @@ light/dark appearance, and localization support in applicable features.
 Bootstrap followed `creating-a-project.md`. The tracked project, private repository,
 and signed development identities now exist. The helper is an embedded background-only
 app wrapper so it can carry the profile required for shared Keychain access; its
-LaunchAgent still uses SMAppService. The public display name need not match these
-identifiers or block development.
+LaunchAgent still uses SMAppService. The public display name, Aerostat, doesn't
+need to match these identifiers.
 
-Only two naming decisions remain in the plan: the public display name and the
-public download repository name (proposed `fahlman/DDNS-Releases`). These are
-independent of approved app identity `com.fahlsing.DDNS` and private source
-destination `fahlman/DDNS`.
+One naming decision remains in the plan: the public download repository name
+(proposed `fahlman/DDNS-Releases`). It is independent of approved app identity
+`com.fahlsing.DDNS` and private source destination `fahlman/DDNS`.
 
 The plan now defines native persistence, scheduler ownership and transitions,
 runtime-health reporting, bounded retries and intervals, both network policies

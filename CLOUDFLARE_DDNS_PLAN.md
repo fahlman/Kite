@@ -1,4 +1,4 @@
-# macOS DDNS Client — Implementation Plan (product name pending)
+# Aerostat (macOS DDNS client) — Implementation Plan
 
 ## Goal and scope
 
@@ -24,9 +24,9 @@ This plan owns the requirements. Implementation and signed development checks
 are in progress; [Docs/VALIDATION.md](Docs/VALIDATION.md) records actual evidence
 and separates it from remaining release acceptance.
 The approved app bundle identifier is **`com.fahlsing.DDNS`**. The product's
-display name is still undecided and does not need to match that identifier.
-Keep the bundle identifier stable when the display name is chosen or changed.
-Ryan has rejected **Tether** and **DynaLink**. The approved source repository is
+display name is **Aerostat**, which doesn't match that identifier. Keep the
+bundle identifier stable if the display name ever changes. Ryan rejected
+**Tether** and **DynaLink** before choosing Aerostat. The approved source repository is
 **`fahlman/DDNS` (private)**. A separate public repository will hold downloads
 and public release information; its name is still pending. Repository
 bootstrap is complete in the private repository. A tracked Xcode project and
@@ -46,11 +46,19 @@ an independent product name and original icon, with Cloudflare compatibility
 described factually. Ryan rejected **Tether** because the existing
 [TetherDNS](https://github.com/riiixch/TetherDNS) project already manages
 Cloudflare DNS records and automates DDNS updates. **DynaLink** was also rejected
-as too common. Neither is the working name. No replacement has been selected.
+as too common. On 2026-12-04 Ryan chose **Aerostat**
+([fahlman/DDNS#3](https://github.com/fahlman/DDNS/issues/3)). An aerostat is a
+balloon or blimp held to the ground by a tether, the way the app keeps a hostname
+attached to the Mac while the Mac's address moves. The menu bar shows the SF
+Symbol `balloon`. Informal checks of app stores, GitHub, trademarks and domains
+on 2026-12-01 are recorded in that issue; they are not legal clearance. Before
+public release, run the official USPTO search and reserve the name in App Store
+Connect.
 
 The display name, repository name, internal project/target names, and bundle
-identifier are independent choices. The unresolved product name does not block
-technical identifier derivation or a local prototype. Use the approved
+identifier are independent choices. The app is built as `Aerostat.app`; the
+repository, project, targets, modules, scheme and bundle identifier keep the
+name `DDNS`. Use the approved
 `com.fahlsing.DDNS` identity for the app and derive related helper, App Group,
 Keychain, and Mach-service identifiers from that stable identity under team
 `PUT2KYMV2W`; verify them in the signed prototype. Development profiles for the app and embedded helper are now registered and
@@ -655,7 +663,6 @@ and release approval. No archive/notarization/release commands exist yet.
 
 | Decision | Input needed | Proposed starting point |
 | --- | --- | --- |
-| Public app name | Choose the public display name independently of the technical identifiers and repository names | Tether and DynaLink are rejected. App identity `com.fahlsing.DDNS` and private source destination `fahlman/DDNS` are already approved |
 | Public download repository name | Confirm the separate repository under `fahlman` for packaged apps and public release material | Proposed: `fahlman/DDNS-Releases`; source stays in private `fahlman/DDNS` |
 
 Property lists, native preferences, modern macOS APIs, the five-minute default,
