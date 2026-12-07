@@ -221,7 +221,8 @@ Still open from these fixes: "Use Current Network" has not yet chosen a network
 on this Mac without the Wi-Fi name; only the router lookup and saving a binding
 are tested. This Mac's shared `Status.plist` is now version 2, which a build
 from `fbd16e8` fails to read, with a storage error. To run such a build here,
-remove `Status.plist` first; it holds only the last check's results.
+remove `Status.plist` first; it holds no settings, and the next check rebuilds
+it.
 
 ## Open acceptance
 

@@ -21,8 +21,9 @@ public struct SharedStore: Sendable {
     }
     public func status() throws -> UpdateStatus {
         guard let data = try read("Status.plist") else { return UpdateStatus() }
-        // The status holds only the latest results, so a file saved by an older
-        // version is replaced rather than read. A newer version's file is kept.
+        // The next check rebuilds the status, so a file from an older version is
+        // replaced rather than migrated. A cooldown or block it held is lost, which
+        // costs at most one extra check. A newer version's file is kept.
         let version = try decode(SchemaVersion.self, from: data).schemaVersion
         if version < UpdateStatus.currentSchema { return UpdateStatus() }
         guard version == UpdateStatus.currentSchema else { throw DDNSError.unsupportedSchema }

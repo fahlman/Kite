@@ -180,9 +180,10 @@ separate state; an enabled service alone is not evidence that it is running.
 
 `Status.plist` is schema version 2, which saves typed reasons; version 1, from
 development builds before fahlman/DDNS#2's fixes, saved English sentences.
-The status holds only the latest results, so a file from an older version reads
-as no status and the next check replaces it. A newer version's file is kept and
-not read, as the plan requires.
+The next check rebuilds the status, so a file from an older version reads as no
+status and is replaced. A cooldown or block it held is lost, which costs at most
+one extra check. A newer version's file is kept and not read, as the plan
+requires.
 
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
 dedicated Settings scene. Keep any necessary AppKit bridge narrow and document
