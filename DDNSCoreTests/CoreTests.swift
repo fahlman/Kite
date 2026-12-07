@@ -176,16 +176,3 @@ private actor FixtureTransport: HTTPTransport {
         return try replies.removeFirst().get()
     }
 }
-private func record() -> RecordConfiguration {
-    var record = RecordConfiguration(); record.zoneID = String(repeating: "a", count: 32); record.name = "home.example.com"
-    return record
-}
-private func wireRecord(_ content: String) -> String {
-    "{\"id\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"name\":\"home.example.com\",\"type\":\"A\",\"content\":\"\(content)\",\"ttl\":300,\"proxied\":true,\"comment\":\"keep\",\"tags\":[\"owner:test\"]}"
-}
-private func list(content: String, page: Int = 1, pages: Int = 1, total: Int = 1) -> HTTPResponse {
-    HTTPResponse(data: Data("{\"success\":true,\"result\":[\(wireRecord(content))],\"result_info\":{\"page\":\(page),\"total_pages\":\(pages),\"count\":1,\"total_count\":\(total)}}".utf8))
-}
-private func single(content: String) -> HTTPResponse {
-    HTTPResponse(data: Data("{\"success\":true,\"result\":\(wireRecord(content))}".utf8))
-}

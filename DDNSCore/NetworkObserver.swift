@@ -3,7 +3,7 @@ import Network
 import SystemConfiguration
 import Darwin
 
-public actor NetworkObserver {
+public actor NetworkObserver: NetworkEligibility {
     private let monitor = NWPathMonitor()
     private var path: NWPath?
     private var generation = UUID()
@@ -93,7 +93,14 @@ enum RouterIdentity {
         var data = Data(count: length)
         let result = data.withUnsafeMutableBytes { sysctl(&mib, UInt32(mib.count), $0.baseAddress, &length, nil, 0) }
         guard result == 0 else { return nil }
-        return data.withUnsafeBytes { bytes -> String? in
+        return hardwareAddress(in: data.prefix(length), gateway: ip, interfaceIndex: interfaceIndex)
+    }
+
+    /// Finds the gateway's link-layer address on the given interface in a dump of
+    /// neighbor entries (`NET_RT_FLAGS` with `RTF_LLINFO`). Malformed data gives nil.
+    static func hardwareAddress(in table: Data, gateway ip: IPv4Address, interfaceIndex: Int) -> String? {
+        table.withUnsafeBytes { bytes -> String? in
+            let length = bytes.count
             var offset = 0
             while offset + MemoryLayout<rt_msghdr>.size <= length {
                 let header = bytes.loadUnaligned(fromByteOffset: offset, as: rt_msghdr.self)
