@@ -228,6 +228,42 @@ from `fbd16e8` fails to read, with a storage error. To run such a build here,
 remove `Status.plist` first; it holds no settings, and the next check rebuilds
 it.
 
+## Aerostat rename
+
+Work item: [fahlman/DDNS#3](https://github.com/fahlman/DDNS/issues/3), the public
+name Aerostat and the `balloon` menu bar icon. Owner: Claude. Branch
+`claude/aerostat-name`, stacked on `claude/native-app-fixes` at `bd9ab60`.
+Evidence home: `/Users/ryan/.claude-agent-work/evidence/DDNS/3/`.
+
+Every attempt below ran on 2026-12-07 with the toolchain listed under "Review
+fixes". No token, Cloudflare request or DNS write was involved, and background
+updates stayed off. AgentGuidelines#22 had no active reservation at 23:15 or
+23:16 UTC, and no other test or measurement job was running.
+
+- Export R1: `bd9ab60` with the uncommitted rename (`export-r1.patch`), the
+  String Catalog sync command, exit 0. Xcode added the 13 new strings and
+  dropped five replaced strings that held no values. It kept the other eight
+  replaced strings, marked stale, because they held English values; they were
+  then removed, keeping Xcode's file layout byte for byte. Raw: `export-r1.log`.
+- Test R2: commit `ae2ae68`, exit 0, 30 tests in six suites. The 137 strings the
+  compiler extracted from the app match the catalog's 137, with none stale and
+  none containing "DDNS". The build makes `Aerostat.app`: executable, bundle
+  name and display name Aerostat, bundle identifier `com.fahlsing.DDNS`, module
+  `DDNS`, with `DDNSHelper.app` and its launch agent inside. Raw: `test-r2.log`,
+  `catalog-r2.txt`, `bundle-r2.txt`.
+- Launch R3: same commit, `./script/build_and_run.swift --verify`, 23:17:07 to
+  23:17:15 UTC, exit 0. Aerostat stayed running from `Aerostat.app`. Strict deep
+  signature verification passed, and the signing identifier, team and
+  entitlements are unchanged. The app ran its scheduled check at 23:17:11 UTC
+  against the same shared storage and saved its status. The app was quit at
+  23:17 UTC. Raw: `launch-r3.log`, `signing-r3.txt`,
+  `status-before-launch-r3.txt`, `status-after-launch-r3.txt`.
+- Native UI was not checked, for the reason given under "Review fixes": the
+  computer-use tool can't find the menu-bar-only build. Nobody has seen the menu
+  bar item, its accessibility label, the menu header or the Settings window
+  title on screen. Login Items wasn't checked either, because background updates
+  stayed off.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
