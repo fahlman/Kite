@@ -69,9 +69,9 @@ public struct CloudflareClient: Sendable {
                        context: PassContext) async throws -> RecordOutcome {
         let record = try await uniqueRecord(config, context: context)
         if try IPAddress(record.content, type: config.type, requirePublic: false) == address {
-            return RecordOutcome(id: config.id, kind: .unchanged, message: "Already matches", address: address.text)
+            return RecordOutcome(id: config.id, result: .unchanged, address: address.text)
         }
-        if dryRun { return RecordOutcome(id: config.id, kind: .preview, message: "Would update", address: address.text) }
+        if dryRun { return RecordOutcome(id: config.id, result: .preview, address: address.text) }
         let path = "zones/\(config.zoneID)/dns_records/\(record.id)"
         for attempt in 0...2 {
             try await context.check()
@@ -83,7 +83,7 @@ public struct CloudflareClient: Sendable {
                 guard try IPAddress(updated.content, type: config.type, requirePublic: false) == address else {
                     throw DDNSError.invalidResponse
                 }
-                return RecordOutcome(id: config.id, kind: .updated, message: "Updated", address: address.text)
+                return RecordOutcome(id: config.id, result: .updated, address: address.text)
             } catch {
                 // A failed mutation may have reached Cloudflare. Read this exact ID
                 // before any retry; never select a replacement record mid-pass.
@@ -93,7 +93,7 @@ public struct CloudflareClient: Sendable {
                 guard let current = readback.result else { throw DDNSError.invalidResponse }
                 try validateIdentity(current, config: config, recordID: record.id)
                 if try IPAddress(current.content, type: config.type, requirePublic: false) == address {
-                    return RecordOutcome(id: config.id, kind: .updated, message: "Confirmed after reconnecting", address: address.text)
+                    return RecordOutcome(id: config.id, result: .confirmedAfterReconnecting, address: address.text)
                 }
                 guard attempt < 2 else { throw error }
                 try await context.wait(attempt: attempt)

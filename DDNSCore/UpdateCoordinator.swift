@@ -74,7 +74,7 @@ public actor UpdateCoordinator {
         status.lastCheck = now; status.outcomes = []; status.cooldownUntil = nil
         status.nextDue = now.addingTimeInterval(Double(config.updateIntervalSeconds)); status.blockedRevision = nil
         if records.isEmpty {
-            status.summary = "Add a token and DNS records to get started."
+            status.summary = .gettingStarted
             try store.save(status); return status
         }
         do {
@@ -95,7 +95,7 @@ public actor UpdateCoordinator {
                     if case .rateLimited = error { throw error }
                     addresses[type] = .failure(error)
                 } catch is CancellationError { throw CancellationError() }
-                catch { addresses[type] = .failure(.paused(safeDescription(error))) }
+                catch { addresses[type] = .failure(DDNSError(error)) }
             }
             for record in records {
                 do {
@@ -107,33 +107,32 @@ public actor UpdateCoordinator {
                     // Preserve confirmed writes even if a subsequent record fails or the process exits.
                     try store.save(status)
                 } catch let error as DDNSError {
-                    status.outcomes.append(RecordOutcome(id: record.id, kind: .failed, message: safeDescription(error)))
+                    status.outcomes.append(RecordOutcome(id: record.id, result: .failed(error)))
                     switch error {
                     case .rateLimited, .authentication, .networkChanged, .timeout: throw error
                     default: break
                     }
                 } catch is CancellationError { throw CancellationError() }
-                catch { status.outcomes.append(RecordOutcome(id: record.id, kind: .failed, message: safeDescription(error))) }
+                catch { status.outcomes.append(RecordOutcome(id: record.id, result: .failed(DDNSError(error)))) }
             }
             let failed = status.outcomes.filter { $0.kind == .failed }.count
             if failed == 0 {
                 status.lastSuccessfulCheck = dependencies.now()
-                status.summary = config.dryRun ? "Preview complete — no DNS changes made." : "All enabled records match this connection."
-            } else { status.summary = "\(failed) of \(records.count) records need attention." }
+                status.summary = config.dryRun ? .previewComplete : .allMatch
+            } else { status.summary = .needAttention(failed: failed, of: records.count) }
         } catch {
-            status.summary = safeDescription(error)
+            let reason = DDNSError(error)
+            status.summary = .stopped(reason)
             let finished = Set(status.outcomes.map(\.id))
             status.outcomes += records.filter { !finished.contains($0.id) }.map {
-                RecordOutcome(id: $0.id, kind: .failed, message: "Not completed. " + safeDescription(error))
+                RecordOutcome(id: $0.id, result: .notCompleted(reason))
             }
-            if case .rateLimited(let until) = error as? DDNSError {
+            if case .rateLimited(let until) = reason {
                 status.cooldownUntil = until; status.nextDue = max(status.nextDue ?? until, until)
             }
-            if let error = error as? DDNSError {
-                switch error {
-                case .authentication, .missingToken, .invalidConfiguration, .keychain: status.blockedRevision = config.revision
-                default: break
-                }
+            switch reason {
+            case .authentication, .missingToken, .invalidConfiguration, .keychain: status.blockedRevision = config.revision
+            default: break
             }
         }
         try store.save(status)

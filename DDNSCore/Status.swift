@@ -1,18 +1,41 @@
 import Foundation
 
 public struct RecordOutcome: Codable, Identifiable, Sendable, Equatable {
-    public enum Kind: String, Codable, Sendable { case unchanged, updated, preview, failed }
+    public enum Result: Codable, Sendable, Equatable {
+        case unchanged, preview, updated
+        /// The write's reply was lost, and reading the record back showed the change.
+        case confirmedAfterReconnecting
+        case failed(DDNSError)
+        /// The pass stopped before it reached this record.
+        case notCompleted(DDNSError)
+    }
+    public enum Kind: Sendable { case unchanged, updated, preview, failed }
     public var id: UUID
-    public var kind: Kind
-    public var message: String
+    public var result: Result
     public var address: String?
-    public init(id: UUID, kind: Kind, message: String, address: String? = nil) {
-        self.id = id; self.kind = kind; self.message = message; self.address = address
+    public init(id: UUID, result: Result, address: String? = nil) {
+        self.id = id; self.result = result; self.address = address
+    }
+    public var kind: Kind {
+        switch result {
+        case .unchanged: .unchanged
+        case .preview: .preview
+        case .updated, .confirmedAfterReconnecting: .updated
+        case .failed, .notCompleted: .failed
+        }
     }
 }
 
 public struct UpdateStatus: Codable, Sendable {
-    public var schemaVersion = 1
+    public enum Summary: Codable, Sendable, Equatable {
+        case gettingStarted, previewComplete, allMatch
+        case needAttention(failed: Int, of: Int)
+        case stopped(DDNSError)
+    }
+    /// Version 1, from development builds before fahlman/DDNS#2's fixes, saved
+    /// English sentences; version 2 saves typed reasons.
+    public static let currentSchema = 2
+    public var schemaVersion = UpdateStatus.currentSchema
     public var configurationRevision: UUID?
     public var runID: UUID?
     public var lastCheck: Date?
@@ -21,7 +44,7 @@ public struct UpdateStatus: Codable, Sendable {
     public var nextDue: Date?
     public var cooldownUntil: Date?
     public var blockedRevision: UUID?
-    public var summary = "Add a token and DNS records to get started."
+    public var summary = Summary.gettingStarted
     public var outcomes: [RecordOutcome] = []
     public init() {}
 

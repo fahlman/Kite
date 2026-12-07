@@ -167,8 +167,8 @@ Module responsibilities:
 
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
-| Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, cross-process locking, sanitized diagnostics | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
-| Menu bar app | SwiftUI menu and Settings UI, presentation state, user actions, configuration/credential edits, app lifecycle, local-mode scheduling, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
+| Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, cross-process locking, sanitized diagnostics as typed reasons (never user-facing sentences) | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
+| Menu bar app | SwiftUI menu and Settings UI, presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, local-mode scheduling, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
 | Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
 
 Both executables use the same core update rules. Neither owns a second copy of
@@ -177,6 +177,12 @@ plan's single-scheduler modes, shared property-list ownership, and narrow XPC
 contract. A Darwin file lock protects passes and configuration/credential edits
 across both processes. Registration, runtime health, and DNS outcomes are
 separate state; an enabled service alone is not evidence that it is running.
+
+`Status.plist` is schema version 2, which saves typed reasons; version 1, from
+development builds before fahlman/DDNS#2's fixes, saved English sentences.
+The status holds only the latest results, so a file from an older version reads
+as no status and the next check replaces it. A newer version's file is kept and
+not read, as the plan requires.
 
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
 dedicated Settings scene. Keep any necessary AppKit bridge narrow and document
@@ -267,6 +273,10 @@ dependency resolution file to track. Shared scheme: DDNS.
 - Tests: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test`
   (Swift Testing, hostless test bundle; the test target also builds
   `DDNSTestLockHolder`).
+- String Catalog sync: `xcodebuild -exportLocalizations -project DDNS.xcodeproj -scheme DDNS -localizationPath <scratch folder> -exportLanguage en -derivedDataPath .build/DerivedData`.
+  Command-line builds don't add new strings to `DDNS/Localizable.xcstrings`;
+  this export does, in Xcode's format. Run it after changing user-visible text,
+  commit the catalog, and discard the exported `.xcloc`.
 - Before rebuilding a changed helper, turn background updates off in Settings and
   save, so Service Management unregisters the old embedded service. Re-enable it
   after launching the new build. Release upgrade/relocation behavior is not yet accepted.

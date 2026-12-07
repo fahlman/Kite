@@ -44,17 +44,17 @@ public actor NetworkObserver: NetworkEligibility {
         try checkEligibility(policy: policy, types: types)
     }
     private func checkEligibility(policy: NetworkPolicy, types: Set<RecordType>) throws {
-        guard !sleeping else { throw DDNSError.paused("Updates pause while your Mac sleeps.") }
-        guard path?.status == .satisfied else { throw DDNSError.paused("Waiting for an internet connection.") }
+        guard !sleeping else { throw DDNSError.paused(.sleeping) }
+        guard path?.status == .satisfied else { throw DDNSError.paused(.offline) }
         if case .designated(let saved) = policy {
             let current = try currentBinding(types: types)
-            guard current == saved else { throw DDNSError.paused("Updates are paused away from your designated network.") }
+            guard current == saved else { throw DDNSError.paused(.awayFromDesignatedNetwork) }
         }
     }
     public func currentBinding(types: Set<RecordType> = [.A, .AAAA]) throws -> NetworkBinding {
         guard let path, path.status == .satisfied, !path.usesInterfaceType(.other),
               let store = SCDynamicStoreCreate(nil, AppIdentity.app as CFString, nil, nil) else {
-            throw DDNSError.paused("This connection cannot be identified reliably. A VPN or another route may be active.")
+            throw DDNSError.paused(.unidentifiableConnection)
         }
         func global(_ family: String) -> [String: Any] {
             SCDynamicStoreCopyValue(store, "State:/Network/Global/\(family)" as CFString) as? [String: Any] ?? [:]
@@ -62,20 +62,20 @@ public actor NetworkObserver: NetworkEligibility {
         let v4 = global("IPv4"), v6 = global("IPv6")
         guard let interface = v4[kSCDynamicStorePropNetPrimaryInterface as String] as? String,
               let gateway = v4[kSCPropNetIPv4Router as String] as? String else {
-            throw DDNSError.paused("The network has no identifiable IPv4 router. Restricted updates remain paused.")
+            throw DDNSError.paused(.noIPv4Router)
         }
         if types.contains(.AAAA), path.supportsIPv6 {
             guard (v6[kSCDynamicStorePropNetPrimaryInterface as String] as? String) == interface else {
-                throw DDNSError.paused("IPv4 and IPv6 use different or unidentified connections.")
+                throw DDNSError.paused(.splitConnection)
             }
         }
         let matching = path.availableInterfaces.filter { $0.name == interface }
         guard matching.count == 1, let active = matching.first,
               active.type == .wifi || active.type == .wiredEthernet else {
-            throw DDNSError.paused("The active connection is ambiguous. Restricted updates remain paused.")
+            throw DDNSError.paused(.ambiguousConnection)
         }
         guard let hardware = RouterIdentity.hardwareAddress(gateway: gateway, interfaceIndex: active.index) else {
-            throw DDNSError.paused("The router could not be identified. Restricted updates remain paused; try again after using this connection.")
+            throw DDNSError.paused(.unidentifiedRouter)
         }
         return NetworkBinding(kind: active.type == .wifi ? .wifi : .ethernet, interface: interface, routerHardwareAddress: hardware)
     }

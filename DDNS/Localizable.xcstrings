@@ -1,696 +1,907 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "Cloudflare": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ · Disabled" : {
+
+    },
+    "%@ · Enabled" : {
+
+    },
+    "%lld of %lld records need attention." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld records need attention."
+          }
+        }
+      }
+    },
+    "A secure connection could not be completed. Check your internet connection." : {
+
+    },
+    "Add a Cloudflare API token in Settings." : {
+
+    },
+    "Add a token and DNS records to get started." : {
+
+    },
+    "Add an existing A or AAAA record from Cloudflare." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an existing A or AAAA record from Cloudflare."
           }
         }
       }
     },
-    "DNS Records": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DNS Records"
+    "Add Record" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Record"
           }
         }
       }
     },
-    "Updates": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Updates"
+    "Addresses follow macOS routing, including a VPN or proxy. This Mac’s observed IPv6 address does not identify another device on your network." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Addresses follow macOS routing, including a VPN or proxy. This Mac’s observed IPv6 address does not identify another device on your network."
           }
         }
       }
+    },
+    "All enabled records match this connection." : {
+
+    },
+    "Allow DDNS in Login Items. Updates currently run only while this app is open." : {
+
+    },
+    "Already matches" : {
+
+    },
+    "Another check or settings change is still finishing. Try again shortly." : {
+
+    },
+    "API token" : {
+
+    },
+    "Background helper is responding and can read the saved token." : {
+
+    },
+    "Background helper is responding. Its token is unavailable." : {
+
+    },
+    "Background updates are enabled, but the helper is not responding." : {
+
     },
-    "Diagnostics": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagnostics"
+    "Background updates remain enabled while you are logged in and your Mac is awake." : {
+
+    },
+    "Between 60 seconds and 24 hours. Missed checks are combined when your Mac wakes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Between 60 seconds and 24 hours. Missed checks are combined when your Mac wakes."
           }
         }
       }
     },
-    "OK": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OK"
+    "Cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
           }
         }
       }
     },
-    "Cloudflare API Token": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare API Token"
+    "Check interval (seconds)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check interval (seconds)"
           }
         }
       }
     },
-    "Test Saved Token": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Test Saved Token"
+    "Check Now" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check Now"
           }
         }
       }
     },
-    "Remove…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove…"
+    "Checked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checked"
           }
         }
       }
+    },
+    "Checking your connection…" : {
+
+    },
+    "Choose an identifiable network before restricting updates." : {
+
+    },
+    "Choose an identifiable network first." : {
+
     },
-    "Create a token with Zone → DNS → Edit permission for only the zones you want to update. Your token stays in this Mac’s Keychain.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create a token with Zone → DNS → Edit permission for only the zones you want to update. Your token stays in this Mac’s Keychain."
+    "Choose your current network before saving." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose your current network before saving."
           }
         }
       }
     },
-    "Testing checks token validity and access to your records. It does not change DNS or prove editing permission.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Testing checks token validity and access to your records. It does not change DNS or prove editing permission."
+    "Cloudflare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloudflare"
           }
         }
       }
     },
-    "Privacy": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Privacy"
+    "Cloudflare API Token" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloudflare API Token"
           }
         }
       }
     },
-    "DDNS contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DDNS contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync."
+    "Cloudflare asked us to wait. Checks will resume after its cooldown." : {
+
+    },
+    "Cloudflare rejected the token or its permissions. Check access to this zone." : {
+
+    },
+    "Confirmed after reconnecting" : {
+
+    },
+    "Connect Cloudflare and choose existing records in Settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Cloudflare and choose existing records in Settings."
           }
         }
       }
     },
-    "Remove Token": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove Token"
+    "Connection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection"
           }
         }
       }
     },
-    "Updates stop until you save another token. Your DNS records stay unchanged.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Updates stop until you save another token. Your DNS records stay unchanged."
+    "Copy the zone ID from your domain’s overview in Cloudflare. The exact record must already exist." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the zone ID from your domain’s overview in Cloudflare. The exact record must already exist."
           }
         }
       }
     },
-    "Latest Check": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Latest Check"
+    "Create a Cloudflare API token" : {
+
+    },
+    "Create a token with Zone → DNS → Edit permission for only the zones you want to update. Your token stays in this Mac’s Keychain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a token with Zone → DNS → Edit permission for only the zones you want to update. Your token stays in this Mac’s Keychain."
           }
         }
       }
     },
-    "Saved results are historical": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved results are historical"
+    "DDNS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DDNS"
           }
         }
       }
     },
-    "Checked": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checked"
+    "DDNS contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DDNS contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync."
           }
         }
       }
     },
-    "Last successful check": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last successful check"
+    "DDNS updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DDNS updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings."
           }
         }
       }
     },
-    "Last actual update": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last actual update"
+    "Designated network" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Designated network"
           }
         }
       }
     },
-    "Waiting until": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting until"
+    "Designated network only" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Designated network only"
           }
         }
       }
     },
-    "Show observed public addresses": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show observed public addresses"
+    "Diagnostics" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostics"
           }
         }
       }
     },
-    "Records": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Records"
+    "DNS name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS name"
           }
         }
       }
     },
-    "No record results yet.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No record results yet."
+    "DNS Record" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS Record"
           }
         }
       }
     },
-    "Refresh Status": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Refresh Status"
+    "DNS Records" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS Records"
           }
         }
       }
     },
-    "DDNS": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DDNS"
+    "Dry run — preview changes without updating DNS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dry run — preview changes without updating DNS"
           }
         }
       }
+    },
+    "Each zone, name and record type can appear only once." : {
+
     },
-    "Last check": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last check"
+    "Edit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
           }
         }
       }
     },
-    "Last update": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last update"
+    "Enable updates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable updates"
           }
         }
       }
     },
-    "Connect Cloudflare and choose existing records in Settings.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connect Cloudflare and choose existing records in Settings."
+    "Enter a valid full DNS name, such as home.example.com." : {
+
+    },
+    "Enter an exact DNS name." : {
+
+    },
+    "Enter the 32-character Cloudflare zone ID." : {
+
+    },
+    "Ethernet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ethernet"
           }
         }
       }
     },
-    "Check Now": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check Now"
+    "Existing DNS Records" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Existing DNS Records"
           }
         }
       }
     },
-    "Settings…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settings…"
+    "Follow current connection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow current connection"
           }
         }
       }
     },
-    "Quit": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quit"
+    "home.example.com" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "home.example.com"
           }
         }
       }
+    },
+    "IPv4 and IPv6 use different or unidentified connections." : {
+
     },
-    "Quit DDNS": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quit DDNS"
+    "Keep updating when DDNS is closed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep updating when DDNS is closed"
           }
         }
       }
     },
-    "Cancel": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
+    "Last actual update" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last actual update"
           }
         }
       }
     },
-    "Schedule": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schedule"
+    "Last check" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last check"
           }
         }
       }
     },
-    "Check interval (seconds)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check interval (seconds)"
+    "Last successful check" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last successful check"
           }
         }
       }
     },
-    "Between 60 seconds and 24 hours. Missed checks are combined when your Mac wakes.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Between 60 seconds and 24 hours. Missed checks are combined when your Mac wakes."
+    "Last update" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last update"
           }
         }
       }
     },
-    "Keep updating when DDNS is closed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep updating when DDNS is closed"
+    "Latest Check" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest Check"
           }
         }
       }
     },
-    "Open Login Items Settings": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Login Items Settings"
+    "More than one matching DNS record exists. Choose an unambiguous record." : {
+
+    },
+    "No matching DNS record exists in this zone." : {
+
+    },
+    "No record results yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No record results yet."
           }
         }
       }
+    },
+    "No Records Yet" : {
+
+    },
+    "No token saved" : {
+
+    },
+    "Not completed. %@" : {
+
     },
-    "Connection": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connection"
+    "OK" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         }
       }
     },
-    "Update on": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update on"
+    "Open Login Items Settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Login Items Settings"
           }
         }
       }
     },
-    "Follow current connection": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follow current connection"
+    "Paste a single API token without spaces." : {
+
+    },
+    "Preview" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
           }
         }
       }
+    },
+    "Preview complete — no DNS changes made." : {
+
     },
-    "Designated network only": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Designated network only"
+    "Privacy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
           }
         }
       }
     },
-    "Designated network": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Designated network"
+    "Quit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit"
           }
         }
       }
     },
-    "Choose your current network before saving.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose your current network before saving."
+    "Quit DDNS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit DDNS"
           }
         }
       }
     },
-    "Use Current Network": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use Current Network"
+    "Quit DDNS and Stop Updates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit DDNS and Stop Updates"
           }
         }
       }
     },
-    "Wi-Fi": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wi-Fi"
+    "Quit DDNS; Keep Background On" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit DDNS; Keep Background On"
           }
         }
       }
+    },
+    "Quit DDNS?" : {
+
+    },
+    "Ready to set up" : {
+
     },
-    "Ethernet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ethernet"
+    "Records" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Records"
           }
         }
       }
     },
-    "Updates run only on the connection and router you chose. Unknown or ambiguous connections pause updates. If you replace your router, choose the network again.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Updates run only on the connection and router you chose. Unknown or ambiguous connections pause updates. If you replace your router, choose the network again."
+    "Refresh Status" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh Status"
           }
         }
       }
     },
-    "Addresses follow macOS routing, including a VPN or proxy. This Mac’s observed IPv6 address does not identify another device on your network.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Addresses follow macOS routing, including a VPN or proxy. This Mac’s observed IPv6 address does not identify another device on your network."
+    "Remove %@ configuration" : {
+
+    },
+    "Remove Configuration" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Configuration"
           }
         }
       }
+    },
+    "Remove the saved token?" : {
+
     },
-    "Preview": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preview"
+    "Remove this record from DDNS?" : {
+
+    },
+    "Remove Token" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Token"
           }
         }
       }
     },
-    "Dry run — preview changes without updating DNS": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dry run — preview changes without updating DNS"
+    "Remove…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove…"
           }
         }
       }
+    },
+    "Replace Token" : {
+
+    },
+    "Replacement token" : {
+
     },
-    "Save Changes": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save Changes"
+    "Save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
           }
         }
       }
     },
-    "Existing DNS Records": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Existing DNS Records"
+    "Save Changes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Changes"
           }
         }
       }
     },
-    "Add Record": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add Record"
+    "Save Token" : {
+
+    },
+    "Saved results are historical" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved results are historical"
           }
         }
       }
     },
-    "Add an existing A or AAAA record from Cloudflare.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add an existing A or AAAA record from Cloudflare."
+    "Schedule" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule"
           }
         }
       }
     },
-    "Edit": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit"
+    "Settings…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings…"
           }
         }
       }
     },
-    "DDNS updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DDNS updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings."
+    "Show observed public addresses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show observed public addresses"
           }
         }
       }
     },
-    "Remove Configuration": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove Configuration"
+    "Test Saved Token" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test Saved Token"
           }
         }
       }
     },
-    "The record stays in Cloudflare. DDNS will stop updating it.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The record stays in Cloudflare. DDNS will stop updating it."
+    "Testing checks token validity and access to your records. It does not change DNS or prove editing permission." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testing checks token validity and access to your records. It does not change DNS or prove editing permission."
           }
         }
       }
+    },
+    "The active connection is ambiguous. Restricted updates remain paused." : {
+
+    },
+    "The address service did not return a public address of the expected type." : {
+
+    },
+    "The check exceeded its time limit." : {
+
+    },
+    "The check was cancelled; a submitted change may still have completed." : {
+
+    },
+    "The connection changed. Waiting for a fresh check." : {
+
+    },
+    "The DNS record changed during this check. No further changes were made." : {
+
+    },
+    "The network has no identifiable IPv4 router. Restricted updates remain paused." : {
+
+    },
+    "The operation could not be completed. Try again or review your settings." : {
+
     },
-    "DNS Record": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DNS Record"
+    "The record stays in Cloudflare. DDNS will stop updating it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The record stays in Cloudflare. DDNS will stop updating it."
           }
         }
       }
     },
-    "Zone ID": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zone ID"
+    "The router could not be identified. Restricted updates remain paused; try again after using this connection." : {
+
+    },
+    "The service returned an error. If this continues, check your settings." : {
+
+    },
+    "The service returned an incomplete or unexpected response." : {
+
+    },
+    "The shared settings could not be read or saved. Updates have stopped." : {
+
+    },
+    "The token is unavailable in Keychain. Unlock your keychain or replace the token." : {
+
+    },
+    "These settings were saved by an unsupported app version. They have been preserved." : {
+
+    },
+    "This connection cannot be identified reliably. A VPN or another route may be active." : {
+
+    },
+    "Token is active. Configured records are readable. DNS editing permission has not been tested; no DNS was changed." : {
+
+    },
+    "Token saved in Keychain" : {
+
+    },
+    "Type" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
           }
         }
       }
     },
-    "DNS name": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DNS name"
+    "Update on" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update on"
           }
         }
       }
     },
-    "home.example.com": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "home.example.com"
+    "Updated" : {
+
+    },
+    "Updates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
           }
         }
       }
+    },
+    "Updates are paused away from your designated network." : {
+
     },
-    "Type": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Type"
+    "Updates pause while your Mac sleeps." : {
+
+    },
+    "Updates run only on the connection and router you chose. Unknown or ambiguous connections pause updates. If you replace your router, choose the network again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates run only on the connection and router you chose. Unknown or ambiguous connections pause updates. If you replace your router, choose the network again."
           }
         }
       }
+    },
+    "Updates run while DDNS is open." : {
+
     },
-    "Enable updates": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enable updates"
+    "Updates stop until you open DDNS again." : {
+
+    },
+    "Updates stop until you save another token. Your DNS records stay unchanged." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates stop until you save another token. Your DNS records stay unchanged."
           }
         }
       }
+    },
+    "Use an interval from 60 to 86,400 seconds and at most 100 records." : {
+
     },
-    "Copy the zone ID from your domain’s overview in Cloudflare. The exact record must already exist.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy the zone ID from your domain’s overview in Cloudflare. The exact record must already exist."
+    "Use Current Network" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Current Network"
           }
         }
       }
     },
-    "Save": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save"
+    "Waiting for a fresh check" : {
+
+    },
+    "Waiting for an internet connection." : {
+
+    },
+    "Waiting until" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting until"
           }
         }
       }
     },
-    "Quit DDNS; Keep Background On": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quit DDNS; Keep Background On"
+    "Wi-Fi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi"
           }
         }
       }
+    },
+    "Would update" : {
+
     },
-    "Quit DDNS and Stop Updates": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quit DDNS and Stop Updates"
+    "Zone ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zone ID"
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

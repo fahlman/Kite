@@ -46,6 +46,31 @@ import Testing
         config.networkPolicy = .designated(NetworkBinding(kind: .ethernet, interface: "en0", routerHardwareAddress: ""))
         #expect(throws: DDNSError.self) { try config.validated() }
     }
+    @Test func statusKeepsTypedReasonsAndSetsAsideOlderFiles() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try SharedStore(directory: directory)
+        let url = directory.appending(path: "Status.plist")
+        var status = UpdateStatus()
+        status.summary = .stopped(.paused(.awayFromDesignatedNetwork))
+        status.outcomes = [RecordOutcome(id: UUID(), result: .notCompleted(.rateLimited(Date(timeIntervalSince1970: 1_000))))]
+        try store.save(status)
+        let saved = try store.status()
+        #expect(saved.summary == status.summary && saved.outcomes == status.outcomes)
+
+        // A version 1 file from a development build saved English sentences. It
+        // reads as no status, and the next check replaces it.
+        let older: [String: Any] = ["schemaVersion": 1, "summary": "Add a token and DNS records to get started.", "outcomes": [Any]()]
+        try PropertyListSerialization.data(fromPropertyList: older, format: .binary, options: 0).write(to: url)
+        let replaced = try store.status()
+        #expect(replaced.summary == .gettingStarted && replaced.outcomes.isEmpty)
+        // A newer version's file is kept and not read.
+        var newer = status; newer.schemaVersion = UpdateStatus.currentSchema + 1
+        let encoder = PropertyListEncoder(); encoder.outputFormat = .binary
+        let future = try encoder.encode(newer); try future.write(to: url)
+        #expect(throws: DDNSError.unsupportedSchema) { try store.status() }
+        #expect(try Data(contentsOf: url) == future)
+    }
 
     @Test func blockedScheduleDoesNotPollAnExpiredDueDate() {
         let now = Date(timeIntervalSince1970: 1_000)

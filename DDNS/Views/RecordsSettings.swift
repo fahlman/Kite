@@ -21,7 +21,10 @@ struct RecordsSettings: View {
                     HStack {
                         VStack(alignment: .leading) {
                             Text(record.name).fontWeight(.medium)
-                            Text("\(record.type.rawValue) · \(record.enabled ? "Enabled" : "Disabled")").foregroundStyle(.secondary).font(.caption)
+                            Group {
+                                if record.enabled { Text("\(record.type.rawValue) · Enabled") }
+                                else { Text("\(record.type.rawValue) · Disabled") }
+                            }.foregroundStyle(.secondary).font(.caption)
                         }
                         Spacer()
                         Button("Edit") { editing = record }
@@ -55,7 +58,7 @@ private struct RecordEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var record: RecordConfiguration
     var save: (RecordConfiguration) -> Void
-    @State private var error: String?
+    @State private var error: LocalizedStringResource?
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text("DNS Record").font(.title2.bold())
@@ -73,7 +76,7 @@ private struct RecordEditor: View {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save") {
                     do { save(try record.validated()); dismiss() }
-                    catch { self.error = safeDescription(error) }
+                    catch { self.error = DDNSError(error).message }
                 }.keyboardShortcut(.defaultAction)
             }
         }.padding(24).frame(width: 460)

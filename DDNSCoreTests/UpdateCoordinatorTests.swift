@@ -36,8 +36,11 @@ import Testing
         case .rejected: await pass.services.answer(one, with: HTTPResponse(data: Data(), status: 401))
         }
         let blocked = try await pass.coordinator().check()
+        let reason: DDNSError = problem == .missing ? .missingToken : .authentication
         #expect(blocked.blockedRevision == pass.configuration.revision)
-        #expect(blocked.outcomes.map(\.kind) == [.failed, .failed])
+        #expect(blocked.summary == .stopped(reason))
+        #expect(blocked.outcomes.map(\.result) == (problem == .missing
+            ? [.notCompleted(reason), .notCompleted(reason)] : [.failed(reason), .notCompleted(reason)]))
 
         // Scheduled checks stay blocked, even after the interval has passed.
         let later = pass.now.addingTimeInterval(3_600)
@@ -68,9 +71,9 @@ import Testing
         let pass = try PassHarness(); defer { pass.remove() }
         await pass.services.answer(one, with: HTTPResponse(data: Data(), status: 429, retryAfter: "600"))
         let status = try await pass.coordinator().check()
-        #expect(status.outcomes.map(\.kind) == [.failed, .failed])
         let cooldown = try #require(status.cooldownUntil)
         #expect(cooldown > pass.now.addingTimeInterval(500))
+        #expect(status.outcomes.map(\.result) == [.failed(.rateLimited(cooldown)), .notCompleted(.rateLimited(cooldown))])
         #expect(await pass.services.listedNames == [one])
         #expect(await pass.services.patches == 0)
         _ = try await pass.coordinator().check(manual: true)
@@ -81,7 +84,8 @@ import Testing
         let pass = try PassHarness(); defer { pass.remove() }
         await pass.services.remove(one)
         let status = try await pass.coordinator().check()
-        #expect(status.outcomes.map(\.kind) == [.failed, .updated])
+        #expect(status.outcomes.map(\.result) == [.failed(.recordMissing), .updated])
+        #expect(status.summary == .needAttention(failed: 1, of: 2))
         #expect(await pass.services.patches == 1)
     }
 
@@ -101,7 +105,7 @@ import Testing
         let network = pass.network
         await pass.services.whenListing { _ in await network.change() }
         let status = try await pass.coordinator().check()
-        #expect(status.outcomes.map(\.kind) == [.failed, .failed])
+        #expect(status.outcomes.map(\.result) == [.failed(.networkChanged), .notCompleted(.networkChanged)])
         #expect(await pass.services.listedNames == [one])
         #expect(await pass.services.patches == 0)
         #expect(status.blockedRevision == nil && status.cooldownUntil == nil)
@@ -122,7 +126,7 @@ import Testing
         // itself may end with the cancellation error, as the app's checks do.
         await coordinator.cancel()
         _ = try? await check.value
-        #expect(try pass.store.status().outcomes.map(\.kind) == [.failed, .failed])
+        #expect(try pass.store.status().outcomes.map(\.result) == [.notCompleted(.cancelled), .notCompleted(.cancelled)])
         #expect(await pass.services.patches == 0)
     }
 
@@ -131,7 +135,8 @@ import Testing
         await pass.network.pause()
         let status = try await pass.coordinator().check()
         #expect(await pass.services.requests.isEmpty)
-        #expect(status.outcomes.map(\.kind) == [.failed, .failed])
+        #expect(status.summary == .stopped(.paused(.offline)))
+        #expect(status.outcomes.map(\.result) == [.notCompleted(.paused(.offline)), .notCompleted(.paused(.offline))])
         #expect(status.blockedRevision == nil)
     }
 }
@@ -212,7 +217,7 @@ private actor TestNetwork: NetworkEligibility {
     func pause() { paused = true }
     func change() { changed = true }
     func context(policy: NetworkPolicy, types: Set<RecordType>) throws -> UUID {
-        if paused { throw DDNSError.paused("Paused by the test.") }
+        if paused { throw DDNSError.paused(.offline) }
         return generation
     }
     func validate(_ expected: UUID, policy: NetworkPolicy, types: Set<RecordType>) throws {
