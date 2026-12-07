@@ -18,7 +18,5 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>LSUIElement</key>
 	<true/>
-	<key>NSLocationUsageDescription</key>
-	<string>Identify your chosen Wi-Fi network when you restrict DNS updates to that network.</string>
 </dict>
 </plist>

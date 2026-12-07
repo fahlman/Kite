@@ -1,6 +1,5 @@
 import Foundation
 import Network
-import CoreWLAN
 import SystemConfiguration
 import Darwin
 
@@ -75,17 +74,10 @@ public actor NetworkObserver {
               active.type == .wifi || active.type == .wiredEthernet else {
             throw DDNSError.paused("The active connection is ambiguous. Restricted updates remain paused.")
         }
-        var wifiName: String?
-        if active.type == .wifi {
-            guard let name = CWWiFiClient.shared().interface(withName: interface)?.ssid(), !name.isEmpty else {
-                throw DDNSError.paused("Wi-Fi identity is unavailable. Allow Location access for DDNS or use Follow current connection.")
-            }
-            wifiName = name
-        }
         guard let hardware = RouterIdentity.hardwareAddress(gateway: gateway, interfaceIndex: active.index) else {
             throw DDNSError.paused("The router could not be identified. Restricted updates remain paused; try again after using this connection.")
         }
-        return NetworkBinding(interface: interface, routerHardwareAddress: hardware, wifiName: wifiName)
+        return NetworkBinding(kind: active.type == .wifi ? .wifi : .ethernet, interface: interface, routerHardwareAddress: hardware)
     }
 }
 

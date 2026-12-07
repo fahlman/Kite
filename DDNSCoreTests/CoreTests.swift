@@ -35,6 +35,17 @@ import Testing
         #expect(throws: DDNSError.self) { try store.configuration() }
         #expect(try Data(contentsOf: url) == future)
     }
+    @Test func designatedNetworkPersistsAndNeedsARouter() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try SharedStore(directory: directory)
+        var config = Configuration()
+        config.networkPolicy = .designated(NetworkBinding(kind: .wifi, interface: "en0", routerHardwareAddress: "aa:bb:cc:dd:ee:ff"))
+        try store.save(config)
+        #expect(try store.configuration() == config)
+        config.networkPolicy = .designated(NetworkBinding(kind: .ethernet, interface: "en0", routerHardwareAddress: ""))
+        #expect(throws: DDNSError.self) { try config.validated() }
+    }
 
     @Test func blockedScheduleDoesNotPollAnExpiredDueDate() {
         let now = Date(timeIntervalSince1970: 1_000)

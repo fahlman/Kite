@@ -40,7 +40,7 @@ logged-in user. Disabling background updates unregisters the helper.
 
 **Follow current connection** is the default and uses normal macOS routing,
 including a VPN or proxy. **Designated network only** pauses unless the saved
-interface/router identity matches; Wi-Fi identification may need optional
+connection and its router match. It doesn't use the Wi-Fi name, so it needs no
 Location permission. Unknown or ambiguous connections fail closed. This Mac’s
 observed IPv6 address does not identify another LAN device. DDNS never creates
 or deletes DNS records or changes TTL, proxy state, comments or tags.

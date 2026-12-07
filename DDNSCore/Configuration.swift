@@ -50,13 +50,17 @@ public enum DNSName {
     }
 }
 
+/// The network that "Designated network only" allows. The interface and its
+/// router's hardware address tell networks apart without the Wi-Fi name, which
+/// macOS reveals only to a process with Location access; the background helper
+/// can't get that permission, so a match must not depend on it.
 public struct NetworkBinding: Codable, Equatable, Sendable {
+    public enum Kind: String, Codable, Sendable { case wifi, ethernet }
+    public var kind: Kind
     public var interface: String
     public var routerHardwareAddress: String
-    public var wifiName: String?
-    public var label: String { wifiName ?? "Ethernet (\(interface))" }
-    public init(interface: String, routerHardwareAddress: String, wifiName: String?) {
-        self.interface = interface; self.routerHardwareAddress = routerHardwareAddress; self.wifiName = wifiName
+    public init(kind: Kind, interface: String, routerHardwareAddress: String) {
+        self.kind = kind; self.interface = interface; self.routerHardwareAddress = routerHardwareAddress
     }
 }
 

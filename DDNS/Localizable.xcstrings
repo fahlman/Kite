@@ -451,22 +451,32 @@
         }
       }
     },
-    "Allow Wi-Fi Identification": {
+    "Wi-Fi": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow Wi-Fi Identification"
+            "value": "Wi-Fi"
           }
         }
       }
     },
-    "Restricted mode matches this interface and router, plus the Wi-Fi name when available. Unknown or ambiguous connections pause updates. Replacing your router requires choosing the network again.": {
+    "Ethernet": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restricted mode matches this interface and router, plus the Wi-Fi name when available. Unknown or ambiguous connections pause updates. Replacing your router requires choosing the network again."
+            "value": "Ethernet"
+          }
+        }
+      }
+    },
+    "Updates run only on the connection and router you chose. Unknown or ambiguous connections pause updates. If you replace your router, choose the network again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates run only on the connection and router you chose. Unknown or ambiguous connections pause updates. If you replace your router, choose the network again."
           }
         }
       }

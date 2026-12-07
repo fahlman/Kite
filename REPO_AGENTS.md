@@ -158,8 +158,10 @@ group `PUT2KYMV2W.com.fahlsing.DDNS`, helper identifier
 `PUT2KYMV2W.com.fahlsing.DDNS.shared.helper`. Development-signed shared access and authenticated IPC were verified; release
 signing and cross-channel replacement remain pending.
 Both executable targets use App Sandbox, outgoing network access, the App
-Group, and shared Keychain access. Only the optional Wi-Fi restriction requests
-location access. The public download repository remains uncreated.
+Group, and shared Keychain access. Neither requests location access: the
+designated-network match doesn't use the Wi-Fi name, which macOS shows only to
+a process with Location permission, and the helper can't get that permission.
+The public download repository remains uncreated.
 
 Module responsibilities:
 
