@@ -33,7 +33,7 @@ struct RecordsSettings: View {
                     }.padding(.vertical, 4)
                 }
             }
-            Text("DDNS updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings.")
+            Text("Aerostat updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings.")
                 .font(.callout).foregroundStyle(.secondary)
         }.padding(12)
         .sheet(item: $editing) { record in
@@ -44,13 +44,13 @@ struct RecordsSettings: View {
                 Task { await model.save(config) }
             }
         }
-        .confirmationDialog("Remove this record from DDNS?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+        .confirmationDialog("Remove this record from Aerostat?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Remove Configuration", role: .destructive) {
                 guard let deleting else { return }
                 var config = model.configuration; config.records.removeAll { $0.id == deleting.id }
                 self.deleting = nil; Task { await model.save(config) }
             }
-        } message: { Text("The record stays in Cloudflare. DDNS will stop updating it.") }
+        } message: { Text("The record stays in Cloudflare. Aerostat will stop updating it.") }
     }
 }
 

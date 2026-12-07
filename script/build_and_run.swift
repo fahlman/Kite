@@ -45,8 +45,8 @@ let mode = options.first
 
 let script = URL(filePath: #filePath, relativeTo: .currentDirectory()).standardizedFileURL
 let root = script.deletingLastPathComponent().deletingLastPathComponent()
-let app = root.appending(path: ".build/DerivedData/Build/Products/Debug/DDNS.app")
-let executable = app.appending(path: "Contents/MacOS/DDNS").standardizedFileURL
+let app = root.appending(path: ".build/DerivedData/Build/Products/Debug/Aerostat.app")
+let executable = app.appending(path: "Contents/MacOS/Aerostat").standardizedFileURL
 
 // Stop only this checkout's copy, and wait for it to end so the new build is the one that runs.
 let ownCopies = NSRunningApplication.runningApplications(withBundleIdentifier: "com.fahlsing.DDNS")
@@ -55,7 +55,7 @@ for copy in ownCopies {
     let pid = copy.processIdentifier
     kill(pid, SIGTERM)
     try await watch(pid)
-    if isRunning(pid) { fail("This checkout's DDNS (process \(pid)) did not quit.") }
+    if isRunning(pid) { fail("This checkout's Aerostat (process \(pid)) did not quit.") }
 }
 
 let built = run("/usr/bin/xcodebuild", ["-project", "DDNS.xcodeproj", "-scheme", "DDNS",
@@ -77,9 +77,9 @@ switch mode {
 case "--verify":
     let pid = opened.processIdentifier
     try await watch(pid)
-    if !isRunning(pid) { fail("DDNS did not remain running.") }
+    if !isRunning(pid) { fail("Aerostat did not remain running.") }
 case "--logs":
-    exit(run("/usr/bin/log", ["stream", "--info", "--predicate", "process == \"DDNS\""], in: root))
+    exit(run("/usr/bin/log", ["stream", "--info", "--predicate", "process == \"Aerostat\""], in: root))
 case "--telemetry":
     exit(run("/usr/bin/log", ["stream", "--info", "--predicate", "subsystem == \"com.fahlsing.DDNS\""], in: root))
 default:
