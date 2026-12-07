@@ -147,7 +147,9 @@ minimum are distinct settings, not a requirement for an unshipped 27.2.1 SDK.
 
 Bootstrap approved by Ryan's “build!” on 2026-11-30. Temporary product name:
 `DDNS`; repository `fahlman/DDNS` (private); tracked project `DDNS.xcodeproj`;
-targets/modules `DDNS`, `DDNSCore`, `DDNSHelper`, and `DDNSCoreTests`.
+targets/modules `DDNS`, `DDNSCore`, `DDNSHelper`, and `DDNSCoreTests`, plus
+the test-only command-line tool `DDNSTestLockHolder`, which the lock test
+launches as a second process and which is never shipped.
 No third-party runtime or build dependencies are selected. Shared data lives
 in the FileManager-resolved App Group's Application Support directory. Derive
 the Mac App Group as `PUT2KYMV2W.com.fahlsing.DDNS.shared`, shared Keychain
@@ -257,8 +259,12 @@ bundled Swift. No packages or third-party dependencies are used; there is no
 dependency resolution file to track. Shared scheme: DDNS.
 
 - Build: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
-- Build and launch: `./script/build_and_run.sh --verify` (Codex Run uses the same script).
-- Tests: `./script/test.sh` (Swift Testing, hostless test bundle).
+- Build and launch: `./script/build_and_run.swift --verify` (Codex Run uses the
+  same Swift script without `--verify`; `--debug`, `--logs` and `--telemetry`
+  are described at the top of the script).
+- Tests: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test`
+  (Swift Testing, hostless test bundle; the test target also builds
+  `DDNSTestLockHolder`).
 - Before rebuilding a changed helper, turn background updates off in Settings and
   save, so Service Management unregisters the old embedded service. Re-enable it
   after launching the new build. Release upgrade/relocation behavior is not yet accepted.

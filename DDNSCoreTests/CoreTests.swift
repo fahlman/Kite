@@ -133,9 +133,11 @@ import Testing
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = try SharedStore(directory: directory)
+        // The DDNSTestLockHolder tool is built next to this test bundle.
+        let holder = Bundle(for: TestBundleMarker.self).bundleURL.deletingLastPathComponent().appending(path: "DDNSTestLockHolder")
         let process = Process(); let output = Pipe(); let input = Pipe()
-        process.executableURL = URL(filePath: "/usr/bin/python3")
-        process.arguments = ["-c", "import fcntl,sys\nf=open(sys.argv[1],'a')\nfcntl.flock(f,fcntl.LOCK_EX)\nprint('L',flush=True)\nsys.stdin.read(1)", directory.appending(path: "Run.lock").path]
+        process.executableURL = holder
+        process.arguments = [directory.appending(path: "Run.lock").path]
         process.standardOutput = output; process.standardInput = input
         try process.run()
         defer { if process.isRunning { process.terminate(); process.waitUntilExit() } }
@@ -146,6 +148,8 @@ import Testing
         withExtendedLifetime(acquired) {}
     }
 }
+
+private final class TestBundleMarker {}
 
 private actor ContextGate {
     var calls = 0

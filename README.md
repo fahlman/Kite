@@ -12,11 +12,11 @@ Swift 6.4.2. Development signing uses team `PUT2KYMV2W`. No third-party packages
 are required.
 
 ```sh
-./script/build_and_run.sh --verify
-./script/test.sh
+./script/build_and_run.swift --verify
+xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test
 ```
 
-The Codex Run action uses the same build/run script. You can also open
+The Codex Run action uses the same Swift build-and-run script. You can also open
 `DDNS.xcodeproj` and select the shared DDNS scheme.
 If background updates are enabled, turn them off and save in Settings before
 rebuilding a changed helper. Re-enable them after launching the new build.
