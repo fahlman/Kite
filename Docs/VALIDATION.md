@@ -264,6 +264,56 @@ updates stayed off. AgentGuidelines#22 had no active reservation at 23:15 or
   title on screen. Login Items wasn't checked either, because background updates
   stayed off.
 
+## Launch and open at login
+
+Work item: [fahlman/DDNS#4](https://github.com/fahlman/DDNS/issues/4), Aerostat as
+one menu-bar-only app, as SwiftGuard is. Owner: Claude. Branch
+`claude/launch-and-login`, stacked on `claude/aerostat-name` at `2d8ac22`.
+Evidence home: `/Users/ryan/.claude-agent-work/evidence/DDNS/4/`.
+
+Every attempt below ran on 2026-12-07 with the toolchain listed under "Review
+fixes". No token, Cloudflare request or DNS write was involved, background
+updates stayed off, and Open at Login was never turned on. AgentGuidelines#22
+had no active reservation at 23:23, 23:31 or 23:33 UTC, and no other test or
+measurement job was running.
+
+- Export L1: `2d8ac22` with the uncommitted change (`export-l1.patch`), the
+  String Catalog sync command, exit 0, with no compiler warnings. Xcode added
+  the seven new strings, and none became stale. Raw: `export-l1.log`.
+- Test L2: commit `1aefc9c`, exit 0, 30 tests in six suites, no compiler
+  warnings. The catalog's 144 strings match the 144 the compiler extracted, with
+  none stale. The extracted strings come from the L1 build, whose Swift changes
+  are byte for byte those of `2d8ac22..1aefc9c`. Raw: `test-l2.log`,
+  `catalog-l2.txt`.
+- Launch L3: same commit, `./script/build_and_run.swift --verify`, 23:34:22 to
+  23:34:30 UTC, exit 0. The signature verifies, and the app's and helper's
+  entitlements match the rename's build. The app ran its scheduled check at
+  23:34:26 UTC and saved its status. At 23:34:30 and 23:35:12 UTC the window
+  server listed no windows for the app, so no Settings window opened at launch.
+  The app was quit at 23:35:13 UTC. Raw: `launch-l3.log`, `signing-l3.txt`,
+  `windows-l3.txt`, `status-before-launch-l3.txt`, `status-after-launch-l3.txt`.
+- Baseline B1: the base commit, `2d8ac22`, built and launched the same way from
+  the rename's checkout, 23:35:21 to 23:35:29 UTC, exit 0. One second later the
+  window server listed a normal-level 577 × 548 window centered on the screen,
+  where Settings opens, and two others. So the listing does see a window opened
+  at launch. The app was quit at 23:35:30 UTC. Raw: `launch-b1.log`,
+  `windows-b1.txt`.
+- The windows were listed with `windows.swift`, kept in the evidence folder. It
+  reads the window server's list for one process and prints only each window's
+  level, size and position: no titles and no pixels. Without Screen Recording
+  permission the list doesn't say whether a window is on screen, and on this
+  macOS a menu bar item isn't a window its app owns. So L3 shows that no window
+  opened, not that the menu bar item appeared.
+- Not checked on screen: the computer-use tool can't find the menu-bar-only
+  build, and this build opens no window it could reach. Nobody has seen the menu
+  bar item, the panel's **Set Up…** button, the Open at Login switch or its
+  approval message, Login Items in System Settings, or a login with Open at
+  Login on. Whether Settings opened from the panel comes in front of other apps
+  is unchecked too, so the `NSWorkspace.openApplication` call that SwiftGuard
+  needed isn't added: the design adds it only if the problem shows.
+- `LoginItem` has no automated tests, because the app has no test target.
+  SwiftGuard's tests cover the original it was adapted from, not this copy.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
