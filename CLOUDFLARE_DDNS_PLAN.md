@@ -108,6 +108,7 @@ for native UI.
 | Shared files | An App Group container located through `FileManager` |
 | Credentials | Security framework and macOS Keychain |
 | Background execution | Embedded LaunchAgent registered with `SMAppService.agent(plistName:)` |
+| Open at login | The app itself registered with `SMAppService.mainApp` |
 | Local app/helper messages | Swift `XPCSession`, `XPCListener`, and `XPCPeerRequirement` |
 | HTTPS requests | Foundation `URLSession`, async APIs, system TLS and trust evaluation |
 | Network changes and address parsing | Network framework, including `NWPathMonitor` and IP address types |
@@ -265,6 +266,20 @@ Use a compact window-style `MenuBarExtra` and a separate SwiftUI `Settings`
 scene. Menu-bar-only/no-Dock behavior is deliberate. Keep the popover focused on
 status and actions; put complete record details and diagnostics in Settings.
 
+Aerostat is one menu-bar-only app, as SwiftGuard is
+([fahlman/DDNS#4](https://github.com/fahlman/DDNS/issues/4)). A launch shows only
+the menu bar item: Settings never opens by itself, at launch or from an earlier
+session's windows. The panel opens it, and until a token and a record are saved
+its main button is **Set Up…** in place of **Check now**. A window opened from
+the panel comes to the front. If someone hides the menu bar item in System
+Settings ▸ Menu Bar, opening Aerostat again shows no window, so that setting is
+the way back; fahlman/DDNS#4 records this known cost of the design.
+
+**Open at Login** registers the app itself with `SMAppService.mainApp`,
+separately from the background helper. macOS keeps the setting: the switch shows
+what macOS reports, including a registration waiting for approval in Login
+Items, and takes effect at once.
+
 Show unconfigured, checking, up-to-date, preview, partial failure, paused, and
 error states as appropriate. Include last check and actual update times,
 configured names/types, current observed addresses with freshness, **Check now**,
@@ -277,11 +292,12 @@ Settings contains:
   explain zone-scoped DNS editing permissions and separate validation outcomes.
 - **DNS records:** zone ID, exact name, A/AAAA, and enabled state; validate before
   saving and confirm removal of a configuration. This never deletes DNS.
-- **Updates:** interval, background updates, registration/approval state, runtime
-  health, and the effective execution mode. Include **Follow current connection**
-  (default) and **Designated network only**, with network selection when the
-  latter is chosen. Show why updates are paused and when they can resume. Offer
-  native System Settings routing when macOS approval is required.
+- **Updates:** Open at Login, interval, background updates, registration/approval
+  state, runtime health, and the effective execution mode. Include **Follow
+  current connection** (default) and **Designated network only**, with network
+  selection when the latter is chosen. Show why updates are paused and when they
+  can resume. Offer native System Settings routing when macOS approval is
+  required.
 - **Diagnostics:** bounded recent sanitized outcomes and errors, last successful
   check, last actual update, and retry/cooldown state.
 - **Advanced:** dry-run and explanation of address discovery and routing limits.
