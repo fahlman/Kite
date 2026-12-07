@@ -290,6 +290,6 @@ dependency resolution file to track. Shared scheme: DDNS.
 
 Before builds/tests, reread the shared reservation list and inspect automatic
 queues. Record every attempt and exact revision in issue #1 and/or
-`Docs/VALIDATION.md`. Current evidence is in the Codex evidence home named there.
+`Docs/VALIDATION.md`. Each section there names the evidence home for its attempts.
 AppKit is used only for workspace lifecycle, app termination and permission
 integration that SwiftUI does not expose. No Dock icon is intentional.
