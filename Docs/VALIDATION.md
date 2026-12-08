@@ -314,6 +314,32 @@ measurement job was running.
 - `LoginItem` has no automated tests, because the app has no test target.
   SwiftGuard's tests cover the original it was adapted from, not this copy.
 
+On 2026-12-08 Ryan asked Claude to try the on-screen checks itself ("Go ahead
+and try it yourself"). These attempts used the same toolchain. AgentGuidelines#22
+had no active reservation at 14:26 UTC; another session's EuchreKitBots
+experiment test was running, without a reservation. No token, Cloudflare
+request or DNS write was involved, and Open at Login stayed off.
+
+- Build S1: commit `024f4ff`, the build command from `script/build_and_run.swift`
+  without its launch, 14:26:39 to 14:26:41 UTC, exit 0. The only warning is the
+  usual one about not stripping the signed helper. Raw: `build-s1.log`,
+  `build-s1.meta`.
+- Install S1: S1's app copied with `ditto` to `~/Applications/Aerostat.app` at
+  14:26:54 UTC, as Ryan approved. The signature verifies, and the entitlements
+  match the build's. Raw: `install-s1.txt`.
+- Launch S2: `open ~/Applications/Aerostat.app` at 14:28:05 UTC. At 14:28:12 and
+  14:34:01 UTC the window server listed no windows for the app, as in L3. The
+  app was stopped with SIGTERM at 14:34:55 UTC. Raw: `launch-s2.meta`,
+  `windows-s2.txt`.
+- Screen S2: no on-screen check ran, because the computer-use tool never offered
+  the app, installed or running, so access couldn't be requested. Its list of
+  installed apps also lacks SwiftGuard, installed in `/Applications` on
+  2026-12-06, so it looks like an older snapshot. Six other builds with the same
+  bundle ID were registered with Launch Services. Removing their registrations,
+  Claude's four from 14:29:06 UTC and the two in Codex's worktrees from
+  14:31:48 UTC, didn't help. All six were registered again at 14:32:17 UTC, and
+  no file in any worktree changed. Raw: `screen-s2.md`, `lsregister-s2.txt`.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
