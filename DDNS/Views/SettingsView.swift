@@ -43,8 +43,15 @@ private struct CloudflareSettings: View {
                 if let message = model.tokenTestMessage { Text(message).font(.callout).foregroundStyle(.secondary).textSelection(.enabled) }
             }
             Section {
-                Text("Create a token with Zone → DNS → Edit permission for only the zones you want to update. Your token stays in this Mac’s Keychain.")
-                Link("Create a Cloudflare API token", destination: URL(string: "https://dash.cloudflare.com/profile/api-tokens")!)
+                // Say what Aerostat needs, in its own words, and leave the steps to Cloudflare's guide:
+                // Cloudflare changes its screens, and repeating them here would go out of date (fahlman/DDNS#8).
+                Text("Aerostat needs a token that can edit DNS records, limited to the zones you want it to update. Your token stays in this Mac’s Keychain.")
+                HStack {
+                    Link("Create a Cloudflare API token", destination: URL(string: "https://dash.cloudflare.com/profile/api-tokens")!)
+                    Spacer()
+                    HelpLink(destination: URL(string: "https://developers.cloudflare.com/fundamentals/api/get-started/create-token/")!)
+                        .help("Open Cloudflare’s guide to creating API tokens")
+                }
                 Text("Testing checks token validity and access to your records. It does not change DNS or prove editing permission.")
             }.font(.callout)
             Section("Privacy") {

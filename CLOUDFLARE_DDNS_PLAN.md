@@ -293,6 +293,9 @@ Settings contains:
 
 - **Cloudflare:** add, replace, test, and explicitly confirm removal of a token;
   explain zone-scoped DNS editing permissions and separate validation outcomes.
+  Say what the token needs in Aerostat's own words and link to Cloudflare's guide
+  for the steps, instead of repeating Cloudflare's screens, which change
+  ([fahlman/DDNS#8](https://github.com/fahlman/DDNS/issues/8)).
 - **DNS records:** zone ID, exact name, A/AAAA, and enabled state; validate before
   saving and confirm removal of a configuration. This never deletes DNS.
 - **Updates:** Open at Login, interval, background updates, registration/approval
