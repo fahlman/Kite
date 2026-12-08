@@ -271,9 +271,12 @@ Aerostat is one menu-bar-only app, as SwiftGuard is
 the menu bar item: Settings never opens by itself, at launch or from an earlier
 session's windows. The panel opens it, and until a token and a record are saved
 its main button is **Set Up…** in place of **Check now**. A window opened from
-the panel comes to the front. If someone hides the menu bar item in System
-Settings ▸ Menu Bar, opening Aerostat again shows no window, so that setting is
-the way back; fahlman/DDNS#4 records this known cost of the design.
+the panel comes to the front. SwiftUI can't bring an app with no Dock icon in
+front of the app being used, so after opening Settings the panel asks macOS to
+open Aerostat's own bundle, as SwiftGuard does. If someone hides the menu bar
+item in System Settings ▸ Menu Bar, opening Aerostat again shows no window, so
+that setting is the way back; fahlman/DDNS#4 records this known cost of the
+design.
 
 **Open at Login** registers the app itself with `SMAppService.mainApp`,
 separately from the background helper. macOS keeps the setting: the switch shows

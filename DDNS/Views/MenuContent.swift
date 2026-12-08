@@ -4,6 +4,7 @@ import ServiceManagement
 struct MenuContent: View {
     var model: AppModel
     @State private var showQuit = false
+    @Environment(\.openSettings) private var openSettings
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label("Aerostat", systemImage: "balloon").font(.headline)
@@ -27,7 +28,7 @@ struct MenuContent: View {
             }
             if model.needsSetup {
                 // A launch opens no window, so first-run setup starts here.
-                SettingsLink { Label("Set Up…", systemImage: "gearshape").frame(maxWidth: .infinity) }
+                Button(action: showSettings) { Label("Set Up…", systemImage: "gearshape").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent)
             } else {
                 Button { Task { await model.check() } } label: {
@@ -38,7 +39,7 @@ struct MenuContent: View {
             }
             Divider()
             HStack {
-                SettingsLink { Label("Settings…", systemImage: "gearshape") }.keyboardShortcut(",")
+                Button(action: showSettings) { Label("Settings…", systemImage: "gearshape") }.keyboardShortcut(",")
                 Spacer()
                 Button("Quit") { showQuit = true }
             }.buttonStyle(.borderless)
@@ -50,5 +51,12 @@ struct MenuContent: View {
         } message: {
             Text(model.registration == .enabled ? "Background updates remain enabled while you are logged in and your Mac is awake." : "Updates stop until you open Aerostat again.")
         }
+    }
+
+    /// Opens Settings in front of the app the person was using. The panel opens over any app,
+    /// but a window Aerostat opens stays behind that app unless Aerostat comes forward too.
+    private func showSettings() {
+        openSettings()
+        Task { await OwnBundle.comeForward() }
     }
 }
