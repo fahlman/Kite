@@ -340,6 +340,102 @@ request or DNS write was involved, and Open at Login stayed off.
   14:31:48 UTC, didn't help. All six were registered again at 14:32:17 UTC, and
   no file in any worktree changed. Raw: `screen-s2.md`, `lsregister-s2.txt`.
 
+## Panel and Help
+
+Work item: [fahlman/DDNS#11](https://github.com/fahlman/DDNS/issues/11), the
+panel in SwiftGuard's layout and the explanations moved into Aerostat Help.
+Owner: Claude. Branch `claude/panel-and-help`, stacked on `claude/token-help` at
+`e77d415`. Evidence home: `/Users/ryan/.claude-agent-work/evidence/DDNS/11/`.
+
+Every attempt below ran from 23:53 UTC on 2026-12-08 to 00:29 UTC on 2026-12-09
+with the toolchain listed under "Review fixes". AgentGuidelines#22 had no active
+reservation at 00:15, 00:27 or 00:28 UTC. Its only ACTIVE line without a matching
+RELEASED line, `codex-release-reference-build-1`, was released on 2026-11-19
+without backticks. No other build, test or measurement job was running. No token,
+Cloudflare request or DNS write was involved. The app itself never ran: each Help
+check registered a built app's book from a separate tool, `open_help.swift` or
+`open_help_after.swift` (kept in the evidence folder), which calls `NSHelpManager`
+as `HelpLink` does, and read the result from Tips' window.
+
+Probes, on uncommitted trees of `e77d415` with a two-page probe book:
+
+- Builds P1 to P7, exit 0 each. Xcode copies `DDNS/Aerostat.help` whole into
+  the app's Resources and copies edited pages again, and the signed app verifies
+  with `codesign --deep --strict`. Raw: `build-p1` to `build-p7`.
+- Probes A1 to F2. An anchor opened right after a book's first registration
+  showed Tips' home page (A1). Once helpd had indexed the book, the anchor showed
+  its page (A2, C1, D2). After each of three `hiutil -P` purges (B1, C2, C3, each
+  exit 5, "Defaults not cleared"), Tips showed "The selected content is currently
+  unavailable" (B1, B2, C2, C3). E2 was inconclusive. From E3 on, Tips showed an
+  earlier version of the privacy page: under a new book ID (E3), after Tips was
+  quit (E4), after the book's versions rose (E5), and from a copy of the app at a
+  new path (F1). F2 showed "unavailable". Raw: `probe-*`, `purge-*`. Results
+  for A1 to E3 were added to their records afterwards, from the session's notes.
+
+The real book, built from the uncommitted tree before commit `69ed080`:
+
+- Build 1, 00:15:45 UTC, exit 0, no compiler warnings. It compiled every changed
+  Swift file and copied the book. Raw: `build-1`.
+- Help 1 to 3, after Builds 1 to 3 (the book's `CFBundleVersion` 1, then 5,
+  then `CFBundleShortVersionString` 2): "unavailable" each time. The cause:
+  helpd copies each book into
+  `~/Library/Group Containers/group.com.apple.helpviewer.content/Library/Caches/`,
+  one copy per app ID, book ID and app version, and Tips shows that copy.
+  Aerostat's copy still held the two probe pages, and raising the book's versions
+  didn't replace it. Tips probably found the probes' anchor in that copy in E3
+  to F1, too.
+- Cleanup 1 moved Aerostat's two cached copies and helpd's two indexes for them
+  to the session's scratch folder, without deleting them. Help 4, Help 5 and 6
+  (the app copied to a new path: helpd copied the six real pages into Tips' cache
+  but built no index), Restart 1 (`killall helpd`; launchd restarts it on demand)
+  and Help 7 all showed "unavailable".
+- Purge D1 (`hiutil -P`, exit 5) quit Tips and removed
+  `~/Library/Caches/com.apple.helpd`, leaving Tips' copies. Help 8, 5 seconds
+  after registering: "unavailable". During Build 4 (the book's `CFBundleVersion`
+  6), about 24 seconds after Help 8 registered the book, helpd built its index.
+  Help 9 to 14 then opened each anchor's page in dark appearance:
+  `aerostat-privacy`, `aerostat-cloudflare`, `aerostat-records`,
+  `aerostat-updates` (scrolled to its heading), `aerostat-diagnostics` and
+  `aerostat-help`.
+- Help 14 showed "choose Set Up…." with a doubled period. Four sentences were
+  reworded: no ellipsis where text names a command, and "click Aerostat in the
+  menu bar and choose Check Now" instead of "in the menu". Then Cleanup 2, Purge
+  D2 (exit 5) and Build 5 (the book's versions 7). In Help 15 and 16, Tips' new
+  copy held the fixed text, but Tips showed "unavailable" until helpd's index
+  appeared, about 21 seconds after registration. Help 17 then showed the fixed
+  title page.
+
+String Catalog and tests:
+
+- Export 1: `e77d415` with the uncommitted change (`export-1.patch` for tracked
+  files; `export-1.status` lists the untracked Help Book), the String Catalog
+  sync command, exit 0. Xcode added "Aerostat Help" and dropped four removed
+  strings that held no values. It kept eight removed strings, marked stale,
+  because they held English values. `remove_stale.swift`, kept in the evidence
+  folder, removed those eight and left the rest of Xcode's layout byte for byte.
+  Raw: `export-1.log`, `remove-stale-1.txt`, `catalog-1.txt`.
+- Commit `69ed080` holds Build 5's Swift sources and Help Book, the cleaned
+  catalog, and one reworded comment in `DDNSApp.swift`.
+- Test 1: commit `69ed080` on a clean tree, 00:28:47 to 00:28:52 UTC, exit 0, 30
+  tests in six suites. The only warning is the usual one about not stripping the
+  signed helper. The catalog's 134 strings match the 134 the compiler extracted,
+  with none stale and none containing "DDNS". Raw: `test-1.log`, `test-1.meta`,
+  `catalog-2.txt`.
+
+Effects on this Mac: the five purges each quit Tips and cleared helpd's caches for
+every book; helpd rebuilds them. `com.apple.help`'s list of registered books still
+names the probe book IDs and the scratch paths, because the purge can't clear it.
+The moved cache folders are in the session's scratch folder.
+
+Not checked yet:
+
+- The build-and-launch check, `./script/build_and_run.swift --verify`: Ryan's copy
+  of `e77d415` is running from `~/Applications`, and a second copy would put a
+  second balloon in his menu bar.
+- On screen: the panel and its keyboard shortcuts, Settings without the removed
+  text, where each Help button sits, each Help button clicked in the running app,
+  light appearance and VoiceOver. Ryan's on-screen check covers these.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
