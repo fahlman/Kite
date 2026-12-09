@@ -427,14 +427,37 @@ every book; helpd rebuilds them. `com.apple.help`'s list of registered books sti
 names the probe book IDs and the scratch paths, because the purge can't clear it.
 The moved cache folders are in the session's scratch folder.
 
-Not checked yet:
+Launch and install, on 2026-12-09. These waited for the Mac's reservation for live
+Tetris games, `claude-endless-live-20261209-1`, which was released at 18:02:46 UTC:
 
-- The build-and-launch check, `./script/build_and_run.swift --verify`: Ryan's copy
-  of `e77d415` is running from `~/Applications`, and a second copy would put a
-  second balloon in his menu bar.
-- On screen: the panel and its keyboard shortcuts, Settings without the removed
-  text, where each Help button sits, each Help button clicked in the running app,
-  light appearance and VoiceOver. Ryan's on-screen check covers these.
+- Mac check 1, 18:04:26 UTC: AgentGuidelines#22 had no active reservation, and no
+  build, test or game was running. Ryan's copy of `e77d415` had already ended. It
+  was running at 16:41:44 UTC; there is no crash report for it, and the system log
+  names no exit. Raw: `mac-check-1.txt`.
+- Launch 1: commit `6a84a24` on a clean tree, `./script/build_and_run.swift
+  --verify`, 18:05:48 to 18:05:56 UTC, exit 0. The build's only warning is the
+  usual one about not stripping the signed helper. The app was still running 5
+  seconds after opening, with no window, and was then stopped. Raw: `launch-1.log`,
+  `launch-1.meta`, `windows-launch-1.txt`.
+- Install 1, 18:06:28 UTC: Launch 1's build copied over install S4's copy in
+  `~/Applications`, as Ryan approved. First the old copy was checked to be install
+  S4's and to hold no file the new build lacks. The installed copy verifies with
+  `codesign --deep --strict`, and its files, entitlements, Help Book and executable
+  match the build. Raw: `install-1.txt`.
+- Launch 2: `open ~/Applications/Aerostat.app` at 18:06:28 UTC, exit 0. It opened no
+  window, checked at once and 14 seconds later, and it registered its Help Book
+  from `~/Applications`. It stays running for Ryan's check. Raw: `launch-2.meta`,
+  `windows-launch-2.txt`, `windows-launch-2b.txt`.
+- Help 18 to 20 opened anchors of the installed copy with `open_help.swift`. Help
+  18, 15 seconds after Launch 2 registered the book: Tips started but opened no
+  window. helpd's index for the book was missing at 18:06:46 UTC and present at
+  18:07:44 UTC. Help 19, at 18:07:44 UTC: Tips opened the Cloudflare page. Help 20:
+  Tips moved to the title page. Raw: `help-18` to `help-20`.
+
+Not checked yet: the panel and its keyboard shortcuts, Settings without the removed
+text, where each Help button sits, each Help button clicked in the running app,
+light appearance and VoiceOver. Ryan's on-screen check of Install 1's copy covers
+these.
 
 ## Open acceptance
 
