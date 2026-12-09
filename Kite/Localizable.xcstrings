@@ -1,0 +1,779 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ · Disabled" : {
+
+    },
+    "%@ · Enabled" : {
+
+    },
+    "%lld of %lld records need attention." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld records need attention."
+          }
+        }
+      }
+    },
+    "A secure connection could not be completed. Check your internet connection." : {
+
+    },
+    "Add a Cloudflare API token in Settings." : {
+
+    },
+    "Add a token and DNS records to get started." : {
+
+    },
+    "Add an existing A or AAAA record from Cloudflare." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an existing A or AAAA record from Cloudflare."
+          }
+        }
+      }
+    },
+    "Add Record" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Record"
+          }
+        }
+      }
+    },
+    "Kite" : {
+
+    },
+    "Kite Help" : {
+
+    },
+    "All enabled records match this connection." : {
+
+    },
+    "Allow Kite in Login Items to finish turning this on." : {
+
+    },
+    "Allow Kite in Login Items. Updates currently run only while this app is open." : {
+
+    },
+    "Already matches" : {
+
+    },
+    "Another check or settings change is still finishing. Try again shortly." : {
+
+    },
+    "API token" : {
+
+    },
+    "Background helper is responding and can read the saved token." : {
+
+    },
+    "Background helper is responding. Its token is unavailable." : {
+
+    },
+    "Background updates are enabled, but the helper is not responding." : {
+
+    },
+    "Background updates remain enabled while you are logged in and your Mac is awake." : {
+
+    },
+    "Cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Check interval (seconds)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check interval (seconds)"
+          }
+        }
+      }
+    },
+    "Check Now" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check Now"
+          }
+        }
+      }
+    },
+    "Checked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checked"
+          }
+        }
+      }
+    },
+    "Checking your connection…" : {
+
+    },
+    "Choose an identifiable network before restricting updates." : {
+
+    },
+    "Choose an identifiable network first." : {
+
+    },
+    "Choose your current network before saving." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose your current network before saving."
+          }
+        }
+      }
+    },
+    "Cloudflare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloudflare"
+          }
+        }
+      }
+    },
+    "Cloudflare API Token" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloudflare API Token"
+          }
+        }
+      }
+    },
+    "Cloudflare asked us to wait. Checks will resume after its cooldown." : {
+
+    },
+    "Cloudflare rejected the token or its permissions. Check access to this zone." : {
+
+    },
+    "Confirmed after reconnecting" : {
+
+    },
+    "Connection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection"
+          }
+        }
+      }
+    },
+    "Create a Cloudflare API token" : {
+
+    },
+    "Designated network" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Designated network"
+          }
+        }
+      }
+    },
+    "Designated network only" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Designated network only"
+          }
+        }
+      }
+    },
+    "Diagnostics" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostics"
+          }
+        }
+      }
+    },
+    "DNS name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS name"
+          }
+        }
+      }
+    },
+    "DNS Record" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS Record"
+          }
+        }
+      }
+    },
+    "DNS Records" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS Records"
+          }
+        }
+      }
+    },
+    "Dry run — preview changes without updating DNS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dry run — preview changes without updating DNS"
+          }
+        }
+      }
+    },
+    "Each zone, name and record type can appear only once." : {
+
+    },
+    "Edit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "Enable updates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable updates"
+          }
+        }
+      }
+    },
+    "Enter a valid full DNS name, such as home.example.com." : {
+
+    },
+    "Enter an exact DNS name." : {
+
+    },
+    "Enter the 32-character Cloudflare zone ID." : {
+
+    },
+    "Ethernet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ethernet"
+          }
+        }
+      }
+    },
+    "Existing DNS Records" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Existing DNS Records"
+          }
+        }
+      }
+    },
+    "Follow current connection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow current connection"
+          }
+        }
+      }
+    },
+    "home.example.com" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "home.example.com"
+          }
+        }
+      }
+    },
+    "IPv4 and IPv6 use different or unidentified connections." : {
+
+    },
+    "Keep updating when Kite is closed" : {
+
+    },
+    "Last actual update" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last actual update"
+          }
+        }
+      }
+    },
+    "Last check" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last check"
+          }
+        }
+      }
+    },
+    "Last successful check" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last successful check"
+          }
+        }
+      }
+    },
+    "Last update" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last update"
+          }
+        }
+      }
+    },
+    "Latest Check" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest Check"
+          }
+        }
+      }
+    },
+    "macOS can’t tell whether Kite opens at login." : {
+
+    },
+    "macOS couldn’t confirm the change to Open at Login." : {
+
+    },
+    "More than one matching DNS record exists. Choose an unambiguous record." : {
+
+    },
+    "No matching DNS record exists in this zone." : {
+
+    },
+    "No record results yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No record results yet."
+          }
+        }
+      }
+    },
+    "No Records Yet" : {
+
+    },
+    "No token saved" : {
+
+    },
+    "Not completed. %@" : {
+
+    },
+    "OK" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "Open at Login" : {
+
+    },
+    "Open Login Items Settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Login Items Settings"
+          }
+        }
+      }
+    },
+    "Paste a single API token without spaces." : {
+
+    },
+    "Preview" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        }
+      }
+    },
+    "Preview complete — no DNS changes made." : {
+
+    },
+    "Quit Kite" : {
+
+    },
+    "Quit Kite and Stop Updates" : {
+
+    },
+    "Quit Kite; Keep Background On" : {
+
+    },
+    "Quit Kite?" : {
+
+    },
+    "Ready to set up" : {
+
+    },
+    "Records" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Records"
+          }
+        }
+      }
+    },
+    "Refresh Status" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh Status"
+          }
+        }
+      }
+    },
+    "Remove %@ configuration" : {
+
+    },
+    "Remove Configuration" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Configuration"
+          }
+        }
+      }
+    },
+    "Remove the saved token?" : {
+
+    },
+    "Remove this record from Kite?" : {
+
+    },
+    "Remove Token" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Token"
+          }
+        }
+      }
+    },
+    "Remove…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove…"
+          }
+        }
+      }
+    },
+    "Replace Token" : {
+
+    },
+    "Replacement token" : {
+
+    },
+    "Save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "Save Changes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Changes"
+          }
+        }
+      }
+    },
+    "Save Token" : {
+
+    },
+    "Saved results are historical" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved results are historical"
+          }
+        }
+      }
+    },
+    "Schedule" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule"
+          }
+        }
+      }
+    },
+    "Set Up…" : {
+
+    },
+    "Settings…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings…"
+          }
+        }
+      }
+    },
+    "Show Kite in the menu bar when you log in to your Mac." : {
+
+    },
+    "Show observed public addresses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show observed public addresses"
+          }
+        }
+      }
+    },
+    "Status unavailable" : {
+
+    },
+    "Test Saved Token" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test Saved Token"
+          }
+        }
+      }
+    },
+    "The active connection is ambiguous. Restricted updates remain paused." : {
+
+    },
+    "The address service did not return a public address of the expected type." : {
+
+    },
+    "The check exceeded its time limit." : {
+
+    },
+    "The check was cancelled; a submitted change may still have completed." : {
+
+    },
+    "The connection changed. Waiting for a fresh check." : {
+
+    },
+    "The DNS record changed during this check. No further changes were made." : {
+
+    },
+    "The network has no identifiable IPv4 router. Restricted updates remain paused." : {
+
+    },
+    "The operation could not be completed. Try again or review your settings." : {
+
+    },
+    "The record stays in Cloudflare. Kite will stop updating it." : {
+
+    },
+    "The router could not be identified. Restricted updates remain paused; try again after using this connection." : {
+
+    },
+    "The service returned an error. If this continues, check your settings." : {
+
+    },
+    "The service returned an incomplete or unexpected response." : {
+
+    },
+    "The shared settings could not be read or saved. Updates have stopped." : {
+
+    },
+    "The token is unavailable in Keychain. Unlock your keychain or replace the token." : {
+
+    },
+    "These settings were saved by an unsupported app version. They have been preserved." : {
+
+    },
+    "This connection cannot be identified reliably. A VPN or another route may be active." : {
+
+    },
+    "Token is active. Configured records are readable. DNS editing permission has not been tested; no DNS was changed." : {
+
+    },
+    "Token saved in Keychain" : {
+
+    },
+    "Type" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        }
+      }
+    },
+    "Update on" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update on"
+          }
+        }
+      }
+    },
+    "Updated" : {
+
+    },
+    "Updates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
+          }
+        }
+      }
+    },
+    "Updates are paused away from your designated network." : {
+
+    },
+    "Updates pause while your Mac sleeps." : {
+
+    },
+    "Updates run while Kite is open." : {
+
+    },
+    "Updates stop until you open Kite again." : {
+
+    },
+    "Updates stop until you save another token. Your DNS records stay unchanged." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates stop until you save another token. Your DNS records stay unchanged."
+          }
+        }
+      }
+    },
+    "Use an interval from 60 to 86,400 seconds and at most 100 records." : {
+
+    },
+    "Use Current Network" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Current Network"
+          }
+        }
+      }
+    },
+    "Waiting for a fresh check" : {
+
+    },
+    "Waiting for an internet connection." : {
+
+    },
+    "Waiting until" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting until"
+          }
+        }
+      }
+    },
+    "Wi-Fi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi"
+          }
+        }
+      }
+    },
+    "Would update" : {
+
+    },
+    "Zone ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zone ID"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

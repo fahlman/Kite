@@ -7,7 +7,7 @@
 		<string>com.fahlsing.DDNS</string>
 	</array>
 	<key>BundleProgram</key>
-<string>Contents/Library/Helpers/DDNSHelper.app/Contents/MacOS/DDNSHelper</string>
+<string>Contents/Library/Helpers/KiteHelper.app/Contents/MacOS/KiteHelper</string>
 	<key>KeepAlive</key>
 	<true/>
 	<key>Label</key>
