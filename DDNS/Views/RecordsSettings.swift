@@ -33,9 +33,8 @@ struct RecordsSettings: View {
                     }.padding(.vertical, 4)
                 }
             }
-            Text("Aerostat updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings.")
-                .font(.callout).foregroundStyle(.secondary)
         }.padding(12)
+        .settingsHelp("aerostat-records")
         .sheet(item: $editing) { record in
             RecordEditor(record: record) { saved in
                 var config = model.configuration
@@ -68,10 +67,10 @@ private struct RecordEditor: View {
                 Picker("Type", selection: $record.type) { ForEach(RecordType.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                 Toggle("Enable updates", isOn: $record.enabled)
             }
-            Text("Copy the zone ID from your domain’s overview in Cloudflare. The exact record must already exist.")
-                .font(.callout).foregroundStyle(.secondary)
             if let error { Text(error).foregroundStyle(.red).font(.callout) }
             HStack {
+                // At the bottom left, where a dialog's Help button goes.
+                HelpLink(anchor: "aerostat-records")
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save") {

@@ -265,12 +265,18 @@ results for an older configuration.
 Use a compact window-style `MenuBarExtra` and a separate SwiftUI `Settings`
 scene. Menu-bar-only/no-Dock behavior is deliberate. Keep the popover focused on
 status and actions; put complete record details and diagnostics in Settings.
+The panel follows SwiftGuard's layout
+([fahlman/DDNS#11](https://github.com/fahlman/DDNS/issues/11)): a header with
+the app's name and a Help button, the status and records, then commands in
+menu-style rows that show their shortcuts. Times are whole minutes, hours or
+days that stay current while the panel is open, never a seconds counter.
 
 Aerostat is one menu-bar-only app, as SwiftGuard is
 ([fahlman/DDNS#4](https://github.com/fahlman/DDNS/issues/4)). A launch shows only
 the menu bar item: Settings never opens by itself, at launch or from an earlier
 session's windows. The panel opens it, and until a token and a record are saved
-its main button is **Set Up…** in place of **Check now**. A window opened from
+the panel shows only its status line, and its first command is **Set Up…** in
+place of **Check Now**. A window opened from
 the panel comes to the front. SwiftUI can't bring an app with no Dock icon in
 front of the app being used, so after opening Settings the panel asks macOS to
 open Aerostat's own bundle, as SwiftGuard does. If someone hides the menu bar
@@ -285,17 +291,22 @@ Items, and takes effect at once.
 
 Show unconfigured, checking, up-to-date, preview, partial failure, paused, and
 error states as appropriate. Include last check and actual update times,
-configured names/types, current observed addresses with freshness, **Check now**,
-**Settings**, and **Quit**. Never turn a stale success into an unqualified
+configured names/types, current observed addresses with freshness, **Check Now**,
+**Settings…**, and **Quit Aerostat**. Never turn a stale success into an unqualified
 up-to-date claim. Use text and accessible symbols as well as color.
+
+Settings holds settings and status. Explanations, including privacy, live in
+Aerostat Help, an Apple Help Book that Tips shows. The panel, each Settings tab
+and the record sheet have a Help button that opens the matching page
+([fahlman/DDNS#11](https://github.com/fahlman/DDNS/issues/11)).
 
 Settings contains:
 
-- **Cloudflare:** add, replace, test, and explicitly confirm removal of a token;
-  explain zone-scoped DNS editing permissions and separate validation outcomes.
-  Say what the token needs in Aerostat's own words and link to Cloudflare's guide
-  for the steps, instead of repeating Cloudflare's screens, which change
-  ([fahlman/DDNS#8](https://github.com/fahlman/DDNS/issues/8)).
+- **Cloudflare:** add, replace, test, and explicitly confirm removal of a token.
+  Help explains zone-scoped DNS editing permissions and what a test does and
+  doesn't show. It says what the token needs in Aerostat's own words and links
+  to Cloudflare's guide for the steps, instead of repeating Cloudflare's
+  screens, which change ([fahlman/DDNS#8](https://github.com/fahlman/DDNS/issues/8)).
 - **DNS records:** zone ID, exact name, A/AAAA, and enabled state; validate before
   saving and confirm removal of a configuration. This never deletes DNS.
 - **Updates:** Open at Login, interval, background updates, registration/approval
@@ -306,8 +317,8 @@ Settings contains:
   required.
 - **Diagnostics:** bounded recent sanitized outcomes and errors, last successful
   check, last actual update, and retry/cooldown state.
-- **Advanced:** dry-run and explanation of address discovery and routing limits.
-  An arbitrary endpoint editor is outside the initial UI scope.
+- **Advanced:** dry run. Help, not Settings, explains address discovery and
+  routing limits. An arbitrary endpoint editor is outside the initial UI scope.
 
 Closing Settings leaves the app running. Quit clearly communicates whether
 background updates remain available. Do not ask for notification permission or
@@ -509,18 +520,18 @@ These endpoints observe the request's internet egress address. They do not prove
 inbound reachability or identify another LAN host's IPv6 address. VPN routing,
 proxies, CGNAT, temporary IPv6 addresses, and moving between networks can change
 what is observed or whether it is useful for the intended host. Explain that
-boundary in setup; do not claim reliable VPN detection from path-monitor data
+boundary in Aerostat Help; do not claim reliable VPN detection from path-monitor data
 or silently bypass a VPN.
 
 The first release publishes the validated egress addresses observed from the
 Mac's current connection. In follow-current mode, a lookup routed through a VPN
 or proxy may therefore observe that service's exit address; explain this in
-setup. Designated-network mode additionally requires a matching network context
+Aerostat Help. Designated-network mode additionally requires a matching network context
 and pauses when that cannot be established. Neither mode silently changes or
 bypasses system routing. If a record is intended for another host, do not present
 this Mac's observed IPv6 address as that host's address. Any expansion to a
 different address source requires separate scoping and a testable design.
-Identify ipify as a discovery service in the app's privacy/help information.
+Aerostat Help's Privacy page identifies ipify as the discovery service.
 
 ## Cloudflare API contract
 

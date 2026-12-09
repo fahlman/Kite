@@ -5,6 +5,11 @@ struct DDNSApp: App {
     @State private var model = AppModel()
     @State private var loginItem = LoginItem()
     init() {
+        // AppKit, because SwiftUI's HelpLink opens Aerostat Help but can't register it.
+        // macOS indexes a newly registered book in the background, which took about 20
+        // seconds in fahlman/DDNS#11's runs, and a Help click before then doesn't reach its
+        // topic. Registering at launch starts that work before anyone clicks.
+        _ = NSHelpManager.shared.registerBooks(in: .main)
         let model = AppModel()
         _model = State(initialValue: model)
         Task { await model.start() }
