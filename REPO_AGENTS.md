@@ -5,8 +5,11 @@
 Implementation is in progress in the PR stack tracked by work item #1.
 Private repository: https://github.com/fahlman/Kite. The Kite rename is on
 `codex/kite-rename`, stacked on `claude/panel-and-help` (PR #12).
-A tracked Xcode project now contains the app, static shared core, helper, and
-Swift Testing target. Distribution and independent review remain pending.
+A tracked Xcode project now contains the app, the static `KiteCore` library,
+the helper, and a Swift Testing target. The engine they share is the KiteEngine
+package ([fahlman/KiteEngine](https://github.com/fahlman/KiteEngine)), which
+moved out of `KiteCore` in [fahlman/Kite#14](https://github.com/fahlman/Kite/issues/14).
+Distribution and independent review remain pending.
 
 - Read `AGENTS.md` for the installed shared development rules and their linked
   workflow guides. `CLAUDE.md` points to that same entry point.
@@ -65,7 +68,8 @@ helper performs scheduled updates while the UI app is closed.
 - Approved licensing choice: **no open-source license**. Do not add a source-code
   `LICENSE` file or describe the app as open source or public domain. Source
   remains private despite the app being free to download and use.
-- No third-party dependencies have been selected.
+- No third-party dependencies have been selected. Kite's one package,
+  KiteEngine, is Ryan's own (see Architecture and ownership).
 
 The plan records the naming review, the rejected names, and supporting sources.
 Kite is an independent product name: describe Cloudflare compatibility
@@ -101,8 +105,9 @@ features and APIs, and rejects JSON for app configuration. Apply these choices:
   separately from the helper, and macOS keeps the setting.
 - Use Foundation networking, Network framework change monitoring, typed
   `NSWorkspace` lifecycle messages, Unified Logging, and native testing tools.
-- Keep the shared core macOS-specific and independent of SwiftUI/lifecycle.
-  Do not introduce portability layers or a generic provider framework.
+- Keep KiteEngine and `KiteCore` macOS-specific and independent of
+  SwiftUI/lifecycle. Do not introduce portability layers or a generic provider
+  framework.
 
 The product plan owns detailed behavior, defaults, and acceptance criteria;
 update it and this profile together when a scoped decision changes them.
@@ -111,9 +116,10 @@ update it and this profile together when a scoped decision changes them.
 
 Use the latest stable macOS release, including point and patch updates, as the
 minimum deployment target. The current minimum is macOS 27.2.1, on Apple Silicon
-(`arm64`) only. Apply it to the app, helper, shared core, and test targets. Build
-the app with a tracked `.xcodeproj`; a standalone Swift package may hold shared
-logic and tests, but must not replace the app's Xcode project. Build with the
+(`arm64`) only. Apply it to the app, helper, `KiteCore`, and test targets, and to
+the KiteEngine package. Build the app with a tracked `.xcodeproj`; the standalone
+KiteEngine package holds the shared engine and its tests, but must not replace
+the app's Xcode project. Build with the
 Swift compiler that comes with the recorded Xcode (see the compiler exception
 below) in Swift 6 language mode. Use APIs available at the recorded
 minimum directly; do not add older-OS compatibility branches, availability
@@ -160,9 +166,12 @@ minimum are distinct settings, not a requirement for an unshipped 27.2.1 SDK.
 Bootstrap approved by Ryan's “build!” on 2026-11-30. Product name: Kite,
 built as `Kite.app` by the `Kite` target and module;
 repository `fahlman/Kite` (private); tracked project `Kite.xcodeproj`;
-targets/modules `Kite`, `KiteCore`, `KiteHelper`, and `KiteCoreTests`, plus
-the test-only command-line tool `KiteTestLockHolder`, which the lock test
-launches as a second process and which is never shipped.
+targets/modules `Kite`, `KiteCore`, `KiteHelper`, and `KiteCoreTests`. The
+engine is the `KiteEngine` module from the private package `fahlman/KiteEngine`
+(primary checkout `/Users/ryan/Developer/KiteEngine`), which the project pins to
+an exact commit. Ryan split it out on 2026-12-09 so other Mac apps can use the
+engine without Kite's menu bar design. Its own tests, including the
+cross-process lock test, run in that repository.
 No third-party runtime or build dependencies are selected. Shared data lives
 in the FileManager-resolved App Group's Application Support directory. Derive
 the Mac App Group as `PUT2KYMV2W.com.fahlsing.DDNS.shared`, shared Keychain
@@ -183,12 +192,16 @@ Module responsibilities:
 
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
-| Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, cross-process locking, sanitized diagnostics as typed reasons (never user-facing sentences) | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
-| Menu bar app | SwiftUI menu and Settings UI, Kite Help (`Kite/Kite.help`), presentation state, the localized words for the core's typed reasons (`Kite/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, local-mode scheduling, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
-| Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
+| KiteEngine (package) | Non-secret configuration validation, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, the network policy, cross-process locking, saved settings and status in a folder its host chooses, sanitized diagnostics as typed reasons (never user-facing sentences) | Apple system frameworks and injected services only; no SwiftUI, app/helper lifecycle, or Kite identity, App Group, Keychain or XPC |
+| `KiteCore` | Kite's identities (`AppIdentity`), the Keychain token (`CredentialStore`), the App Group folder (`SharedStore.live()`), Kite's engine setup (token source and log subsystem), and the helper's XPC messages | KiteEngine and required macOS Security/XPC APIs; no SwiftUI or app/helper lifecycle ownership |
+| Menu bar app | SwiftUI menu and Settings UI, Kite Help (`Kite/Kite.help`), presentation state, the localized words for the engine's typed reasons (`Kite/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, local-mode scheduling, helper registration/status controls | `KiteCore`, KiteEngine and required macOS UI/Service Management/XPC APIs |
+| Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and scheduled/manual checks in background mode | `KiteCore`, KiteEngine and required macOS service APIs; no dependency on the app UI |
 
-Both executables use the same core update rules. Neither owns a second copy of
-those rules. The shared core must not depend on either executable. Follow the
+Both executables use KiteEngine's update rules, set up through `KiteCore`.
+Neither owns a second copy of those rules. KiteEngine and `KiteCore` must not
+depend on either executable, and KiteEngine must not depend on `KiteCore`.
+Change KiteEngine's behavior or saved formats together with `PLAN.md` and this
+profile, and move Kite's pin to the reviewed result in its own Kite PR. Follow the
 plan's single-scheduler modes, shared property-list ownership, and narrow XPC
 contract. A Darwin file lock protects passes and configuration/credential edits
 across both processes. Registration, runtime health, and DNS outcomes are
@@ -316,16 +329,23 @@ commands remain pending distribution acceptance and publication approval.
 ## Build, test, and release commands
 
 Run from the task checkout with Xcode 27.2 selected (`xcode-select`), using its
-bundled Swift. No packages or third-party dependencies are used; there is no
-dependency resolution file to track. Shared scheme: Kite.
+bundled Swift. Shared scheme: Kite.
+
+Kite's one package, KiteEngine, is pinned in `Kite.xcodeproj` to an exact
+commit (`kind = revision`), never a branch, version range or local path.
+Resolving it needs read access to the private `fahlman/KiteEngine` repository.
+The pin is the record: `Package.resolved` is ignored, as in SwiftGuard. Kite's
+`main` pins only a reviewed commit on KiteEngine's `main`. When a change moves
+the pin, also run KiteEngine's `swift test` at the pinned commit (see its
+`REPO_AGENTS.md`) and record both results.
 
 - Build: `xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
 - Build and launch: `./script/build_and_run.swift --verify` (Codex Run uses the
   same Swift script without `--verify`; `--debug`, `--logs` and `--telemetry`
   are described at the top of the script).
 - Tests: `xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test`
-  (Swift Testing, hostless test bundle; the test target also builds
-  `KiteTestLockHolder`).
+  (Swift Testing, hostless test bundle). It checks that Kite's identities match
+  its launch agent and entitlements; the engine's tests run in KiteEngine.
 - String Catalog sync: `xcodebuild -exportLocalizations -project Kite.xcodeproj -scheme Kite -localizationPath <scratch folder> -exportLanguage en -derivedDataPath .build/DerivedData`.
   Command-line builds don't add new strings to `Kite/Localizable.xcstrings`;
   this export does, in Xcode's format. Run it after changing user-visible text,

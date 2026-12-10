@@ -10,8 +10,10 @@ downloads and the Mac App Store. This is a development build.
 ## Build and run
 
 Requires Apple Silicon, macOS 27.2.1 and Xcode 27.2, which builds with its own
-Swift 6.4.2. Development signing uses team `PUT2KYMV2W`. No third-party packages
-are required.
+Swift 6.4.2. Development signing uses team `PUT2KYMV2W`. Xcode fetches Kite's
+engine, the private KiteEngine package (`fahlman/KiteEngine`), at the exact
+commit the project pins, so building needs read access to that repository. No
+third-party packages are required.
 
 ```sh
 ./script/build_and_run.swift --verify

@@ -1,5 +1,6 @@
 import SwiftUI
 import KiteCore
+import KiteEngine
 
 struct RecordsSettings: View {
     var model: AppModel

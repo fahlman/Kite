@@ -2,6 +2,7 @@ import SwiftUI
 import Observation
 import ServiceManagement
 import KiteCore
+import KiteEngine
 
 @MainActor @Observable
 final class AppModel {
