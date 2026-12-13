@@ -16,7 +16,7 @@ Git repository or remote, automated checks, or release process.
 
 ## Purpose, scope, and identity
 
-Build an open-source Cloudflare Dynamic DNS updater in Swift,
+Build an MIT-licensed Cloudflare Dynamic DNS updater in Swift,
 presented as a native SwiftUI menu bar app. An optional per-user background
 helper performs scheduled updates while the UI app is closed.
 
@@ -33,8 +33,9 @@ helper performs scheduled updates while the UI app is closed.
   first-release scope.
 - Approved source repository: **`fahlman/DDNS`**. It has not been created.
   Keep source/history there. A separate public download repository for packaged
-  apps and public release material was planned while the source was private;
-  whether downloads still need one is Ryan's decision. Proposed destination:
+  apps and public release material was proposed to keep downloads reachable
+  while source access was restricted. Ryan will decide whether downloads need a
+  separate repository and, if so, its name; the proposal was
   `fahlman/DDNS-Releases`.
 - Approved app bundle identifier: **`com.fahlsing.DDNS`**. The display name does
   not need to match it. Keep this technical identity stable across branding
@@ -56,8 +57,8 @@ helper performs scheduled updates while the UI app is closed.
 - Approved licensing choice: the **MIT License**, in `LICENSE` with the line
   "Copyright (c) 2026 Ryan Fahlsing". Ryan chose it on 2026-12-13
   ([fahlman/Kite#20](https://github.com/fahlman/Kite/issues/20)), replacing his
-  earlier choice of no open-source license. The app stays free to download and
-  use.
+  earlier choice of no open-source license. Making the repository public follows
+  the separate steps in that issue. The app stays free to download and use.
 - No third-party dependencies have been selected.
 
 The plan records the naming review, the rejected names, and supporting sources.
@@ -65,8 +66,8 @@ Recommend an independent product name and original icon, with factual Cloudflare
 compatibility wording and appropriate attribution. Product naming does not block
 technical identifier derivation or a local prototype. It must not reopen the
 approved `com.fahlsing.DDNS` bundle identifier or `fahlman/DDNS` source
-destination. Confirm the public download repository name before creating that
-separate repository; public-name availability has not been cleared.
+destination. If Ryan chooses a separate download repository, confirm its name
+before creating it; public-name availability has not been cleared.
 
 ## Native macOS requirements
 
@@ -147,7 +148,7 @@ group `PUT2KYMV2W.com.fahlsing.DDNS`, helper identifier
 `PUT2KYMV2W.com.fahlsing.DDNS.shared.helper`. These require signed validation.
 Both executable targets use App Sandbox, outgoing network access, the App
 Group, and shared Keychain access. Only the optional Wi-Fi restriction requests
-location access. The public download repository remains uncreated.
+location access. No separate download repository has been created.
 
 The following are planned responsibilities, not existing modules:
 
@@ -219,7 +220,7 @@ This documentation work does not create a Git repository or select the remaining
 product/identity decisions.
 
 Only two decisions remain in the plan: the public display name, and whether
-downloads still need a separate public repository (proposed
+downloads need a separate public repository (proposed
 `fahlman/DDNS-Releases`). These are
 independent of approved app identity `com.fahlsing.DDNS` and source
 destination `fahlman/DDNS`.
@@ -238,8 +239,8 @@ Use one codebase and the same DDNS features for both distribution channels.
 Validate each channel's signing/provisioning, helper lifecycle, shared storage,
 and Keychain access, including replacement between channels. Direct downloads
 use Developer ID signing, hardened runtime, and notarization, with public GitHub
-releases. Whether they're hosted in a separate download repository now that the
-source is public is Ryan's decision. Mac App Store
+releases. Ryan will decide whether those releases live in a separate download
+repository. Mac App Store
 builds use store signing/submission and store-delivered updates. Exact release
 commands are still pending bootstrap.
 

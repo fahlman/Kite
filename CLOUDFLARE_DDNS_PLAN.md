@@ -2,13 +2,14 @@
 
 ## Goal and scope
 
-Build an open-source Cloudflare Dynamic DNS updater in Swift.
+Build an MIT-licensed Cloudflare Dynamic DNS updater in Swift.
 The product is a native macOS menu bar app with an optional per-user background
 helper that can perform scheduled updates while the UI app is closed.
 
-The source is open source under the **MIT License** (`LICENSE`). Ryan chose it
-on 2026-12-13 ([fahlman/Kite#20](https://github.com/fahlman/Kite/issues/20)),
-replacing his earlier choice of no open-source license. The app and all planned
+The source is licensed under the **MIT License** (`LICENSE`). Ryan chose it on
+2026-12-13 ([fahlman/Kite#20](https://github.com/fahlman/Kite/issues/20)),
+replacing his earlier choice of no open-source license. Making the repository
+public follows the separate steps in that issue. The app and all planned
 features will be **free through both GitHub downloads and the Mac App Store**.
 
 The first release updates explicitly configured, existing A and AAAA records.
@@ -25,9 +26,10 @@ The approved app bundle identifier is **`com.fahlsing.DDNS`**. The product's
 display name is still undecided and does not need to match that identifier.
 Keep the bundle identifier stable when the display name is chosen or changed.
 Ryan has rejected **Tether** and **DynaLink**. The approved source repository is
-**`fahlman/DDNS`**. A separate public repository was to hold downloads and
-public release information while the source was private; whether downloads
-still need one, and its name, are pending. Repository
+**`fahlman/DDNS`**. A separate public repository for downloads and public
+release information was proposed to keep them reachable while source access
+was restricted; Ryan will decide whether downloads need one and, if so, its
+name. Repository
 bootstrap has not started. Distribution will include both GitHub Releases and
 the Mac App Store. The approved signing team is
 **Ryan Fahlsing (`PUT2KYMV2W`)**.
@@ -53,8 +55,8 @@ technical identifier derivation or a local prototype. Use the approved
 Keychain, and Mach-service identifiers from that stable identity under team
 `PUT2KYMV2W`; verify them in the signed prototype. Apple identifier registration
 and availability have not been checked. The local folder and document filenames
-are unchanged. The source destination is settled; confirm the public download
-repository name before creating that separate repository.
+are unchanged. The source destination is settled. If Ryan chooses a separate
+download repository, confirm its name before creating it.
 
 ## macOS first and only
 
@@ -568,24 +570,25 @@ scoped token; do not mutate production records as a development check.
 ## Distribution
 
 Keep source, source history, Xcode project files, and implementation work in
-**`fahlman/DDNS`**, open source under the MIT License. A separate public
-download repository under `fahlman`, for approved release binaries, release
-notes, and user documentation, was planned while the source was private.
-Whether downloads still need one is Ryan's decision; the proposed destination
-was `fahlman/DDNS-Releases`. No repository is created or published by this
-planning work.
+**`fahlman/DDNS`**, licensed under the MIT License. A separate public download
+repository under `fahlman`, for approved release binaries, release notes, and
+user documentation, was proposed to keep downloads reachable while source
+access was restricted. Ryan will decide whether downloads need a separate
+repository and, if so, its name; the proposal was `fahlman/DDNS-Releases`. No
+repository is created or published by this planning work.
 
 GitHub releases inherit repository read access and automatically offer archives
-of the tagged repository contents. A separate download repository kept those
-archives free of private source; with the source public, that reason no longer
-applies.
+of the tagged repository contents. A separate download repository would keep
+those archives limited to public release material, which matters only while
+the source repository is private.
 [GitHub release behavior](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
 
 Ryan selected both channels, with the app and all planned features free in each:
 
 - **GitHub Releases:** Developer ID signed, hardened-runtime-enabled, notarized
   downloads, with the notarization ticket stapled where supported. Document
-  installation and updates through GitHub Releases in the public download
+  installation and updates through GitHub Releases in the chosen release
+  location: the source repository or, if Ryan chooses one, a separate download
   repository. Publish packaged apps and public release material only.
 - **Mac App Store:** the App Store signing/provisioning configuration, App
   Sandbox, Xcode packaging, and App Store review/submission. Updates for this
@@ -631,7 +634,7 @@ and release approval. No archive/notarization/release commands exist yet.
 | Decision | Input needed | Proposed starting point |
 | --- | --- | --- |
 | Public app name | Choose the public display name independently of the technical identifiers and repository names | Tether and DynaLink are rejected. App identity `com.fahlsing.DDNS` and source destination `fahlman/DDNS` are already approved |
-| Public download repository | Decide whether packaged apps and public release material still need a separate repository under `fahlman` now that the source is public, and if so confirm its name | Proposed: `fahlman/DDNS-Releases` |
+| Public download repository | Decide whether packaged apps and public release material need a separate repository under `fahlman`, and if so confirm its name | Proposed: `fahlman/DDNS-Releases` |
 
 Property lists, native preferences, modern macOS APIs, the five-minute default,
 the approved network modes and default, the MIT License, free pricing in both
