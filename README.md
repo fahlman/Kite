@@ -7,17 +7,17 @@ both direct downloads and the Mac App Store. This is a development build.
 
 ## Build and run
 
-Requires Apple Silicon, macOS 27.2.1, Xcode 27.2 and the stable Swift 6.4.3
-release toolchain (`org.swift.643202611191a`). Development signing uses team
-`PUT2KYMV2W`. No third-party packages are required.
+Requires Apple Silicon, macOS 27.2.1 and Xcode 27.2, which builds with its own
+Swift 6.4.2. Development signing uses team `PUT2KYMV2W`. No third-party packages
+are required.
 
 ```sh
-./script/build_and_run.sh --verify
-./script/test.sh
+./script/build_and_run.swift --verify
+xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test
 ```
 
-The Codex Run action uses the same build/run script. You can also open
-`DDNS.xcodeproj` and select the shared DDNS scheme and Swift 6.4.3 toolchain.
+The Codex Run action uses the same Swift build-and-run script. You can also open
+`DDNS.xcodeproj` and select the shared DDNS scheme.
 If background updates are enabled, turn them off and save in Settings before
 rebuilding a changed helper. Re-enable them after launching the new build.
 
@@ -40,7 +40,7 @@ logged-in user. Disabling background updates unregisters the helper.
 
 **Follow current connection** is the default and uses normal macOS routing,
 including a VPN or proxy. **Designated network only** pauses unless the saved
-interface/router identity matches; Wi-Fi identification may need optional
+connection and its router match. It doesn't use the Wi-Fi name, so it needs no
 Location permission. Unknown or ambiguous connections fail closed. This Mac’s
 observed IPv6 address does not identify another LAN device. DDNS never creates
 or deletes DNS records or changes TTL, proxy state, comments or tags.

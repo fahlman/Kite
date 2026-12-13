@@ -10,9 +10,9 @@ final class AppModel {
     var tokenPresent = false
     var isChecking = false
     var isSaving = false
-    var errorMessage: String?
-    var tokenTestMessage: String?
-    var helperMessage = "Updates run while DDNS is open."
+    var errorMessage: LocalizedStringResource?
+    var tokenTestMessage: LocalizedStringResource?
+    var helperMessage: LocalizedStringResource = "Updates run while DDNS is open."
     var registration: SMAppService.Status = .notRegistered
     private(set) var helperResponding = false
     var currentNetwork: NetworkBinding?
@@ -30,11 +30,11 @@ final class AppModel {
         || status.configurationRevision != configuration.revision || status.lastCheck == nil
         || Date().timeIntervalSince(status.lastCheck ?? .distantPast) > Double(configuration.updateIntervalSeconds + 60)
     }
-    var summary: String {
+    var summary: LocalizedStringResource {
         if isChecking { return "Checking your connection…" }
         if configuration.records.isEmpty { return "Ready to set up" }
         if isHistorical { return "Waiting for a fresh check" }
-        return status.summary
+        return status.summary.message
     }
     var symbol: String { isChecking ? "arrow.triangle.2.circlepath" : "network" }
 
@@ -60,7 +60,7 @@ final class AppModel {
                 guard let self else { return }; Task { await self.network.setSleeping(false) }
             })
             schedule(after: 1)
-        } catch { errorMessage = safeDescription(error) }
+        } catch { errorMessage = DDNSError(error).message }
     }
     private func load() async throws {
         guard let store else { throw DDNSError.storage }
@@ -83,7 +83,7 @@ final class AppModel {
             } else if registration == .requiresApproval {
                 helperMessage = "Allow DDNS in Login Items. Updates currently run only while this app is open."
             } else { helperMessage = "Updates run while DDNS is open." }
-        } catch { helperResponding = false; helperMessage = safeDescription(error) }
+        } catch { helperResponding = false; helperMessage = DDNSError(error).message }
     }
     func check(manual: Bool = true, freshContext: Bool = false) async {
         guard ready, !isSaving, !isChecking else { return }
@@ -107,8 +107,8 @@ final class AppModel {
             // the old request; it is not an actionable failure for the user.
         } catch {
             if registration == .enabled { helperResponding = false }
-            if manual { errorMessage = safeDescription(error) }
-            else { helperMessage = safeDescription(error) }
+            if manual { errorMessage = DDNSError(error).message }
+            else { helperMessage = DDNSError(error).message }
         }
     }
     private func scheduleNext() {
@@ -162,7 +162,7 @@ final class AppModel {
             if service.status == .enabled { _ = try await HelperClient.send(HelperRequest(.reload, revision: configuration.revision)) }
             await refresh()
         } catch {
-            errorMessage = safeDescription(error)
+            errorMessage = DDNSError(error).message
             try? await load()
         }
     }
@@ -170,7 +170,7 @@ final class AppModel {
         guard let store, !isChecking, !isSaving else { return }
         isChecking = true; defer { isChecking = false }
         do {
-            tokenTestMessage = try await Task.detached {
+            try await Task.detached {
                 let lock = try store.lock(); defer { withExtendedLifetime(lock) {} }
                 let config = try store.configuration()
                 let status = try store.status()
@@ -186,13 +186,13 @@ final class AppModel {
                     }
                     throw error
                 }
-                return "Token is active. Configured records are readable. DNS editing permission has not been tested; no DNS was changed."
             }.value
-        } catch { tokenTestMessage = safeDescription(error) }
+            tokenTestMessage = "Token is active. Configured records are readable. DNS editing permission has not been tested; no DNS was changed."
+        } catch { tokenTestMessage = DDNSError(error).message }
     }
     func identifyNetwork() async {
         do { currentNetwork = try await network.currentBinding(types: Set(configuration.records.map(\.type))) }
-        catch { currentNetwork = nil; errorMessage = safeDescription(error) }
+        catch { currentNetwork = nil; errorMessage = DDNSError(error).message }
     }
     func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
 }

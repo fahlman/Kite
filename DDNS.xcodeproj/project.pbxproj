@@ -461,16 +461,92 @@
 "buildConfigurationList" = "5832988A83DEEC88764C7B32";
 "buildPhases" = ("D63375993B7063D741FA4031","CD8A24C41BA13849A1ADB220","5FBA420A16A4873E923E8AB1");
 "buildRules" = ();
-"dependencies" = ("94F019E6B57DC6E206388E30");
+"dependencies" = ("94F019E6B57DC6E206388E30","C86466883E67F38DB1E26DD4");
 "fileSystemSynchronizedGroups" = ("B97F1B0259CB68FB0A6FBD49");
 "name" = "DDNSCoreTests";
 "productName" = "DDNSCoreTests";
 "productReference" = "F0B40B35754C86295E470F2E";
 "productType" = "com.apple.product-type.bundle.unit-test";
 };
+"43049FD7097FCDE0F61C1DDF" = {
+"isa" = "PBXFileSystemSynchronizedRootGroup";
+"path" = "DDNSTestLockHolder";
+"sourceTree" = "<group>";
+};
+"89BB47B8107FC3D8F6B32C59" = {
+"isa" = "PBXFileReference";
+"explicitFileType" = "compiled.mach-o.executable";
+"path" = "DDNSTestLockHolder";
+"sourceTree" = "BUILT_PRODUCTS_DIR";
+};
+"C7CDDA30270007BC390916F0" = {
+"isa" = "PBXSourcesBuildPhase";
+"buildActionMask" = "2147483647";
+"files" = ();
+"runOnlyForDeploymentPostprocessing" = "0";
+};
+"A79CE1950C66E8BF6B68DA46" = {
+"isa" = "PBXFrameworksBuildPhase";
+"buildActionMask" = "2147483647";
+"files" = ();
+"runOnlyForDeploymentPostprocessing" = "0";
+};
+"7F7549E3C64600A5C2DBAA33" = {
+"isa" = "XCBuildConfiguration";
+"name" = "Debug";
+"buildSettings" = {
+"PRODUCT_NAME" = "DDNSTestLockHolder";
+"CODE_SIGNING_ALLOWED" = "NO";
+"SKIP_INSTALL" = "YES";
+"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+"DEBUG_INFORMATION_FORMAT" = "dwarf";
+"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG";
+};
+};
+"76FCBC2A2E3AE1FD7D10723A" = {
+"isa" = "XCBuildConfiguration";
+"name" = "Release";
+"buildSettings" = {
+"PRODUCT_NAME" = "DDNSTestLockHolder";
+"CODE_SIGNING_ALLOWED" = "NO";
+"SKIP_INSTALL" = "YES";
+"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+};
+};
+"5FD21B272BC48E1FF0B0DCCF" = {
+"isa" = "XCConfigurationList";
+"buildConfigurations" = ("7F7549E3C64600A5C2DBAA33","76FCBC2A2E3AE1FD7D10723A");
+"defaultConfigurationIsVisible" = "0";
+"defaultConfigurationName" = "Release";
+};
+"9A39005DE5F3B497886289EB" = {
+"isa" = "PBXNativeTarget";
+"buildConfigurationList" = "5FD21B272BC48E1FF0B0DCCF";
+"buildPhases" = ("C7CDDA30270007BC390916F0","A79CE1950C66E8BF6B68DA46");
+"buildRules" = ();
+"dependencies" = ();
+"fileSystemSynchronizedGroups" = ("43049FD7097FCDE0F61C1DDF");
+"name" = "DDNSTestLockHolder";
+"productName" = "DDNSTestLockHolder";
+"productReference" = "89BB47B8107FC3D8F6B32C59";
+"productType" = "com.apple.product-type.tool";
+};
+"84F33E6F404CD176201CA5B2" = {
+"isa" = "PBXContainerItemProxy";
+"containerPortal" = "98F54143AB4E86B28C3AFEE0";
+"proxyType" = "1";
+"remoteGlobalIDString" = "9A39005DE5F3B497886289EB";
+"remoteInfo" = "DDNSTestLockHolder";
+};
+"C86466883E67F38DB1E26DD4" = {
+"isa" = "PBXTargetDependency";
+"target" = "9A39005DE5F3B497886289EB";
+"targetProxy" = "84F33E6F404CD176201CA5B2";
+};
 "FBDC4F23F93125BBEEAE800C" = {
 "isa" = "PBXGroup";
-"children" = ("E656D5F89FC85D00B6CE9F8B","3576517F88553256176EE85E","0DD5FC82DA0EF2C1C75BB008","F0B40B35754C86295E470F2E");
+"children" = ("E656D5F89FC85D00B6CE9F8B","3576517F88553256176EE85E","0DD5FC82DA0EF2C1C75BB008","F0B40B35754C86295E470F2E","89BB47B8107FC3D8F6B32C59");
 "name" = "Products";
 "sourceTree" = "<group>";
 };
@@ -482,7 +558,7 @@
 };
 "B28B7AF69320201D1CF206EB" = {
 "isa" = "PBXGroup";
-"children" = ("DDD8FEBCB307B457CABF5D0B","09B98A7A7B99C43DC8D15B32","0D7DCFD4FE13525F620D1A33","B97F1B0259CB68FB0A6FBD49","79FCB783E7AC8BD977B35115","FBDC4F23F93125BBEEAE800C");
+"children" = ("DDD8FEBCB307B457CABF5D0B","09B98A7A7B99C43DC8D15B32","0D7DCFD4FE13525F620D1A33","B97F1B0259CB68FB0A6FBD49","43049FD7097FCDE0F61C1DDF","79FCB783E7AC8BD977B35115","FBDC4F23F93125BBEEAE800C");
 "sourceTree" = "<group>";
 };
 "98F54143AB4E86B28C3AFEE0" = {
@@ -500,7 +576,7 @@
 "productRefGroup" = "FBDC4F23F93125BBEEAE800C";
 "projectDirPath" = "";
 "projectRoot" = "";
-"targets" = ("B0E1C72FA36C6016793065CA","603CA8A30991189B9F4B442B","218D3DCF250FCF3B1885E3BC","0FA637DEB31634563BA63885");
+"targets" = ("B0E1C72FA36C6016793065CA","603CA8A30991189B9F4B442B","218D3DCF250FCF3B1885E3BC","0FA637DEB31634563BA63885","9A39005DE5F3B497886289EB");
 };
 };
 "rootObject" = "98F54143AB4E86B28C3AFEE0";

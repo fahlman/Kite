@@ -631,12 +631,15 @@ Current implementation status (2026-11-30): stages 0–3 have a working developm
 implementation, with limits recorded in `Docs/VALIDATION.md`. Native checks prove
 helper registration/unregister, same-team and signing-ID authentication, shared
 plists and Keychain access with the UI closed. The network restriction uses the
-primary interface, IPv4 router MAC and Wi-Fi SSID where applicable; IPv6 must use
-the same identified interface. IPv6-only, unknown and ambiguous contexts pause
+primary interface and its IPv4 router's MAC address; IPv6 must use the same
+identified interface. It doesn't use the Wi-Fi SSID, because CoreWLAN reveals the
+SSID only to a process with Location permission and the background helper can't
+get it (fahlman/DDNS#2, Claude-F1), so no Wi-Fi observations or Location access
+are needed. IPv6-only, unknown and ambiguous contexts pause
 restricted mode. This Mac demonstrated the ambiguous-path pause; successful
 Wi-Fi/Ethernet binding and the full transition matrix remain unaccepted.
 
-The stable build baseline is Xcode 27.2, standalone Swift 6.4.3, SDK 27.2,
+The stable build baseline is Xcode 27.2 with its bundled Swift 6.4.2, SDK 27.2,
 Swift 6 language mode, minimum macOS 27.2.1 and arm64 only. No CI runner for this
 exact baseline/signing setup is configured yet. Focused Swift Testing and manual
 native UI checks exist; automated XCTest UI acceptance, the remaining lifecycle

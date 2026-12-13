@@ -4,11 +4,14 @@ Work item: fahlman/DDNS#1. Owner: Codex, session
 01a22f65-80a1-7e70-bce5-46bdf9bd99b6. Evidence home:
 `/Users/ryan/.codex-agent-work/evidence/DDNS/1/`.
 
-Baseline: Xcode 27.2 (27B52), Swift.org stable Swift 6.4.3
-(`org.swift.643202611191a`), Swift 6 language mode, macOS 27.2 SDK,
-deployment minimum macOS 27.2.1, arm64. Apple/Xcode and Swift release pages
-rechecked 2026-11-30. Xcode's bundled Swift 6.4.2 is not the newest standalone
-release; the build scripts explicitly select installed stable 6.4.3.
+Baseline: Xcode 27.2 (27B52) with its bundled Apple Swift 6.4.2
+(`swiftlang-6.4.2.1.9`), Swift 6 language mode, macOS 27.2 SDK, deployment
+minimum macOS 27.2.1, arm64. Ryan chose Xcode's own compiler on 2026-12-05
+([fahlman/DDNS#2](https://github.com/fahlman/DDNS/pull/2#issuecomment-7433981067)),
+because App Store submissions must be built with it. The attempts below through
+commit `fbd16e8` used Swift.org stable Swift 6.4.3 (`org.swift.643202611191a`),
+which the build scripts selected then; Apple/Xcode and Swift release pages were
+rechecked on 2026-11-30.
 
 No live DNS writes are authorized as validation. Signing, sandbox, helper,
 Keychain and native UI outcomes must be listed separately from fixture tests.
@@ -145,12 +148,111 @@ and `.build/DerivedData` remain protected for delivery and review. No older DDNS
 worktree exists. The task checkout is attached to this chat; its native Run
 configuration points at the verified build/run script.
 
+## Review fixes
+
+Work item: Claude's required findings Claude-F1 to Claude-F6 from the review of
+[fahlman/DDNS#2](https://github.com/fahlman/DDNS/pull/2). Ryan approved Claude
+taking them over on 2026-12-07 while Codex is away. Owner: Claude. Branch
+`claude/native-app-fixes`, from `fbd16e8`. Evidence home:
+`/Users/ryan/.claude-agent-work/evidence/DDNS/2/fixes/`.
+
+Every attempt below ran on 2026-12-07 with Xcode 27.2 (27B52) and its own Apple
+Swift 6.4.2, Swift 6 language mode, the macOS 27.2 SDK, minimum macOS 27.2.1,
+arm64. From Test 02 on, tests used the command in `REPO_AGENTS.md`. No token,
+Cloudflare request or DNS write was involved. Background updates stayed off and
+no DDNS helper job was registered. AgentGuidelines#22 was read at 22:20, 22:27,
+22:34, 22:55 and 23:05 UTC. No reservation was active; the newest entry was the
+2026-12-06 release of `claude-sge-rr9-measure-1`. No other test or measurement
+job was seen running.
+
+- Test 01: commit `990fe90` (Claude-F2), `./script/test.sh`, exit 0. 14 tests
+  in four suites passed. Raw: `test-01.log`.
+- Test 02: commit `60a7900` (Claude-F3), exit 0, 14 tests in four suites. The
+  lock test now runs the Swift `DDNSTestLockHolder` tool; nothing runs Python.
+  Raw: `test-02.log`.
+- Test 03: commit `434b0aa` (Claude-F6), exit 0, 14 tests in four suites. No
+  test covers the order of path updates: tests can't create an `NWPath`, so the
+  order rests on the single consumer task. Raw: `test-03.log`.
+- Test 04: commit `4095da5` (Claude-F1), exit 0, 15 tests in four suites,
+  including the new designated-network test. The app and helper from this test
+  build have no Location entitlement or usage text and link neither CoreWLAN nor
+  CoreLocation. Raw: `test-04.log`, `entitlements-04.txt`.
+- Test 05: commit `4095da5` with the uncommitted Claude-F5 changes
+  (`test-05.patch`), exit 0, 29 tests in six suites. Replaced by Test 06.
+- Test 06: commit `99a2909` (Claude-F5), exit 0, 29 tests in six suites.
+  Raw: `test-06.log`.
+- Mutation 01: commit `99a2909` with `mutation-01.patch`, which aligned router
+  sockaddrs to 64 bits and dropped the status save after each confirmed write.
+  Exit 65 with exactly the two expected failures,
+  `addressesAfterALinkAddressUse32BitAlignment` and
+  `eachConfirmedWriteIsSavedBeforeTheNextRecord`. The patch was reverted. Raw:
+  `mutation-01.log`.
+- Test 07: commit `99a2909` with the uncommitted Claude-F4 code
+  (`test-07.patch`), before the String Catalog sync, exit 0, 30 tests in six
+  suites. Replaced by Test 08.
+- Export 01: the String Catalog export with `-derivedDataPath` but no
+  `-scheme`, exit 64; Xcode needs a scheme with a derived data path. Raw:
+  `export-01.log`.
+- Export 02: the same export with `-scheme DDNS`, exit 0. Xcode synced
+  `DDNS/Localizable.xcstrings` in its own format; `REPO_AGENTS.md` records the
+  command. Raw: `export-02.log`.
+- Test 08: clean commit `e6e2f4e` (Claude-F4), exit 0, 30 tests in six suites.
+  The 137 strings the compiler extracted from the app match the catalog's 137
+  exactly. Raw: `test-08.log`, `catalog-08.txt`.
+- Launch 09: same clean commit, `./script/build_and_run.swift --verify`,
+  22:55:58 to 22:56:06 UTC, exit 0. The Debug build succeeded and the app stayed
+  running. The plain build's entitlements are the sandbox, outbound network,
+  App Group, shared Keychain and get-task-allow, with no Location access and no
+  test-only exceptions. The shared `Status.plist` was version 1, with an English
+  summary. The app read it as empty, checked at 22:56:02 UTC (no records, so no
+  network check or request) and saved version 2 with the typed getting-started
+  summary. The only warning was the known one about not stripping the signed
+  helper. Raw: `launch-09.log`, `entitlements-09.txt`,
+  `status-before-launch-09.txt`, `status-after-launch-09.txt`.
+- The unified log was not read: the sandbox refused `/usr/bin/log`
+  (`log-launch-09.txt`).
+- Native UI was not checked. The computer-use tool couldn't find the
+  menu-bar-only build, which runs from `.build/DerivedData` and isn't
+  installed, so no access request reached Ryan. The Settings screens that
+  Claude-F1 and Claude-F4 changed have not been seen on screen. The app was
+  quit at 22:59 UTC.
+- Test 10: commit `1ec5ee7`, which after Launch 09 changes only a code comment
+  and documentation, exit 0, 30 tests in six suites. The only warnings were the
+  known App Intents notice and the unstripped signed helper. Raw:
+  `test-10.log`.
+
+Still open from these fixes: "Use Current Network" has not yet chosen a network
+on this Mac without the Wi-Fi name; only the router lookup and saving a binding
+are tested. This Mac's shared `Status.plist` is now version 2, which a build
+from `fbd16e8` fails to read, with a storage error. To run such a build here,
+remove `Status.plist` first; it holds no settings, and the next check rebuilds
+it.
+
+Codex's review of `bd9ab60` on 2026-12-08 found Codex-F1: a version 1 status
+file read as no status, so a cooldown, credential block or due date it held was
+lost. Commit `513b008` keeps those fields and drops only the file's sentences.
+These attempts ran on 2026-12-08 with the same toolchain on macOS 27.2.1.
+AgentGuidelines#22 had no active reservation; its newest entry was the 14:18
+UTC release of `claude-173-clocks-2`. No token, Cloudflare request or DNS write
+was involved: the tests use fake services.
+
+- Test F1-dev: the uncommitted fix on `bd9ab60`, exit 0, 31 tests in six
+  suites, including the new `olderStatusKeepsItsSchedulingGuards` with four
+  cases. Raw: `codex-f1-test-dev.log`.
+- Test F1-unfixed: the same tree with `SharedStore.swift` put back to
+  `bd9ab60`, exit 65. The new test failed for the cooldown, block and due-date
+  cases and passed with no guard, so it catches the bug. The fixed file was
+  restored and compared afterwards. Raw: `codex-f1-test-unfixed.log`.
+- Build and test F1: commit `513b008`, clean, the recorded build and test
+  commands, both exit 0; 31 tests in six suites passed. The only warning was the
+  unstripped signed helper. Raw: `codex-f1-build.log`, `codex-f1-test.log`.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
 channel replacement, relocation/upgrades, login, sleep/wake, approval revocation,
 locked-Keychain failure/recovery, successful Wi-Fi/Ethernet designated binding
-or its full transition/permission matrix. Native controls and English String
+or its full transition matrix. Native controls and English String
 Catalogs are present; full VoiceOver, appearance/localization and automated
 XCTest UI acceptance remain pending. No current-baseline CI runner is configured.
 Live Cloudflare updates require separately authorized existing test records and

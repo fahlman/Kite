@@ -35,6 +35,42 @@ import Testing
         #expect(throws: DDNSError.self) { try store.configuration() }
         #expect(try Data(contentsOf: url) == future)
     }
+    @Test func designatedNetworkPersistsAndNeedsARouter() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try SharedStore(directory: directory)
+        var config = Configuration()
+        config.networkPolicy = .designated(NetworkBinding(kind: .wifi, interface: "en0", routerHardwareAddress: "aa:bb:cc:dd:ee:ff"))
+        try store.save(config)
+        #expect(try store.configuration() == config)
+        config.networkPolicy = .designated(NetworkBinding(kind: .ethernet, interface: "en0", routerHardwareAddress: ""))
+        #expect(throws: DDNSError.self) { try config.validated() }
+    }
+    @Test func statusKeepsTypedReasonsAndSetsAsideOlderFiles() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try SharedStore(directory: directory)
+        let url = directory.appending(path: "Status.plist")
+        var status = UpdateStatus()
+        status.summary = .stopped(.paused(.awayFromDesignatedNetwork))
+        status.outcomes = [RecordOutcome(id: UUID(), result: .notCompleted(.rateLimited(Date(timeIntervalSince1970: 1_000))))]
+        try store.save(status)
+        let saved = try store.status()
+        #expect(saved.summary == status.summary && saved.outcomes == status.outcomes)
+
+        // A version 1 file from a development build saved English sentences, which
+        // aren't read. UpdateCoordinatorTests checks the scheduling guards it keeps.
+        let older: [String: Any] = ["schemaVersion": 1, "summary": "Add a token and DNS records to get started.", "outcomes": [Any]()]
+        try PropertyListSerialization.data(fromPropertyList: older, format: .binary, options: 0).write(to: url)
+        let replaced = try store.status()
+        #expect(replaced.summary == .gettingStarted && replaced.outcomes.isEmpty)
+        // A newer version's file is kept and not read.
+        var newer = status; newer.schemaVersion = UpdateStatus.currentSchema + 1
+        let encoder = PropertyListEncoder(); encoder.outputFormat = .binary
+        let future = try encoder.encode(newer); try future.write(to: url)
+        #expect(throws: DDNSError.unsupportedSchema) { try store.status() }
+        #expect(try Data(contentsOf: url) == future)
+    }
 
     @Test func blockedScheduleDoesNotPollAnExpiredDueDate() {
         let now = Date(timeIntervalSince1970: 1_000)
@@ -133,9 +169,11 @@ import Testing
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = try SharedStore(directory: directory)
+        // The DDNSTestLockHolder tool is built next to this test bundle.
+        let holder = Bundle(for: TestBundleMarker.self).bundleURL.deletingLastPathComponent().appending(path: "DDNSTestLockHolder")
         let process = Process(); let output = Pipe(); let input = Pipe()
-        process.executableURL = URL(filePath: "/usr/bin/python3")
-        process.arguments = ["-c", "import fcntl,sys\nf=open(sys.argv[1],'a')\nfcntl.flock(f,fcntl.LOCK_EX)\nprint('L',flush=True)\nsys.stdin.read(1)", directory.appending(path: "Run.lock").path]
+        process.executableURL = holder
+        process.arguments = [directory.appending(path: "Run.lock").path]
         process.standardOutput = output; process.standardInput = input
         try process.run()
         defer { if process.isRunning { process.terminate(); process.waitUntilExit() } }
@@ -146,6 +184,8 @@ import Testing
         withExtendedLifetime(acquired) {}
     }
 }
+
+private final class TestBundleMarker {}
 
 private actor ContextGate {
     var calls = 0
@@ -160,17 +200,4 @@ private actor FixtureTransport: HTTPTransport {
         guard !replies.isEmpty else { throw DDNSError.invalidResponse }
         return try replies.removeFirst().get()
     }
-}
-private func record() -> RecordConfiguration {
-    var record = RecordConfiguration(); record.zoneID = String(repeating: "a", count: 32); record.name = "home.example.com"
-    return record
-}
-private func wireRecord(_ content: String) -> String {
-    "{\"id\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"name\":\"home.example.com\",\"type\":\"A\",\"content\":\"\(content)\",\"ttl\":300,\"proxied\":true,\"comment\":\"keep\",\"tags\":[\"owner:test\"]}"
-}
-private func list(content: String, page: Int = 1, pages: Int = 1, total: Int = 1) -> HTTPResponse {
-    HTTPResponse(data: Data("{\"success\":true,\"result\":[\(wireRecord(content))],\"result_info\":{\"page\":\(page),\"total_pages\":\(pages),\"count\":1,\"total_count\":\(total)}}".utf8))
-}
-private func single(content: String) -> HTTPResponse {
-    HTTPResponse(data: Data("{\"success\":true,\"result\":\(wireRecord(content))}".utf8))
 }

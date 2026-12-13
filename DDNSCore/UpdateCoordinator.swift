@@ -3,18 +3,43 @@ import OSLog
 
 public enum ExecutorRole: Sendable { case app, helper }
 
+/// Whether the network allows a pass. `NetworkObserver` answers in the app and
+/// the helper; tests answer with their own.
+public protocol NetworkEligibility: Sendable {
+    /// Checks eligibility and returns the network generation the pass starts on.
+    func context(policy: NetworkPolicy, types: Set<RecordType>) async throws -> UUID
+    /// Throws if the network changed since `context` or is no longer eligible.
+    func validate(_ expected: UUID, policy: NetworkPolicy, types: Set<RecordType>) async throws
+}
+
 public actor UpdateCoordinator {
+    /// What a pass uses from outside the shared rules, so tests can replace each part.
+    public struct Dependencies: Sendable {
+        public var token: @Sendable () throws -> String
+        /// Makes the transport for one pass; address discovery and Cloudflare share it.
+        public var transport: @Sendable () -> any HTTPTransport
+        public var now: @Sendable () -> Date
+        public init(token: @escaping @Sendable () throws -> String,
+                    transport: @escaping @Sendable () -> any HTTPTransport,
+                    now: @escaping @Sendable () -> Date) {
+            self.token = token; self.transport = transport; self.now = now
+        }
+        public static let live = Dependencies(token: { try CredentialStore().read() },
+                                              transport: { SystemHTTPTransport() }, now: { Date() })
+    }
+
     private let store: SharedStore
-    private let network: NetworkObserver
-    private let credentials = CredentialStore()
+    private let network: any NetworkEligibility
+    private let dependencies: Dependencies
     private let role: ExecutorRole
     private let ownership: @Sendable () async -> Bool
     private var active: Task<UpdateStatus, any Error>?
     private let logger = Logger(subsystem: AppIdentity.app, category: "Updates")
 
-    public init(store: SharedStore, network: NetworkObserver, role: ExecutorRole,
-                ownership: @escaping @Sendable () async -> Bool) {
-        self.store = store; self.network = network; self.role = role; self.ownership = ownership
+    public init(store: SharedStore, network: any NetworkEligibility, role: ExecutorRole,
+                dependencies: Dependencies = .live, ownership: @escaping @Sendable () async -> Bool) {
+        self.store = store; self.network = network; self.role = role
+        self.dependencies = dependencies; self.ownership = ownership
     }
     public func cancel() async {
         let task = active; task?.cancel(); _ = try? await task?.value
@@ -40,7 +65,7 @@ public actor UpdateCoordinator {
         let config = try store.configuration()
         var status = try store.status()
         guard await ownership(), role != .helper || config.backgroundUpdatesRequested else { return status }
-        let now = Date()
+        let now = dependencies.now()
         if let until = status.cooldownUntil, until > now { return status }
         if status.blockedRevision == config.revision, !manual { return status }
         if !manual, !freshContext, status.configurationRevision == config.revision, let due = status.nextDue, due > now { return status }
@@ -49,7 +74,7 @@ public actor UpdateCoordinator {
         status.lastCheck = now; status.outcomes = []; status.cooldownUntil = nil
         status.nextDue = now.addingTimeInterval(Double(config.updateIntervalSeconds)); status.blockedRevision = nil
         if records.isEmpty {
-            status.summary = "Add a token and DNS records to get started."
+            status.summary = .gettingStarted
             try store.save(status); return status
         }
         do {
@@ -59,8 +84,10 @@ public actor UpdateCoordinator {
                 guard await ownership() else { throw DDNSError.networkChanged }
                 try await network.validate(generation, policy: config.networkPolicy, types: types)
             }
-            let client = CloudflareClient(token: try credentials.read())
-            let discovery = IPDiscovery()
+            let token = try dependencies.token()
+            let transport = dependencies.transport()
+            let client = CloudflareClient(token: token, transport: transport)
+            let discovery = IPDiscovery(transport: transport)
             var addresses: [RecordType: Result<IPAddress, DDNSError>] = [:]
             for type in RecordType.allCases where types.contains(type) {
                 do { addresses[type] = .success(try await discovery.address(for: type, context: context)) }
@@ -68,7 +95,7 @@ public actor UpdateCoordinator {
                     if case .rateLimited = error { throw error }
                     addresses[type] = .failure(error)
                 } catch is CancellationError { throw CancellationError() }
-                catch { addresses[type] = .failure(.paused(safeDescription(error))) }
+                catch { addresses[type] = .failure(DDNSError(error)) }
             }
             for record in records {
                 do {
@@ -76,37 +103,36 @@ public actor UpdateCoordinator {
                     guard let observation = addresses[record.type] else { throw DDNSError.invalidAddress }
                     let outcome = try await client.update(record, address: observation.get(), dryRun: config.dryRun, context: context)
                     status.outcomes.append(outcome)
-                    if outcome.kind == .updated { status.lastUpdate = Date() }
+                    if outcome.kind == .updated { status.lastUpdate = dependencies.now() }
                     // Preserve confirmed writes even if a subsequent record fails or the process exits.
                     try store.save(status)
                 } catch let error as DDNSError {
-                    status.outcomes.append(RecordOutcome(id: record.id, kind: .failed, message: safeDescription(error)))
+                    status.outcomes.append(RecordOutcome(id: record.id, result: .failed(error)))
                     switch error {
                     case .rateLimited, .authentication, .networkChanged, .timeout: throw error
                     default: break
                     }
                 } catch is CancellationError { throw CancellationError() }
-                catch { status.outcomes.append(RecordOutcome(id: record.id, kind: .failed, message: safeDescription(error))) }
+                catch { status.outcomes.append(RecordOutcome(id: record.id, result: .failed(DDNSError(error)))) }
             }
             let failed = status.outcomes.filter { $0.kind == .failed }.count
             if failed == 0 {
-                status.lastSuccessfulCheck = Date()
-                status.summary = config.dryRun ? "Preview complete — no DNS changes made." : "All enabled records match this connection."
-            } else { status.summary = "\(failed) of \(records.count) records need attention." }
+                status.lastSuccessfulCheck = dependencies.now()
+                status.summary = config.dryRun ? .previewComplete : .allMatch
+            } else { status.summary = .needAttention(failed: failed, of: records.count) }
         } catch {
-            status.summary = safeDescription(error)
+            let reason = DDNSError(error)
+            status.summary = .stopped(reason)
             let finished = Set(status.outcomes.map(\.id))
             status.outcomes += records.filter { !finished.contains($0.id) }.map {
-                RecordOutcome(id: $0.id, kind: .failed, message: "Not completed. " + safeDescription(error))
+                RecordOutcome(id: $0.id, result: .notCompleted(reason))
             }
-            if case .rateLimited(let until) = error as? DDNSError {
+            if case .rateLimited(let until) = reason {
                 status.cooldownUntil = until; status.nextDue = max(status.nextDue ?? until, until)
             }
-            if let error = error as? DDNSError {
-                switch error {
-                case .authentication, .missingToken, .invalidConfiguration, .keychain: status.blockedRevision = config.revision
-                default: break
-                }
+            switch reason {
+            case .authentication, .missingToken, .invalidConfiguration, .keychain: status.blockedRevision = config.revision
+            default: break
             }
         }
         try store.save(status)

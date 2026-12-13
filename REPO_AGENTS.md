@@ -101,8 +101,9 @@ Use the latest stable macOS release, including point and patch updates, as the
 minimum deployment target. The current minimum is macOS 27.2.1, on Apple Silicon
 (`arm64`) only. Apply it to the app, helper, shared core, and test targets. Build
 the app with a tracked `.xcodeproj`; a standalone Swift package may hold shared
-logic and tests, but must not replace the app's Xcode project. Use the latest
-stable toolchain and Swift 6 language mode. Use APIs available at the recorded
+logic and tests, but must not replace the app's Xcode project. Build with the
+Swift compiler that comes with the recorded Xcode (see the compiler exception
+below) in Swift 6 language mode. Use APIs available at the recorded
 minimum directly; do not add older-OS compatibility branches, availability
 fallbacks, or back-deployment shims. Do not use beta APIs.
 
@@ -111,7 +112,7 @@ Baseline verified on 2026-11-30:
 | Setting | Required baseline / observed value |
 | --- | --- |
 | Xcode | 27.2, build `27B52` installed |
-| Swift compiler | Swift 6.4.3 RELEASE, toolchain `org.swift.643202611191a`; Xcode bundles Apple Swift 6.4.2 |
+| Swift compiler | Apple Swift 6.4.2 (`swiftlang-6.4.2.1.9`), the compiler bundled with Xcode 27.2; no separate toolchain is selected |
 | Swift language mode | Swift 6; enforced in project settings |
 | macOS SDK | 27.2 installed |
 | Minimum deployment target | macOS 27.2.1, the latest stable release verified on 2026-11-30; enforced in project settings |
@@ -123,10 +124,18 @@ exact committed builds, tests and native checks that actually ran.
 
 Apple's [Xcode requirements](https://developer.apple.com/xcode/system-requirements)
 list Xcode 27.2 with the macOS 27.2 SDK; the newer listed 27.3 release is a beta.
-The official [Swift installation page](https://www.swift.org/install/macos/)
-provides stable Swift 6.4.3; Xcode 27.2 bundles 6.4.2. The scripts select 6.4.3. Apple's
-[release list](https://support.apple.com/en-us/100100) identifies macOS 27.2.1
-as the current stable macOS release at this inspection.
+Apple's [release list](https://support.apple.com/en-us/100100) identifies macOS
+27.2.1 as the current stable macOS release at this inspection.
+
+**Compiler exception.** DDNS builds with the Swift compiler that comes with the
+recorded Xcode, Apple Swift 6.4.2 with Xcode 27.2, and not with a newer Swift.org
+toolchain, even though the shared rules ask for the newest Swift release.
+Swift.org's [package installer page](https://www.swift.org/install/macos/package_installer/)
+says App Store submissions must be built with the Swift that ships inside Xcode,
+and the Mac App Store is an approved channel. Ryan decided this on 2026-12-05
+([fahlman/DDNS#2](https://github.com/fahlman/DDNS/pull/2#issuecomment-7433981067)).
+Don't select a toolchain with `-toolchain` or `TOOLCHAINS`; a compiler upgrade
+comes with a newer stable Xcode.
 
 Recheck the latest stable releases when implementation begins and during planned
 toolchain upgrades. Update the minimum to that verified stable macOS release;
@@ -138,7 +147,9 @@ minimum are distinct settings, not a requirement for an unshipped 27.2.1 SDK.
 
 Bootstrap approved by Ryan's “build!” on 2026-11-30. Temporary product name:
 `DDNS`; repository `fahlman/DDNS` (private); tracked project `DDNS.xcodeproj`;
-targets/modules `DDNS`, `DDNSCore`, `DDNSHelper`, and `DDNSCoreTests`.
+targets/modules `DDNS`, `DDNSCore`, `DDNSHelper`, and `DDNSCoreTests`, plus
+the test-only command-line tool `DDNSTestLockHolder`, which the lock test
+launches as a second process and which is never shipped.
 No third-party runtime or build dependencies are selected. Shared data lives
 in the FileManager-resolved App Group's Application Support directory. Derive
 the Mac App Group as `PUT2KYMV2W.com.fahlsing.DDNS.shared`, shared Keychain
@@ -147,15 +158,17 @@ group `PUT2KYMV2W.com.fahlsing.DDNS`, helper identifier
 `PUT2KYMV2W.com.fahlsing.DDNS.shared.helper`. Development-signed shared access and authenticated IPC were verified; release
 signing and cross-channel replacement remain pending.
 Both executable targets use App Sandbox, outgoing network access, the App
-Group, and shared Keychain access. Only the optional Wi-Fi restriction requests
-location access. The public download repository remains uncreated.
+Group, and shared Keychain access. Neither requests location access: the
+designated-network match doesn't use the Wi-Fi name, which macOS shows only to
+a process with Location permission, and the helper can't get that permission.
+The public download repository remains uncreated.
 
 Module responsibilities:
 
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
-| Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, cross-process locking, sanitized diagnostics | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
-| Menu bar app | SwiftUI menu and Settings UI, presentation state, user actions, configuration/credential edits, app lifecycle, local-mode scheduling, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
+| Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, cross-process locking, sanitized diagnostics as typed reasons (never user-facing sentences) | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
+| Menu bar app | SwiftUI menu and Settings UI, presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, local-mode scheduling, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
 | Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
 
 Both executables use the same core update rules. Neither owns a second copy of
@@ -164,6 +177,14 @@ plan's single-scheduler modes, shared property-list ownership, and narrow XPC
 contract. A Darwin file lock protects passes and configuration/credential edits
 across both processes. Registration, runtime health, and DNS outcomes are
 separate state; an enabled service alone is not evidence that it is running.
+
+`Status.plist` is schema version 2, which saves typed reasons; version 1, from
+development builds before fahlman/DDNS#2's fixes, saved English sentences.
+A file from an older version keeps only its scheduling guards: a server
+cooldown, a credential or settings block, and the due date of the settings it
+last checked, which every check must honor. Its sentences aren't read, and the
+next check replaces them. A newer version's file is kept and not read, as the
+plan requires.
 
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
 dedicated Settings scene. Keep any necessary AppKit bridge narrow and document
@@ -243,26 +264,34 @@ commands remain pending distribution acceptance and publication approval.
 
 ## Build, test, and release commands
 
-Run from the task checkout with Xcode 27.2 selected and Swift.org stable 6.4.3
-installed (`org.swift.643202611191a`). No packages or third-party dependencies
-are used; there is no dependency resolution file to track. Shared scheme: DDNS.
+Run from the task checkout with Xcode 27.2 selected (`xcode-select`), using its
+bundled Swift. No packages or third-party dependencies are used; there is no
+dependency resolution file to track. Shared scheme: DDNS.
 
-- Build: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -toolchain org.swift.643202611191a -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
-- Build and launch: `./script/build_and_run.sh --verify` (Codex Run uses the same script).
-- Tests: `./script/test.sh` (Swift Testing, hostless test bundle).
+- Build: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
+- Build and launch: `./script/build_and_run.swift --verify` (Codex Run uses the
+  same Swift script without `--verify`; `--debug`, `--logs` and `--telemetry`
+  are described at the top of the script).
+- Tests: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test`
+  (Swift Testing, hostless test bundle; the test target also builds
+  `DDNSTestLockHolder`).
+- String Catalog sync: `xcodebuild -exportLocalizations -project DDNS.xcodeproj -scheme DDNS -localizationPath <scratch folder> -exportLanguage en -derivedDataPath .build/DerivedData`.
+  Command-line builds don't add new strings to `DDNS/Localizable.xcstrings`;
+  this export does, in Xcode's format. Run it after changing user-visible text,
+  commit the catalog, and discard the exported `.xcloc`.
 - Before rebuilding a changed helper, turn background updates off in Settings and
   save, so Service Management unregisters the old embedded service. Re-enable it
   after launching the new build. Release upgrade/relocation behavior is not yet accepted.
 - Native helper/UI acceptance: inspect the signed running app and use its Settings;
   record each actual scenario in `Docs/VALIDATION.md` and issue #1.
 - Automated GitHub checks: none yet. No runner with the required macOS 27.2.1,
-  Xcode 27.2, Swift 6.4.3 and development signing has been configured. Local
+  Xcode 27.2 and its Swift 6.4.2, and development signing has been configured. Local
   commands are required; do not pretend an older hosted image covers this baseline.
 - Release: no publication process or release is approved. Signing for both
   distribution channels, notarization and Store submission still require acceptance.
 
 Before builds/tests, reread the shared reservation list and inspect automatic
 queues. Record every attempt and exact revision in issue #1 and/or
-`Docs/VALIDATION.md`. Current evidence is in the Codex evidence home named there.
+`Docs/VALIDATION.md`. Each section there names the evidence home for its attempts.
 AppKit is used only for workspace lifecycle, app termination and permission
 integration that SwiftUI does not expose. No Dock icon is intentional.

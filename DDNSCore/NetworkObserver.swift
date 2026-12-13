@@ -1,20 +1,30 @@
 import Foundation
 import Network
-import CoreWLAN
 import SystemConfiguration
 import Darwin
 
-public actor NetworkObserver {
+public actor NetworkObserver: NetworkEligibility {
     private let monitor = NWPathMonitor()
     private var path: NWPath?
     private var generation = UUID()
     private var sleeping = false
     private var onChange: (@Sendable () async -> Void)?
+    private var pathUpdates: Task<Void, Never>?
 
     public init() {}
+    deinit { monitor.cancel(); pathUpdates?.cancel() }
+
     public func start(onChange: @escaping @Sendable () async -> Void) {
         self.onChange = onChange
-        monitor.pathUpdateHandler = { [weak self] path in Task { await self?.changed(path) } }
+        // A task per update could reach this actor out of order and leave a stale
+        // path. The monitor's handler runs on one serial queue, so the stream keeps
+        // the monitor's order and one task applies the paths in turn. Only the
+        // newest path still waiting matters, so older waiting ones are dropped.
+        let (paths, continuation) = AsyncStream.makeStream(of: NWPath.self, bufferingPolicy: .bufferingNewest(1))
+        monitor.pathUpdateHandler = { continuation.yield($0) }
+        pathUpdates = Task { [weak self] in
+            for await path in paths { await self?.changed(path) }
+        }
         monitor.start(queue: DispatchQueue(label: AppIdentity.app + ".network"))
     }
     private func changed(_ path: NWPath) async {
@@ -34,17 +44,17 @@ public actor NetworkObserver {
         try checkEligibility(policy: policy, types: types)
     }
     private func checkEligibility(policy: NetworkPolicy, types: Set<RecordType>) throws {
-        guard !sleeping else { throw DDNSError.paused("Updates pause while your Mac sleeps.") }
-        guard path?.status == .satisfied else { throw DDNSError.paused("Waiting for an internet connection.") }
+        guard !sleeping else { throw DDNSError.paused(.sleeping) }
+        guard path?.status == .satisfied else { throw DDNSError.paused(.offline) }
         if case .designated(let saved) = policy {
             let current = try currentBinding(types: types)
-            guard current == saved else { throw DDNSError.paused("Updates are paused away from your designated network.") }
+            guard current == saved else { throw DDNSError.paused(.awayFromDesignatedNetwork) }
         }
     }
     public func currentBinding(types: Set<RecordType> = [.A, .AAAA]) throws -> NetworkBinding {
         guard let path, path.status == .satisfied, !path.usesInterfaceType(.other),
               let store = SCDynamicStoreCreate(nil, AppIdentity.app as CFString, nil, nil) else {
-            throw DDNSError.paused("This connection cannot be identified reliably. A VPN or another route may be active.")
+            throw DDNSError.paused(.unidentifiableConnection)
         }
         func global(_ family: String) -> [String: Any] {
             SCDynamicStoreCopyValue(store, "State:/Network/Global/\(family)" as CFString) as? [String: Any] ?? [:]
@@ -52,29 +62,22 @@ public actor NetworkObserver {
         let v4 = global("IPv4"), v6 = global("IPv6")
         guard let interface = v4[kSCDynamicStorePropNetPrimaryInterface as String] as? String,
               let gateway = v4[kSCPropNetIPv4Router as String] as? String else {
-            throw DDNSError.paused("The network has no identifiable IPv4 router. Restricted updates remain paused.")
+            throw DDNSError.paused(.noIPv4Router)
         }
         if types.contains(.AAAA), path.supportsIPv6 {
             guard (v6[kSCDynamicStorePropNetPrimaryInterface as String] as? String) == interface else {
-                throw DDNSError.paused("IPv4 and IPv6 use different or unidentified connections.")
+                throw DDNSError.paused(.splitConnection)
             }
         }
         let matching = path.availableInterfaces.filter { $0.name == interface }
         guard matching.count == 1, let active = matching.first,
               active.type == .wifi || active.type == .wiredEthernet else {
-            throw DDNSError.paused("The active connection is ambiguous. Restricted updates remain paused.")
-        }
-        var wifiName: String?
-        if active.type == .wifi {
-            guard let name = CWWiFiClient.shared().interface(withName: interface)?.ssid(), !name.isEmpty else {
-                throw DDNSError.paused("Wi-Fi identity is unavailable. Allow Location access for DDNS or use Follow current connection.")
-            }
-            wifiName = name
+            throw DDNSError.paused(.ambiguousConnection)
         }
         guard let hardware = RouterIdentity.hardwareAddress(gateway: gateway, interfaceIndex: active.index) else {
-            throw DDNSError.paused("The router could not be identified. Restricted updates remain paused; try again after using this connection.")
+            throw DDNSError.paused(.unidentifiedRouter)
         }
-        return NetworkBinding(interface: interface, routerHardwareAddress: hardware, wifiName: wifiName)
+        return NetworkBinding(kind: active.type == .wifi ? .wifi : .ethernet, interface: interface, routerHardwareAddress: hardware)
     }
 }
 
@@ -90,7 +93,14 @@ enum RouterIdentity {
         var data = Data(count: length)
         let result = data.withUnsafeMutableBytes { sysctl(&mib, UInt32(mib.count), $0.baseAddress, &length, nil, 0) }
         guard result == 0 else { return nil }
-        return data.withUnsafeBytes { bytes -> String? in
+        return hardwareAddress(in: data.prefix(length), gateway: ip, interfaceIndex: interfaceIndex)
+    }
+
+    /// Finds the gateway's link-layer address on the given interface in a dump of
+    /// neighbor entries (`NET_RT_FLAGS` with `RTF_LLINFO`). Malformed data gives nil.
+    static func hardwareAddress(in table: Data, gateway ip: IPv4Address, interfaceIndex: Int) -> String? {
+        table.withUnsafeBytes { bytes -> String? in
+            let length = bytes.count
             var offset = 0
             while offset + MemoryLayout<rt_msghdr>.size <= length {
                 let header = bytes.loadUnaligned(fromByteOffset: offset, as: rt_msghdr.self)
