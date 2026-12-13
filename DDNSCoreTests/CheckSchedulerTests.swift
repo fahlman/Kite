@@ -109,7 +109,8 @@ struct CheckSchedulerTests {
         case .helperReload: await scheduler.interrupt(checkAfter: 1); wait = 1
         }
         #expect(await harness.next() == .cancelledPass)
-        // Had the cancelled check planned anything, its wait would come here.
+        // Had the cancelled check planned anything, an extra wait would come
+        // before the check: ahead of this one, or replacing it after it.
         #expect(await harness.next() == .waiting(wait))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: request == .networkChange))
