@@ -4,8 +4,8 @@ Kite is a native macOS menu bar app that keeps existing Cloudflare A and
 AAAA records aligned with the Mac’s current public addresses. The repository,
 Xcode project, scheme and app are named Kite; the bundle identifier remains
 `com.fahlsing.DDNS` so the app keeps its existing identity and data. Source is
-private and proprietary; the app is planned to be free through both direct
-downloads and the Mac App Store. This is a development build.
+private and proprietary; the app is planned to be a free download through
+GitHub. This is a development build.
 
 ## Build and run
 
@@ -73,8 +73,8 @@ See [Docs/VALIDATION.md](Docs/VALIDATION.md) for exact revisions, checks and lim
 The development helper has been observed running with the UI closed and reading
 the shared test credential; an unrelated signing identity was rejected. No live
 DNS write has been used as a check. Wi-Fi/Ethernet restriction transitions,
-locked-Keychain recovery, sleep/login, upgrades, both distribution signatures,
-notarization and Store acceptance still require validation. No release is published.
+locked-Keychain recovery, sleep/login, upgrades, Developer ID signing and
+notarization still require validation. No release is published.
 
 Requirements: [PLAN.md](PLAN.md).
 Development profile and commands: [REPO_AGENTS.md](REPO_AGENTS.md).

@@ -16,6 +16,10 @@ rechecked on 2026-11-30.
 No live DNS writes are authorized as validation. Signing, sandbox, helper,
 Keychain and native UI outcomes must be listed separately from fixture tests.
 App Store and notarized distribution acceptance remains pending.
+Correction, 2026-12-13: Ryan chose GitHub-only distribution, so App Store
+acceptance no longer applies. Developer ID signing, notarization and Sparkle
+updates ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16)) remain
+pending.
 
 Build, test and native check attempts are appended below and recorded on the
 work item before handoff. Generated output stays in the checkout's `.build/`.
@@ -461,8 +465,8 @@ these.
 
 ## Open acceptance
 
-The development checks above do not cover Developer ID/notarized or Store builds,
-channel replacement, relocation/upgrades, login, sleep/wake, approval revocation,
+The development checks above do not cover Developer ID/notarized builds, Sparkle
+updates, relocation/upgrades, login, sleep/wake, approval revocation,
 locked-Keychain failure/recovery, successful Wi-Fi/Ethernet designated binding
 or its full transition matrix. Native controls and English String
 Catalogs are present; full VoiceOver, appearance/localization and automated

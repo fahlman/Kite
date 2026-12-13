@@ -8,8 +8,8 @@ helper that can perform scheduled updates while the UI app is closed.
 
 Ryan selected **no open-source license**. Keep application source private and
 do not add a source-code `LICENSE` file or describe the app as open source or
-public domain. The app and all planned features will be **free through both
-GitHub downloads and the Mac App Store**; source remains private.
+public domain. The app and all planned features will be **free, downloaded
+through GitHub only**; source remains private.
 
 The first release updates explicitly configured, existing A and AAAA records.
 It never creates or deletes DNS records. A CLI, other DNS providers, other
@@ -31,8 +31,8 @@ The approved source repository is
 **`fahlman/Kite` (private)**. A separate public repository will hold downloads
 and public release information; its name is still pending. Repository
 bootstrap is complete in the private repository. A tracked Xcode project and
-first development build now exist. Distribution will include both GitHub Releases and
-the Mac App Store. The approved signing team is
+first development build now exist. Distribution is through GitHub Releases
+only; Ryan dropped the Mac App Store on 2026-12-13. The approved signing team is
 **Ryan Fahlsing (`PUT2KYMV2W`)**.
 Remaining decisions are listed at the end. See `REPO_AGENTS.md`
 for the project profile, verified toolchain, and build/test command status.
@@ -53,7 +53,7 @@ also explicitly requested renaming the local and remote repository and
 everything in Xcode. The existing monochrome `balloon` menu bar symbol remains;
 this decision changes names, not artwork. Earlier informal availability checks
 in the issue were for Aerostat, not Kite. Before public release, run the
-official name search and reserve the name in App Store Connect.
+official name search.
 
 The display name, repository name, internal project/target names, and bundle
 identifier are independent choices. The private repository is `fahlman/Kite`
@@ -397,18 +397,17 @@ UI; never fall back to a file or loosen access controls silently.
 
 Start the signed prototype with App Sandbox and only the needed network,
 shared-container, Keychain, and IPC capabilities. Determine exact entitlements
-from current SDK requirements for both distribution channels. The Mac App Store
-build must remain sandboxed; keep the direct build sandboxed as well. If a
-required feature cannot work within the supported capabilities, report the
-demonstrated constraint for a design decision. Disabling sandboxing is not a
-solution for the Mac App Store build.
+from current SDK requirements for the Developer ID build, which stays
+sandboxed. If a required feature cannot work within the supported
+capabilities, report the demonstrated constraint for a design decision.
+Disabling sandboxing is not a solution.
 
 The first milestone must prove registration, authenticated IPC, shared plist
 access, and unattended Keychain access with the UI closed. Include a locked
 Keychain failure, token replacement/removal, and re-signed upgrade behavior.
 No production Cloudflare token is needed for this platform proof.
-Validate the relevant signing/provisioning configurations for both channels;
-one development-signed build is not evidence for both distribution builds.
+Validate the Developer ID signing/provisioning configuration; a
+development-signed build is not evidence for the distribution build.
 
 ## Scheduling, locking, and failure handling
 
@@ -637,45 +636,41 @@ of the tagged repository contents. A separate public download repository keeps
 those archives limited to public release material while source stays private.
 [GitHub release behavior](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
 
-Ryan selected both channels, with the app and all planned features free in each:
+Ryan first selected both GitHub Releases and the Mac App Store. On 2026-12-13 he
+chose GitHub only. The app and all planned features are free:
 
 - **GitHub Releases:** Developer ID signed, hardened-runtime-enabled, notarized
   downloads, with the notarization ticket stapled where supported. Document
-  installation and updates through GitHub Releases in the public download
-  repository. Publish packaged apps and public release material only.
-- **Mac App Store:** the App Store signing/provisioning configuration, App
-  Sandbox, Xcode packaging, and App Store review/submission. Updates for this
-  build are delivered through the Mac App Store.
+  installation and updates in the public download repository. Publish packaged
+  apps and public release material only. Installed copies will update through
+  Sparkle, tracked in [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16).
 
-Use **Ryan Fahlsing, team `PUT2KYMV2W`**, for both channels and development.
+Use **Ryan Fahlsing, team `PUT2KYMV2W`**, for distribution and development.
 The Xcode project sets `DEVELOPMENT_TEAM = PUT2KYMV2W` for both executables.
 
-Use one codebase with the same DDNS behavior and native UI for both channels.
-Keep channel-specific signing and distribution settings explicit. Validate
+Keep the release build's signing and distribution settings explicit. Validate
 helper consent, registration, upgrades, and configuration/Keychain access under
-both configurations, including replacement of one channel's installation by the
-other. Do not assume successful sharing or migration without that evidence.
+that configuration. Do not assume successful sharing or migration without that
+evidence.
 
 The helper remains bundled, user-scoped, and enabled only with user consent.
-The Mac App Store requirements include sandboxing and consent for processes
-that continue after the app quits. [App Review 2.4.5](https://developer.apple.com/app-store/review/guidelines/#hardware-compatibility)
 Use Apple's [Developer ID distribution requirements](https://developer.apple.com/developer-id/)
-for the direct download.
+for the download.
 
 Do not add purchases, subscriptions, paid feature tiers, or trial/payment flows
 to the planned app. No StoreKit purchase flow or Game Center feature is planned.
-Choosing both channels and free pricing does not publish a build or constitute
-approval of a particular release.
+Choosing GitHub distribution and free pricing does not publish a build or
+constitute approval of a particular release.
 
 ## Implementation milestones
 
 | Stage | Work and exit evidence |
 | --- | --- |
 | 0. Decisions and project bootstrap | Resolve the bootstrap decisions below; follow the shared project-creation workflow with a private source repository and no source-code license file, add the tracked Xcode project, test target, shared schemes, exact commands, and CI |
-| 1. Signed macOS foundation | Prove helper registration/disable, authenticated Swift XPC, shared property lists, unattended Keychain access, sandbox capabilities, designated-network recognition/permissions, and UI-closed execution with a harmless test credential; validate signing/provisioning for both channels |
+| 1. Signed macOS foundation | Prove helper registration/disable, authenticated Swift XPC, shared property lists, unattended Keychain access, sandbox capabilities, designated-network recognition/permissions, and UI-closed execution with a harmless test credential; validate signing/provisioning |
 | 2. Update core | Implement configuration, discovery, Cloudflare operations, locking, retries, and results; pass focused fixture tests and real cross-process exclusion checks |
 | 3. Native UI and lifecycle | Integrate menu bar, Settings, effective scheduling modes, wake/network events, confirmations, and diagnostics; validate real user workflows |
-| 4. Distribution acceptance | Validate both signed release configurations, upgrades/removal and channel replacement, documented requirements and setup, and approved live test records; verify public download contents contain no private source/history; complete direct-download and Mac App Store checks |
+| 4. Distribution acceptance | Validate the signed, notarized release configuration, Sparkle updates, upgrades/removal, documented requirements and setup, and approved live test records; verify public download contents contain no private source/history; complete direct-download checks |
 
 Current implementation status (2026-11-30): stages 0–3 have a working development
 implementation, with limits recorded in `Docs/VALIDATION.md`. Native checks prove
@@ -709,7 +704,7 @@ and release approval. No archive/notarization/release commands exist yet.
 
 Property lists, native preferences, modern macOS APIs, the five-minute default,
 the approved network modes and default, closed-source ownership with no
-open-source license, free pricing in both channels, and the implementation/test
+open-source license, free pricing, GitHub-only distribution, and the implementation/test
 sequence above are already recorded. They do not need another general approval.
 Exact signing entitlements and native network recognition depend on the signed
 prototype's evidence; expanding address sources requires separate scoping.
