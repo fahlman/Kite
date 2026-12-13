@@ -8,7 +8,6 @@ final class AppModel {
     var configuration = Configuration()
     var status = UpdateStatus()
     var tokenPresent = false
-    var isChecking = false
     var isSaving = false
     var errorMessage: LocalizedStringResource?
     var tokenTestMessage: LocalizedStringResource?
@@ -18,13 +17,17 @@ final class AppModel {
     var currentNetwork: NetworkBinding?
     private(set) var ready = false
     private var starting = false
+    private var checksRunning = 0
+    private var testingToken = false
     private let network = NetworkObserver()
     private var store: SharedStore?
     private var coordinator: UpdateCoordinator?
-    private var scheduled: Task<Void, Never>?
+    private var scheduler: CheckScheduler?
     private var lifecycle: [NotificationCenter.ObservationToken] = []
     private let service = SMAppService.agent(plistName: AppIdentity.agentPlist)
 
+    /// A check or a token test is running.
+    var isChecking: Bool { checksRunning > 0 || testingToken }
     var isHistorical: Bool {
         (registration == .enabled && !helperResponding)
         || status.configurationRevision != configuration.revision || status.lastCheck == nil
@@ -45,21 +48,30 @@ final class AppModel {
         do {
             let store = try await Task.detached { try SharedStore.live() }.value
             self.store = store
-            coordinator = UpdateCoordinator(store: store, network: network, role: .app) {
+            let coordinator = UpdateCoordinator(store: store, network: network, role: .app) {
                 await MainActor.run { SMAppService.agent(plistName: AppIdentity.agentPlist).status != .enabled }
             }
+            self.coordinator = coordinator
+            scheduler = CheckScheduler(
+                check: { [weak self] manual, fresh in
+                    guard let self else { throw CancellationError() }
+                    return try await self.performCheck(manual: manual, fresh: fresh, coordinator: coordinator)
+                },
+                delay: { [weak self] _ in self?.ordinaryDelay() ?? CheckScheduler.pendingRetry },
+                cancelPass: { await coordinator.cancel() })
             try await load()
             ready = true
-            await network.start { [weak self] in await self?.networkChanged() }
+            await network.start { [weak self] in await self?.scheduler?.networkChanged() }
             let center = NSWorkspace.shared.notificationCenter
             lifecycle.append(center.addObserver(of: NSWorkspace.shared, for: NSWorkspace.WillSleepMessage.self) { [weak self] _ in
-                guard let self else { return }; self.scheduled?.cancel()
-                Task { await self.network.setSleeping(true); await self.coordinator?.cancel() }
+                guard let self else { return }; self.scheduler?.stop()
+                // The observer reports sleep as a network change, which stops the running pass.
+                Task { await self.network.setSleeping(true) }
             })
             lifecycle.append(center.addObserver(of: NSWorkspace.shared, for: NSWorkspace.DidWakeMessage.self) { [weak self] _ in
                 guard let self else { return }; Task { await self.network.setSleeping(false) }
             })
-            schedule(after: 1)
+            scheduler?.schedule(after: 1)
         } catch { errorMessage = DDNSError(error).message }
     }
     private func load() async throws {
@@ -85,10 +97,18 @@ final class AppModel {
             } else { helperMessage = "Updates run while DDNS is open." }
         } catch { helperResponding = false; helperMessage = DDNSError(error).message }
     }
-    func check(manual: Bool = true, freshContext: Bool = false) async {
+    /// Checks now, for the menu's Check Now button.
+    func check() async {
         guard ready, !isSaving, !isChecking else { return }
-        isChecking = true
-        defer { isChecking = false; scheduleNext() }
+        await scheduler?.checkNow()
+    }
+    /// One check for the scheduler. With background updates on, the helper runs
+    /// the checks, and this only asks it to check (manual) or reads its status.
+    private func performCheck(manual: Bool, fresh: Bool, coordinator: UpdateCoordinator) async throws -> CheckScheduler.Outcome {
+        // A save or a token test holds the lock, and plans the next check when it ends.
+        guard !isSaving, !testingToken else { throw DDNSError.busy }
+        checksRunning += 1
+        defer { checksRunning -= 1 }
         do {
             registration = service.status
             if registration == .enabled {
@@ -97,42 +117,35 @@ final class AppModel {
                 helperResponding = true
                 helperMessage = reply.credentialAvailable ? "Background helper is responding and can read the saved token." : "Background helper is responding. Its token is unavailable."
                 if let saved = reply.status { status = saved }
-            } else if let coordinator {
-                helperResponding = false
-                helperMessage = registration == .requiresApproval ? "Allow DDNS in Login Items. Updates currently run only while this app is open." : "Updates run while DDNS is open."
-                status = try await coordinator.check(manual: manual, freshContext: freshContext)
+                return .delegated
             }
+            helperResponding = false
+            helperMessage = registration == .requiresApproval ? "Allow DDNS in Login Items. Updates currently run only while this app is open." : "Updates run while DDNS is open."
+            status = try await coordinator.check(manual: manual, freshContext: fresh)
+            return .checked(status)
         } catch is CancellationError {
             // Coalescing a newer network/lifecycle trigger deliberately cancels
             // the old request; it is not an actionable failure for the user.
+            throw CancellationError()
         } catch {
             if registration == .enabled { helperResponding = false }
             if manual { errorMessage = DDNSError(error).message }
             else { helperMessage = DDNSError(error).message }
+            throw error
         }
     }
-    private func scheduleNext() {
+    /// The app's wait before its next check. The scheduler shortens it while a
+    /// network change is pending.
+    private func ordinaryDelay() -> TimeInterval {
         // The UI's timer only refreshes health when the helper owns scheduling.
-        let next = service.status == .enabled ? 30 : status.scheduledDelay(configuration: configuration)
-        schedule(after: next)
-    }
-    private func schedule(after seconds: Double, freshContext: Bool = false) {
-        scheduled?.cancel()
-        scheduled = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(seconds), tolerance: .seconds(min(seconds / 10, 2))) }
-            catch { return }
-            await self?.check(manual: false, freshContext: freshContext)
-        }
-    }
-    private func networkChanged() async {
-        await coordinator?.cancel()
-        guard !isSaving else { return }
-        schedule(after: 1, freshContext: true)
+        service.status == .enabled ? 30 : status.scheduledDelay(configuration: configuration)
     }
     func save(_ draft: Configuration, token: String? = nil, removeToken: Bool = false) async {
         guard let store, !isSaving else { return }
-        isSaving = true; scheduled?.cancel()
-        defer { isSaving = false; schedule(after: 1) }
+        // Stopping checks here keeps a pending network change; the check after
+        // the save is still fresh, even if the save fails.
+        isSaving = true; scheduler?.stop()
+        defer { isSaving = false; scheduler?.schedule(after: 1) }
         do {
             var updated = try draft.validated(); updated.revision = UUID()
             await coordinator?.cancel()
@@ -168,7 +181,9 @@ final class AppModel {
     }
     func testToken() async {
         guard let store, !isChecking, !isSaving else { return }
-        isChecking = true; defer { isChecking = false }
+        // Like a save, the test holds the lock, so checks wait until it ends.
+        testingToken = true; scheduler?.stop()
+        defer { testingToken = false; scheduler?.schedule(after: 1) }
         do {
             try await Task.detached {
                 let lock = try store.lock(); defer { withExtendedLifetime(lock) {} }

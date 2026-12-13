@@ -22,20 +22,27 @@ struct HelperMain {
 final class HelperHost {
     private let store: SharedStore
     private let network = NetworkObserver()
-    private let coordinator: UpdateCoordinator
+    private let scheduler: CheckScheduler
     private var listener: XPCListener?
-    private var scheduled: Task<Void, Never>?
     private var lifecycle: [NotificationCenter.ObservationToken] = []
 
     init() throws {
         let store = try SharedStore.live(); self.store = store
-        coordinator = UpdateCoordinator(store: store, network: network, role: .helper) {
+        let coordinator = UpdateCoordinator(store: store, network: network, role: .helper) {
             // SMAppService resolves jobs relative to the calling main bundle; this
             // nested helper is not the registering app. launchd owns its authorized
             // lifetime. The shared core also checks the saved background preference
             // under the run lock. Directly opening the helper must not schedule work.
             ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] == AppIdentity.helper
         }
+        scheduler = CheckScheduler(
+            check: { manual, fresh in try await .checked(coordinator.check(manual: manual, freshContext: fresh)) },
+            delay: { outcome in
+                // A finished check waits for its due date, at least five seconds; a failed one retries in 30.
+                guard case .checked(let status)? = outcome, let configuration = try? store.configuration() else { return 30 }
+                return max(5, status.scheduledDelay(configuration: configuration))
+            },
+            cancelPass: { await coordinator.cancel() })
     }
     func start() async {
         do {
@@ -50,16 +57,17 @@ final class HelperHost {
                                        status: try? store.status(), credentialAvailable: (try? CredentialStore().read()) != nil)
                 }
             }
-            await network.start { [weak self] in await self?.networkChanged() }
+            await network.start { [weak self] in await self?.scheduler.networkChanged() }
             let center = NSWorkspace.shared.notificationCenter
             lifecycle.append(center.addObserver(of: NSWorkspace.shared, for: NSWorkspace.WillSleepMessage.self) { [weak self] _ in
-                guard let self else { return }; self.scheduled?.cancel()
-                Task { await self.network.setSleeping(true); await self.coordinator.cancel() }
+                guard let self else { return }; self.scheduler.stop()
+                // The observer reports sleep as a network change, which stops the running pass.
+                Task { await self.network.setSleeping(true) }
             })
             lifecycle.append(center.addObserver(of: NSWorkspace.shared, for: NSWorkspace.DidWakeMessage.self) { [weak self] _ in
                 guard let self else { return }; Task { await self.network.setSleeping(false) }
             })
-            schedule(after: 1)
+            scheduler.schedule(after: 1)
         } catch {
             Logger(subsystem: AppIdentity.app, category: "Helper").error("Authenticated listener could not start.")
         }
@@ -67,27 +75,10 @@ final class HelperHost {
     private func handle(_ command: HelperRequest.Command) async {
         switch command {
         case .status: break
-        case .cancel: scheduled?.cancel(); await coordinator.cancel(); schedule(after: 5)
-        case .reload: await coordinator.cancel(); schedule(after: 1)
-        case .check: await check(manual: true)
+        // The app saves next, so it gets five seconds to take the lock.
+        case .cancel: await scheduler.interrupt(checkAfter: 5)
+        case .reload: await scheduler.interrupt(checkAfter: 1)
+        case .check: await scheduler.checkNow()
         }
-    }
-    private func check(manual: Bool = false, freshContext: Bool = false) async {
-        do {
-            let status = try await coordinator.check(manual: manual, freshContext: freshContext)
-            let configuration = try store.configuration()
-            schedule(after: max(5, status.scheduledDelay(configuration: configuration)))
-        } catch { schedule(after: 30) }
-    }
-    private func schedule(after seconds: Double, freshContext: Bool = false) {
-        scheduled?.cancel()
-        scheduled = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(seconds), tolerance: .seconds(min(seconds / 10, 2))) }
-            catch { return }
-            await self?.check(freshContext: freshContext)
-        }
-    }
-    private func networkChanged() async {
-        await coordinator.cancel(); schedule(after: 1, freshContext: true)
     }
 }
