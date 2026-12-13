@@ -2,14 +2,14 @@
 
 ## Goal and scope
 
-Build a proprietary, closed-source Cloudflare Dynamic DNS updater in Swift.
+Build an open-source Cloudflare Dynamic DNS updater in Swift.
 The product is a native macOS menu bar app with an optional per-user background
 helper that can perform scheduled updates while the UI app is closed.
 
-Ryan selected **no open-source license**. Keep application source private and
-do not add a source-code `LICENSE` file or describe the app as open source or
-public domain. The app and all planned features will be **free through both
-GitHub downloads and the Mac App Store**; source remains private.
+The source is open source under the **MIT License** (`LICENSE`). Ryan chose it
+on 2026-12-13 ([fahlman/Kite#20](https://github.com/fahlman/Kite/issues/20)),
+replacing his earlier choice of no open-source license. The app and all planned
+features will be **free through both GitHub downloads and the Mac App Store**.
 
 The first release updates explicitly configured, existing A and AAAA records.
 It never creates or deletes DNS records. A CLI, other DNS providers, other
@@ -25,8 +25,9 @@ The approved app bundle identifier is **`com.fahlsing.DDNS`**. The product's
 display name is still undecided and does not need to match that identifier.
 Keep the bundle identifier stable when the display name is chosen or changed.
 Ryan has rejected **Tether** and **DynaLink**. The approved source repository is
-**`fahlman/DDNS` (private)**. A separate public repository will hold downloads
-and public release information; its name is still pending. Repository
+**`fahlman/DDNS`**. A separate public repository was to hold downloads and
+public release information while the source was private; whether downloads
+still need one, and its name, are pending. Repository
 bootstrap has not started. Distribution will include both GitHub Releases and
 the Mac App Store. The approved signing team is
 **Ryan Fahlsing (`PUT2KYMV2W`)**.
@@ -567,15 +568,17 @@ scoped token; do not mutate production records as a development check.
 ## Distribution
 
 Keep source, source history, Xcode project files, and implementation work in
-**`fahlman/DDNS` (private)**. Use a separate public download repository under
-`fahlman` for approved release binaries, release notes, and user documentation.
-Do not mirror the private source repository into it. The proposed public
-download destination is `fahlman/DDNS-Releases`, pending Ryan's choice. No
-repository is created or published by this planning work.
+**`fahlman/DDNS`**, open source under the MIT License. A separate public
+download repository under `fahlman`, for approved release binaries, release
+notes, and user documentation, was planned while the source was private.
+Whether downloads still need one is Ryan's decision; the proposed destination
+was `fahlman/DDNS-Releases`. No repository is created or published by this
+planning work.
 
 GitHub releases inherit repository read access and automatically offer archives
-of the tagged repository contents. A separate public download repository keeps
-those archives limited to public release material while source stays private.
+of the tagged repository contents. A separate download repository kept those
+archives free of private source; with the source public, that reason no longer
+applies.
 [GitHub release behavior](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
 
 Ryan selected both channels, with the app and all planned features free in each:
@@ -612,11 +615,11 @@ approval of a particular release.
 
 | Stage | Work and exit evidence |
 | --- | --- |
-| 0. Decisions and project bootstrap | Resolve the bootstrap decisions below; follow the shared project-creation workflow with a private source repository and no source-code license file, add the tracked Xcode project, test target, shared schemes, exact commands, and CI |
+| 0. Decisions and project bootstrap | Resolve the bootstrap decisions below; follow the shared project-creation workflow for the source repository and its MIT License, add the tracked Xcode project, test target, shared schemes, exact commands, and CI |
 | 1. Signed macOS foundation | Prove helper registration/disable, authenticated Swift XPC, shared property lists, unattended Keychain access, sandbox capabilities, designated-network recognition/permissions, and UI-closed execution with a harmless test credential; validate signing/provisioning for both channels |
 | 2. Update core | Implement configuration, discovery, Cloudflare operations, locking, retries, and results; pass focused fixture tests and real cross-process exclusion checks |
 | 3. Native UI and lifecycle | Integrate menu bar, Settings, effective scheduling modes, wake/network events, confirmations, and diagnostics; validate real user workflows |
-| 4. Distribution acceptance | Validate both signed release configurations, upgrades/removal and channel replacement, documented requirements and setup, and approved live test records; verify public download contents contain no private source/history; complete direct-download and Mac App Store checks |
+| 4. Distribution acceptance | Validate both signed release configurations, upgrades/removal and channel replacement, documented requirements and setup, and approved live test records; verify public download contents contain only release material; complete direct-download and Mac App Store checks |
 
 A successful build is not evidence of helper execution, credential sharing, or
 correct DNS updates. Record exact revisions, settings, commands, and outcomes.
@@ -627,12 +630,12 @@ and release approval. No archive/notarization/release commands exist yet.
 
 | Decision | Input needed | Proposed starting point |
 | --- | --- | --- |
-| Public app name | Choose the public display name independently of the technical identifiers and repository names | Tether and DynaLink are rejected. App identity `com.fahlsing.DDNS` and private source destination `fahlman/DDNS` are already approved |
-| Public download repository name | Confirm the separate repository under `fahlman` for packaged apps and public release material | Proposed: `fahlman/DDNS-Releases`; source stays in private `fahlman/DDNS` |
+| Public app name | Choose the public display name independently of the technical identifiers and repository names | Tether and DynaLink are rejected. App identity `com.fahlsing.DDNS` and source destination `fahlman/DDNS` are already approved |
+| Public download repository | Decide whether packaged apps and public release material still need a separate repository under `fahlman` now that the source is public, and if so confirm its name | Proposed: `fahlman/DDNS-Releases` |
 
 Property lists, native preferences, modern macOS APIs, the five-minute default,
-the approved network modes and default, closed-source ownership with no
-open-source license, free pricing in both channels, and the implementation/test
+the approved network modes and default, the MIT License, free pricing in both
+channels, and the implementation/test
 sequence above are already recorded. They do not need another general approval.
 Exact signing entitlements and native network recognition depend on the signed
 prototype's evidence; expanding address sources requires separate scoping.
