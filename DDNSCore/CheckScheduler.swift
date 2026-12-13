@@ -78,7 +78,10 @@ public final class CheckScheduler {
     /// Runs a manual check now in place of any planned one, and waits for it.
     public func checkNow() async {
         planned?.cancel()
-        let task = Task { [weak self] in await self?.run(manual: true) }
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await self.run(manual: true)
+        }
         planned = task
         await task.value
     }
