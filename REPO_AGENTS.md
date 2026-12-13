@@ -71,8 +71,12 @@ helper performs scheduled updates while the UI app is closed.
 - Approved licensing choice: **no open-source license**. Do not add a source-code
   `LICENSE` file or describe the app as open source or public domain. Source
   remains private despite the app being free to download and use.
-- No third-party dependencies have been selected. Kite's one package,
-  KiteEngine, is Ryan's own (see Architecture and ownership).
+- The development build uses no third-party dependency. Its one package,
+  KiteEngine, is Ryan's own (see Architecture and ownership). Installed copies
+  are planned to update through the third-party Sparkle updater, tracked in
+  [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). How it's added,
+  its version, feed, signing key and interface are all still decisions under
+  that issue.
 
 The plan records the naming review, the rejected names, and supporting sources.
 Kite is an independent product name: describe Cloudflare compatibility
@@ -123,8 +127,8 @@ minimum deployment target. The current minimum is macOS 27.2.1, on Apple Silicon
 the KiteEngine package. Build the app with a tracked `.xcodeproj`; the standalone
 KiteEngine package holds the shared engine and its tests, but must not replace
 the app's Xcode project. Build with the
-Swift compiler that comes with the recorded Xcode (see the compiler exception
-below) in Swift 6 language mode. Use APIs available at the recorded
+Swift compiler that comes with the recorded Xcode (see **Compiler** below) in
+Swift 6 language mode. Use APIs available at the recorded
 minimum directly; do not add older-OS compatibility branches, availability
 fallbacks, or back-deployment shims. Do not use beta APIs.
 
@@ -171,7 +175,9 @@ engine is the `KiteEngine` module from the private package `fahlman/KiteEngine`
 an exact commit. Ryan split it out on 2026-12-09 so other Mac apps can use the
 engine without Kite's menu bar design. Its own tests, including the
 cross-process lock test, run in that repository.
-No third-party runtime or build dependencies are selected. Shared data lives
+The development build uses no third-party runtime or build dependency; the
+planned Sparkle updater stays pending under
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). Shared data lives
 in the FileManager-resolved App Group's Application Support directory. Derive
 the Mac App Group as `PUT2KYMV2W.com.fahlsing.DDNS.shared`, shared Keychain
 group `PUT2KYMV2W.com.fahlsing.DDNS`, helper identifier

@@ -65,7 +65,8 @@ It builds `Kite.app`, embedding `KiteHelper.app` and `Kite.help`. Use the approv
 `com.fahlsing.DDNS` identity for the app and derive related helper, App Group,
 Keychain, and Mach-service identifiers from that stable identity under team
 `PUT2KYMV2W`; verify them in the signed prototype. Development profiles for the app and embedded helper are now registered and
-verified. Both release signing configurations still need acceptance. Keep the
+verified. The one Developer ID release configuration still needs acceptance,
+verified for both the app and the embedded helper. Keep the
 existing App Group's `Library/Application Support/DDNS` storage path and Help
 Book identifier `com.fahlsing.DDNS.help` so branding does not reset existing
 data or identity. This plan is now `PLAN.md`. The source destination is settled;
@@ -97,7 +98,11 @@ for native UI.
 - Track an Xcode project, shared schemes, test targets, and required build
   configuration. The KiteEngine Swift package holds the shared engine and its
   tests; the app itself must be built by the Xcode project.
-- Use Apple frameworks first. No third-party runtime dependency is planned.
+- Use Apple frameworks first. The development build uses no third-party
+  dependency; its one package is Ryan's own KiteEngine. The planned exception is
+  the Sparkle updater for installed copies, tracked in
+  [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). How it's added,
+  its version, feed, signing key and interface remain decisions under that issue.
 - Prefer current Swift APIs and Swift concurrency. Keep slow work off the main
   actor, propagate cancellation, and make state ownership explicit.
 - Use native system controls, materials, SF Symbols, semantic colors, keyboard
@@ -701,6 +706,10 @@ and release approval. No archive/notarization/release commands exist yet.
 | Decision | Input needed | Proposed starting point |
 | --- | --- | --- |
 | Public download repository name | Confirm the separate repository under `fahlman` for packaged apps and public release material | Proposed: `fahlman/Kite-Releases`; source stays in private `fahlman/Kite` |
+
+Sparkle's remaining decisions, and the hold on release work until Ryan approves
+a release plan, are recorded in
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16).
 
 Property lists, native preferences, modern macOS APIs, the five-minute default,
 the approved network modes and default, closed-source ownership with no
