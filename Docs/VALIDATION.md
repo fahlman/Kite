@@ -247,6 +247,59 @@ was involved: the tests use fake services.
   commands, both exit 0; 31 tests in six suites passed. The only warning was the
   unstripped signed helper. Raw: `codex-f1-build.log`, `codex-f1-test.log`.
 
+## Network-change fix
+
+Work item: [fahlman/Kite#18](https://github.com/fahlman/Kite/issues/18), a
+network change whose fresh check could be dropped or replaced by an ordinary
+one. Owner: Claude, "Kite developer" session. Branch `claude/network-change`,
+from `66674ac`. Evidence home: `/Users/ryan/.claude-agent-work/evidence/Kite/18/`.
+
+These attempts ran on 2026-12-13 from 21:08 to 21:12 UTC, using:
+- Xcode 27.2 (27B52) with its own Apple Swift 6.4.2, in Swift 6 language mode;
+- the macOS 27.2 SDK, with a minimum of macOS 27.2.1, arm64, on macOS 27.2.1;
+- the build and test commands in `REPO_AGENTS.md`.
+
+The manager session granted the time, booked as `claude-kite-18-build-1` on
+AgentGuidelines#22, which had no other active reservation. No token, Cloudflare
+request or DNS write was involved. Nothing was launched, installed or registered.
+
+- Build 01: commit `91f4193`, exit 65. At `CheckScheduler.swift:82`, the manual
+  check's task produced `Void?` through optional chaining. Raw: `build-01.log`.
+- Build 02-dev: the fix, uncommitted, on `91f4193`. Exit 0. Raw:
+  `build-02-dev.log`.
+- Build 03 and Test 03: clean commit `78e927a`, both exit 0. 40 tests in seven
+  suites passed, including the 9 new `CheckSchedulerTests` (12 cases). The only
+  warnings were the known App Intents notice and the unstripped signed helper.
+  Raw: `build-03.log`, `test-03.log`.
+- Mutation A: `78e927a` with `mutation-A.patch`, which lets a cancelled check
+  plan what comes next. Exit 65. Only these failed:
+  - `cancelledCheckDoesNotReplaceTheNewerPlan`, all three cases;
+  - `manualCheckReplacesTheRunningOne`.
+
+  The patch was reverted. Raw: `mutation-A.log`.
+- Mutation B: `78e927a` with `mutation-B.patch`, which settles the change after
+  any result, as the app and helper effectively did before the fix. Exit 65.
+  These failed:
+  - `changeDuringSaveIsCheckedFreshAfterIt`;
+  - `failedFreshCheckRetriesFresh`, both cases;
+  - `manualCheckReplacesTheRunningOne`;
+  - `cooldownKeepsTheChangePendingUntilItEnds`;
+  - `delegatedCheckLeavesTheChangePending`.
+
+  The patch was reverted. Raw: `mutation-B.log`.
+- Mutation A's failure showed the stray wait one step later than a test comment
+  said. Commit `456c75e` corrects only that comment.
+- Build 04 and Test 04: clean commit `456c75e`, both exit 0. 40 tests in seven
+  suites passed, with the same two known warnings. Raw: `build-04.log`,
+  `test-04.log`.
+- Repeat 05: the same commit, with the test command limited to
+  `-only-testing:DDNSCoreTests/CheckSchedulerTests` and run with
+  `-test-iterations 50`. Exit 0. All 50 repetitions passed (250 parameterized
+  cases), with no issues. Raw: `repeat-05.log`.
+
+Not covered: a real network change, sleep or wake, a running app or helper, and
+the app's and helper's own wiring, which have no unit tests.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
