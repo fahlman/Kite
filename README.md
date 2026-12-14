@@ -2,8 +2,9 @@
 
 A native macOS menu bar app that keeps existing Cloudflare A and AAAA records
 aligned with the Mac’s current public addresses. DDNS is the temporary display
-name. Source is private and proprietary; the app is planned to be free through
-both direct downloads and the Mac App Store. This is a development build.
+name. The app is planned to be free through both direct downloads and the Mac
+App Store. This is a development build. Its source code is licensed under the
+[MIT License](LICENSE).
 
 ## Build and run
 

@@ -17,7 +17,7 @@ Swift Testing target. Distribution and independent review remain pending.
 
 ## Purpose, scope, and identity
 
-Build a proprietary, closed-source Cloudflare Dynamic DNS updater in Swift,
+Build an MIT-licensed Cloudflare Dynamic DNS updater in Swift,
 presented as a native SwiftUI menu bar app. An optional per-user background
 helper performs scheduled updates while the UI app is closed.
 
@@ -32,10 +32,12 @@ helper performs scheduled updates while the UI app is closed.
 - Record creation, record deletion, a CLI, other providers, Intel builds, and
   support for macOS versions below the recorded minimum are outside the
   first-release scope.
-- Approved private source repository: **`fahlman/DDNS`**. Created private during bootstrap.
-  Keep source/history there and use a separate public download repository for
-  packaged apps and public release material. Proposed public destination:
-  `fahlman/DDNS-Releases`, pending Ryan's choice.
+- Approved source repository: **`fahlman/DDNS`**, created during bootstrap.
+  Keep source/history there. A separate public download repository for packaged
+  apps and public release material was proposed to keep downloads reachable
+  while source access was restricted. Ryan will decide whether downloads need a
+  separate repository and, if so, its name; the proposal was
+  `fahlman/DDNS-Releases`.
 - Approved app bundle identifier: **`com.fahlsing.DDNS`**. The display name does
   not need to match it. Keep this technical identity stable across branding
   changes; internal Xcode project, module, target, and scheme names may also be
@@ -54,18 +56,20 @@ helper performs scheduled updates while the UI app is closed.
   Use App Sandbox with minimal capabilities in both builds. The Mac App Store
   build cannot resolve a capability problem by disabling its sandbox; bring any
   demonstrated design constraint back to Ryan.
-- Approved licensing choice: **no open-source license**. Do not add a source-code
-  `LICENSE` file or describe the app as open source or public domain. Source
-  remains private despite the app being free to download and use.
+- Approved licensing choice: the **MIT License**, in `LICENSE` with the line
+  "Copyright (c) 2026 Ryan Fahlsing". Ryan chose it on 2026-12-13
+  ([fahlman/Kite#20](https://github.com/fahlman/Kite/issues/20)), replacing his
+  earlier choice of no open-source license. Making the repository public follows
+  the separate steps in that issue. The app stays free to download and use.
 - No third-party dependencies have been selected.
 
 The plan records the naming review, the rejected names, and supporting sources.
 Recommend an independent product name and original icon, with factual Cloudflare
 compatibility wording and appropriate attribution. Product naming does not block
 technical identifier derivation or a local prototype. It must not reopen the
-approved `com.fahlsing.DDNS` bundle identifier or private `fahlman/DDNS` source
-destination. Confirm the public download repository name before creating that
-separate repository; public-name availability has not been cleared.
+approved `com.fahlsing.DDNS` bundle identifier or `fahlman/DDNS` source
+destination. If Ryan chooses a separate download repository, confirm its name
+before creating it; public-name availability has not been cleared.
 
 ## Native macOS requirements
 
@@ -146,7 +150,7 @@ minimum are distinct settings, not a requirement for an unshipped 27.2.1 SDK.
 ## Architecture and ownership
 
 Bootstrap approved by Ryan's “build!” on 2026-11-30. Temporary product name:
-`DDNS`; repository `fahlman/DDNS` (private); tracked project `DDNS.xcodeproj`;
+`DDNS`; repository `fahlman/DDNS`; tracked project `DDNS.xcodeproj`;
 targets/modules `DDNS`, `DDNSCore`, `DDNSHelper`, and `DDNSCoreTests`, plus
 the test-only command-line tool `DDNSTestLockHolder`, which the lock test
 launches as a second process and which is never shipped.
@@ -161,7 +165,7 @@ Both executable targets use App Sandbox, outgoing network access, the App
 Group, and shared Keychain access. Neither requests location access: the
 designated-network match doesn't use the Wi-Fi name, which macOS shows only to
 a process with Location permission, and the helper can't get that permission.
-The public download repository remains uncreated.
+No separate download repository has been created.
 
 Module responsibilities:
 
@@ -238,9 +242,10 @@ app wrapper so it can carry the profile required for shared Keychain access; its
 LaunchAgent still uses SMAppService. The public display name need not match these
 identifiers or block development.
 
-Only two naming decisions remain in the plan: the public display name and the
-public download repository name (proposed `fahlman/DDNS-Releases`). These are
-independent of approved app identity `com.fahlsing.DDNS` and private source
+Only two decisions remain in the plan: the public display name, and whether
+downloads need a separate public repository (proposed
+`fahlman/DDNS-Releases`). These are
+independent of approved app identity `com.fahlsing.DDNS` and source
 destination `fahlman/DDNS`.
 
 The plan now defines native persistence, scheduler ownership and transitions,
@@ -257,8 +262,8 @@ Use one codebase and the same DDNS features for both distribution channels.
 Validate each channel's signing/provisioning, helper lifecycle, shared storage,
 and Keychain access, including replacement between channels. Direct downloads
 use Developer ID signing, hardened runtime, and notarization, with public GitHub
-releases hosted separately from the private source repository. Keep private
-source/history out of public release assets and repository contents. Mac App Store
+releases. Ryan will decide whether those releases live in a separate download
+repository. Mac App Store
 builds use store signing/submission and store-delivered updates. Exact release
 commands remain pending distribution acceptance and publication approval.
 
