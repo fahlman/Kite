@@ -9,3 +9,4 @@ xcuserdata/
 .swiftpm/
 *.ipa
 *.dmg
+Kite.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved

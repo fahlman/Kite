@@ -61,7 +61,8 @@ The display name, repository name, internal project/target names, and bundle
 identifier are independent choices. The repository is `fahlman/Kite`
 and the primary local folder is `/Users/ryan/Developer/Kite`. `Kite.xcodeproj`
 has the shared `Kite` scheme and targets/modules `Kite`, `KiteCore`,
-`KiteHelper`, `KiteCoreTests` and the test-only `KiteTestLockHolder`.
+`KiteHelper` and `KiteCoreTests`, and takes its engine from the private
+`KiteEngine` package (`fahlman/KiteEngine`), pinned to an exact commit.
 It builds `Kite.app`, embedding `KiteHelper.app` and `Kite.help`. Use the approved
 `com.fahlsing.DDNS` identity for the app and derive related helper, App Group,
 Keychain, and Mach-service identifiers from that stable identity under team
@@ -96,8 +97,8 @@ for native UI.
   macOS SDK version and minimum OS version are separate settings; the current
   stable macOS 27.2 SDK accompanies the macOS 27.2.1 minimum.
 - Track an Xcode project, shared schemes, test targets, and required build
-  configuration. A Swift package may hold the shared core and tests; the app
-  itself must be built by the Xcode project.
+  configuration. The KiteEngine Swift package holds the shared engine and its
+  tests; the app itself must be built by the Xcode project.
 - Use Apple frameworks first. No third-party runtime dependency is planned.
 - Prefer current Swift APIs and Swift concurrency. Keep slow work off the main
   actor, propagate cancellation, and make state ownership explicit.
@@ -171,6 +172,9 @@ and the toolchain against [Apple's Xcode/SDK table](https://developer.apple.com/
 Use a shared macOS core with distinct app and helper executable targets. The
 core has no SwiftUI or executable lifecycle dependency; it may use macOS system
 frameworks. Both executables use identical update, validation, and retry rules.
+The shared core has two parts. The KiteEngine package holds the update rules
+and works without Kite, so other Mac apps can use it. Kite's `KiteCore` library
+adds Kite's identities, Keychain item, App Group folder and helper messages.
 
 | Component | Responsibility |
 | --- | --- |

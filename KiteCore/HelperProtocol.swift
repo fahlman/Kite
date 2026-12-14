@@ -1,6 +1,7 @@
 import Foundation
 import XPC
 import Synchronization
+import KiteEngine
 
 public struct HelperRequest: Codable, Sendable {
     public enum Command: String, Codable, Sendable { case status, check, cancel, reload }

@@ -1,5 +1,6 @@
 import Foundation
 import KiteCore
+import KiteEngine
 
 // The core saves and sends typed reasons. These turn them into the app's words,
 // from its String Catalog, so translations cover them and saved results appear

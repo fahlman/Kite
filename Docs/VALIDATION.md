@@ -561,3 +561,57 @@ merge a PR or publish a release. The existing Aerostat development app was left
 running. Native acceptance and dependency reviews in the earlier PR stack remain
 separate. Claude is next to review this rename's exact pushed head. Existing
 Codex implementation/review checkouts remain protected by their open PRs.
+
+## Engine split into KiteEngine — 2026-12-09
+
+Ryan asked to "Plan and execute the split" and chose the name KiteEngine. The
+plan, decisions and ownership are in
+[fahlman/Kite#14](https://github.com/fahlman/Kite/issues/14). Claude session
+`0b4fb934-4cc6-4dba-a63d-59fc075b7162` owns `claude/engine-split` in
+`/Users/ryan/.claude-agent-work/worktrees/Kite/engine-split`, based on PR #13 at
+`23200655c2e9b5ecd8247c0709bd737f4c23fe26`. The final checks below ran on a fresh
+clone of `1581627f5d3f5d79a5ff2d4a08801827ea950af7`, and the following commit
+only adds this record. Kite depends on KiteEngine at the exact commit
+`9bbc9ca337abaeb29080f0342eda954b0a54d49f`, the head of
+[fahlman/KiteEngine#2](https://github.com/fahlman/KiteEngine/pull/2).
+
+**Environment:**
+- Xcode 27.2 (27B52) with its bundled Apple Swift 6.4.2 (`swiftlang-6.4.2.1.9`),
+  Swift 6 language mode, macOS SDK 27.2.
+- macOS 27.2.1 as both deployment target and host, arm64, `TOOLCHAINS` unset.
+- Signing team PUT2KYMV2W.
+
+**Shared Mac and scope:**
+- All 79 comments on AgentGuidelines#22 were read before the first build, and
+  the list was checked again before the final run. No reservation was active.
+- These are correctness checks, with no performance claims.
+- No helper was registered or unregistered. Nothing was installed or launched.
+
+Times are UTC on 2026-12-10. Raw evidence is in
+`/Users/ryan/.claude-agent-work/evidence/Kite/14/` for Kite and
+`/Users/ryan/.claude-agent-work/evidence/KiteEngine/1/` for KiteEngine.
+
+| Attempt | Source | Command / result | Evidence |
+| --- | --- | --- | --- |
+| Build S1 | Uncommitted split on `2320065`, pinned to `9bbc9ca` | Build command; exit 0, 00:06:11–00:06:22. KiteEngine resolved from GitHub at `9bbc9ca`. | `dev-build.log` |
+| Test S2 | Same tree | Test command; exit 0, 00:07:23–00:07:26. `AppIdentityTests` passed: 2 tests, 3 cases, in 1 suite. | `dev-test.log` |
+| Mutation S3 | Same tree, with `AppIdentity.group` temporarily set to a wrong value, then restored | Test command; exit 65 with 3 issues, as intended: the launch agent's Mach service and both entitlements files no longer matched. | `mutation-test.log` |
+| Build S4 | Fresh clone of `1581627` | Build command; exit 0, 00:09:48–00:09:59. KiteEngine resolved at `9bbc9ca`. | `final-build.log`, `final-environment.txt` |
+| Test S5 | Same clone | Test command; exit 0, 00:09:59–00:10:02. 2 tests in 1 suite passed. | `final-test.log` |
+| Bundle S6 | S4's build | `nm -m` finds exactly one `UpdateCoordinator` type descriptor in `Kite.debug.dylib` and one in `KiteHelper`. `libKiteCore.a` also has a `KiteEngine.o` member, which Xcode adds because the static library depends on the package. Each executable still contains the engine once. `codesign --verify --deep --strict` on `Kite.app` exited 0. | `final-linkage-and-signature.txt` |
+| Engine E1 | Fresh clone of KiteEngine at `9bbc9ca` | `swift test` starting with no build output, then `swift build`; both exit 0. 30 tests in 6 suites passed. They are the tests that ran in `KiteCoreTests` before the split, including the cross-process lock test. | KiteEngine's `final-swift-test.log` and `final-swift-build.log` |
+
+The only build warnings were the existing AppIntents metadata notices and the
+signed helper not being stripped. There were no Swift compiler warnings.
+`git diff --check` and `plutil -lint` on the project file passed.
+
+**Limits:**
+- No String Catalog export ran, because no user-visible text changed.
+- This check didn't launch or install the app, register the helper, read
+  existing saved settings, or make any Cloudflare request.
+- That saved settings and status keep their format is reasoned, not tested
+  against files from an installed copy: the property-list encoding records
+  property and case names, not module names.
+- No Release-configuration build ran.
+- Merging needs Codex's approval and Ryan's, after KiteEngine#2 merges and the
+  pin moves to its merged commit.
