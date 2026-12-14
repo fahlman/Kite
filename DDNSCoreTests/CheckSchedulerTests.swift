@@ -271,6 +271,8 @@ struct CheckSchedulerTests {
         #expect(await harness.next() == .waiting(1))
         harness.fire()  // The wait ends,
         scheduler.stop()  // just as a save starts.
+        // The woken task goes on, as after a timer that had already fired.
+        #expect(await harness.next() == .wokeAfterCancel)
         scheduler.schedule(after: 2)  // The save ends.
         // Had the woken check started, it would come before this wait.
         #expect(await harness.next() == .waiting(2))
@@ -285,7 +287,8 @@ struct CheckSchedulerTests {
 /// the scheduler acted, never for a set time.
 @MainActor
 final class SchedulerHarness {
-    enum Event: Equatable { case waiting(TimeInterval), checking(manual: Bool, fresh: Bool), cancellingPass }
+    /// `wokeAfterCancel`: a wait that had ended returned in a task cancelled since.
+    enum Event: Equatable { case waiting(TimeInterval), checking(manual: Bool, fresh: Bool), cancellingPass, wokeAfterCancel }
     /// The host's waits: after a check, and after one that threw.
     static let ordinaryDelay: TimeInterval = 300, failureDelay: TimeInterval = 45
     /// A pass's status after its cancellation.
@@ -299,7 +302,8 @@ final class SchedulerHarness {
     private let holdsCancellations: Bool
     private var events: [Event] = []
     private var listener: CheckedContinuation<Event, Never>?
-    private var timer: (seconds: TimeInterval, wake: AsyncStream<Void>.Continuation)?
+    private var timer: (id: Int, seconds: TimeInterval, wake: CheckedContinuation<Bool, Never>)?
+    private var timers = 0
     private var checks: [CheckedContinuation<Result<CheckScheduler.Outcome, any Error>, Never>] = []
     private var cancellations: [CheckedContinuation<Void, Never>] = []
 
@@ -341,7 +345,7 @@ final class SchedulerHarness {
         guard let timer else { return }
         self.timer = nil
         now = now.addingTimeInterval(timer.seconds)
-        timer.wake.yield()
+        timer.wake.resume(returning: true)
     }
     /// Moves the clock, as time spent in a check would.
     func advance(by seconds: TimeInterval) {
@@ -373,13 +377,29 @@ final class SchedulerHarness {
     }
     private func wait(_ seconds: TimeInterval) async throws {
         // A real sleep throws at once in a cancelled task, and when cancelled
-        // while it waits.
+        // while it waits. One that had ended returns normally even if its task
+        // was cancelled since, as after a real timer that had fired, and the
+        // harness records that, so a test can wait for the task to go on.
         try Task.checkCancellation()
-        let (wake, continuation) = AsyncStream.makeStream(of: Void.self)
-        timer = (seconds, continuation)
-        record(.waiting(seconds))
-        for await _ in wake { return }
-        throw CancellationError()
+        timers += 1
+        let id = timers
+        let ended = await withTaskCancellationHandler {
+            await withCheckedContinuation { wake in
+                timer = (id, seconds, wake)
+                record(.waiting(seconds))
+            }
+        } onCancel: {
+            // The scheduler cancels its tasks on the main actor.
+            MainActor.assumeIsolated { self.cancelTimer(id) }
+        }
+        if !ended { throw CancellationError() }
+        if Task.isCancelled { record(.wokeAfterCancel) }
+    }
+    /// Ends wait `id` as cancelled, unless it has ended already.
+    private func cancelTimer(_ id: Int) {
+        guard let timer, timer.id == id else { return }
+        self.timer = nil
+        timer.wake.resume(returning: false)
     }
     /// Like `UpdateCoordinator.cancel`: each running pass ends interrupted, and
     /// a held cancellation returns only when the test ends it. Like
