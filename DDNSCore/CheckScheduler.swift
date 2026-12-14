@@ -35,8 +35,10 @@ public final class CheckScheduler {
     /// The pending change, if any.
     private var pending: PendingChange?
     private struct PendingChange {
-        /// Checks in a row that a server limit held back.
-        var throttles = 0
+        /// Passes the server has limited while this change is pending.
+        var limits = 0
+        /// The earliest retry after the newest of those limits.
+        var retry: Date?
     }
     private let check: Check
     private let delay: Delay
@@ -146,29 +148,61 @@ public final class CheckScheduler {
     /// pass on the new network that completed settles the change; until then,
     /// each check here is fresh.
     private func pendingWait(after outcome: Outcome?, ordinary: TimeInterval) -> TimeInterval {
-        let throttles = pending?.throttles ?? 0
-        pending?.throttles = 0
         switch outcome {
         case .checked(.completed)?:
             pending = nil
             return ordinary
-        case .checked(.throttled(_, let until))?:
-            // The first retry comes as soon as the server allows. Each limit in a
-            // row after that doubles the wait, up to the host's own, so short
-            // limits can't make a loop. No retry comes before the server allows.
-            pending?.throttles = throttles + 1
-            let backoff = throttles == 0 ? 0 : min(ordinary, Self.pendingRetry * pow(2, Double(throttles - 1)))
-            return max(until.timeIntervalSince(now()), backoff)
+        case .checked(.rateLimited(_, let until))?:
+            // Each pass the server limits counts once. The first retry comes as
+            // soon as the server allows. Each limit after that doubles the wait,
+            // up to the host's own, so short limits can't make a loop. No retry
+            // comes before the server allows.
+            let limits = (pending?.limits ?? 0) + 1, current = now()
+            let backoff = limits == 1 ? 0 : min(ordinary, Self.pendingRetry * pow(2, Double(limits - 2)))
+            let retry = max(until, current.addingTimeInterval(backoff))
+            pending?.limits = limits; pending?.retry = retry
+            return retry.timeIntervalSince(current)
+        case .checked(.coolingDown(_, let until))?:
+            // This check read the saved limit again and sent nothing, as each
+            // fresh check a path change brings may. It neither counts as a limit
+            // nor moves the retry, which stays where the limit put it (Codex-F4
+            // on fahlman/Kite#19).
+            return max(until, pending?.retry ?? until).timeIntervalSince(now())
         case .checked(.skipped)?, .delegated?:
-            // No pass ran here: the other process has the checks, or a credential
-            // block held this one back. Waiting as long as the host says keeps
-            // either from being polled. The other process watches the network
-            // itself; if checks come back to this one, its first is fresh.
+            // No pass ran here. The host's wait keeps a credential block, and the
+            // helper's checks while it doesn't own them, from being polled. The
+            // app checks back soon whenever another process had the checks
+            // (`appDelay`). Either way, if the checks come back to this process,
+            // its first check is fresh.
             return ordinary
         case .checked(.interrupted)?, nil:
             // The pass stopped, or the check failed, before a pass completed on
             // the new network.
             return min(ordinary, Self.pendingRetry)
+        }
+    }
+}
+
+extension CheckScheduler {
+    /// How often the app checks back while another process has the checks, to
+    /// refresh what it shows and to notice when they come back to it.
+    public static let handbackWindow: TimeInterval = 30
+
+    /// The app's wait before its next check, given what the last one did,
+    /// whether the helper is enabled now, and the status the app shows.
+    ///
+    /// While the helper is enabled, the app checks back within the handback
+    /// window. So it does after a check that found another process had the
+    /// checks (the app asked the helper, or the coordinator skipped its pass
+    /// for them), whatever the registration reads now: approval can end, and
+    /// the checks come back, between the two (Codex-F1 on fahlman/Kite#19).
+    /// Otherwise it waits for the status's due date, which keeps credential
+    /// blocks and server cooldowns.
+    public static func appDelay(after outcome: Outcome?, helperEnabled: Bool, status: UpdateStatus,
+                                configuration: Configuration, now: Date = Date()) -> TimeInterval {
+        switch outcome {
+        case .delegated?, .checked(.skipped(_, because: .notOwner))?: handbackWindow
+        default: helperEnabled ? handbackWindow : status.scheduledDelay(configuration: configuration, now: now)
         }
     }
 }

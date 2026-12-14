@@ -39,8 +39,8 @@ import Testing
         let pass = try PassHarness(); defer { pass.remove() }
         var status = UpdateStatus(); status.cooldownUntil = pass.now.addingTimeInterval(3_600)
         try pass.store.save(status)
-        #expect(try await pass.coordinator().check().kind == .throttled)
-        #expect(try await pass.coordinator().check(manual: true).kind == .throttled)
+        #expect(try await pass.coordinator().check().kind == .coolingDown)
+        #expect(try await pass.coordinator().check(manual: true).kind == .coolingDown)
         #expect(await pass.services.requests.isEmpty)
         #expect(try pass.store.status().lastCheck == nil)
     }
@@ -102,14 +102,14 @@ import Testing
         let pass = try PassHarness(); defer { pass.remove() }
         await pass.services.answer(one, with: HTTPResponse(data: Data(), status: 429, retryAfter: "600"))
         let result = try await pass.coordinator().check()
-        #expect(result.kind == .throttled)
+        #expect(result.kind == .rateLimited)
         let status = result.status
         let cooldown = try #require(status.cooldownUntil)
         #expect(cooldown > pass.now.addingTimeInterval(500))
         #expect(status.outcomes.map(\.result) == [.failed(.rateLimited(cooldown)), .notCompleted(.rateLimited(cooldown))])
         #expect(await pass.services.listedNames == [one])
         #expect(await pass.services.patches == 0)
-        #expect(try await pass.coordinator().check(manual: true).kind == .throttled)
+        #expect(try await pass.coordinator().check(manual: true).kind == .coolingDown)
         #expect(await pass.services.listedNames == [one])
     }
 
@@ -267,9 +267,132 @@ import Testing
             #expect(await pass.services.discoveries == 1)
             #expect(await pass.services.listedNames == [one, two])
         case .cooldown:
-            #expect(first == .throttled && second == .throttled)
+            #expect(first == .coolingDown && second == .coolingDown)
             #expect(await pass.services.requests.isEmpty)
         }
+    }
+
+    /// Codex-F4 on fahlman/Kite#19: while the server's saved limit holds, path
+    /// changes bring a fresh check every ten seconds. Each reads the limit and
+    /// sends nothing, and the retry still comes when the limit ends, long before
+    /// the next check is due: no discovery until then, and one then.
+    @MainActor @Test func savedLimitIsRetriedWhenItEnds() async throws {
+        let pass = try PassHarness(); defer { pass.remove() }
+        let timers = SchedulerHarness()
+        // Each check's coordinator reads the harness's clock.
+        let scheduler = timers.makeScheduler(
+            check: { manual, fresh in
+                .checked(try await pass.coordinator(at: timers.now).check(manual: manual, freshContext: fresh))
+            },
+            cancelPass: {})
+        defer { timers.close(scheduler) }
+        // A completed pass makes the next check due in five minutes. Then the
+        // server limits checks for one.
+        _ = try await pass.coordinator(at: timers.now).check()
+        var limited = try pass.store.status()
+        let end = timers.now.addingTimeInterval(60)
+        limited.cooldownUntil = end
+        try pass.store.save(limited)
+        let discoveries = await pass.services.discoveries
+
+        for change in 0..<6 {
+            if change > 0 { timers.advance(by: 9) }
+            await scheduler.networkChanged()
+            #expect(await timers.next() == .cancellingPass)
+            #expect(await timers.next() == .waiting(1))
+            timers.fire()
+            #expect(await timers.next() == .checking(manual: false, fresh: true))
+            #expect(await timers.next() == .waiting(end.timeIntervalSince(timers.now)))
+        }
+        #expect(await pass.services.discoveries == discoveries)
+        timers.fire()
+        #expect(timers.now == end)
+        #expect(await timers.next() == .checking(manual: false, fresh: true))
+        #expect(await timers.next() == .waiting(SchedulerHarness.ordinaryDelay))
+        #expect(!scheduler.changePending)
+        #expect(await pass.services.discoveries == discoveries + 1)
+    }
+
+    enum Handback: CaseIterable, Sendable { case beforeTheReply, afterAnOwnershipSkip }
+
+    /// Codex-F1 on fahlman/Kite#19: the checks come back to the app just after
+    /// its check found that the helper had them. Approval for the helper ends
+    /// before the app reads the helper's reply, or the coordinator skipped the
+    /// app's pass because the helper had the checks for a moment. With the
+    /// settings unchanged and the next check due in five minutes, the app's own
+    /// delay rule checks back within its handback window, and that check
+    /// discovers the address here.
+    @MainActor @Test(arguments: Handback.allCases)
+    func checksHandedBackToTheAppComeSoon(_ handback: Handback) async throws {
+        let pass = try PassHarness(); defer { pass.remove() }
+        let app = AppSide()
+        let coordinator = pass.coordinator(ownership: { await app.ownsChecks() })
+        // A completed pass makes the next check due in five minutes.
+        _ = try await coordinator.check()
+        let discoveries = await pass.services.discoveries
+        let timers = SchedulerHarness()
+        let scheduler = timers.makeScheduler(
+            // As the app's check does: ask the helper while it's enabled, and
+            // otherwise run the pass here.
+            check: { manual, fresh in
+                if app.helperEnabled {
+                    // The helper answers, and approval for it ends before the
+                    // app takes in the answer.
+                    let reply = try pass.store.status()
+                    app.helperEnabled = false
+                    app.shown = reply
+                    return .delegated
+                }
+                let result = try await coordinator.check(manual: manual, freshContext: fresh)
+                app.shown = result.status
+                return .checked(result)
+            },
+            delay: { outcome in
+                CheckScheduler.appDelay(after: outcome, helperEnabled: app.helperEnabled, status: app.shown,
+                                        configuration: pass.configuration, now: pass.now)
+            },
+            cancelPass: { await coordinator.cancel() })
+        defer { timers.close(scheduler) }
+        switch handback {
+        case .beforeTheReply: app.helperEnabled = true
+        case .afterAnOwnershipSkip: app.helperHasNextQuestion = true
+        }
+
+        await scheduler.networkChanged()
+        #expect(await timers.next() == .cancellingPass)
+        #expect(await timers.next() == .waiting(1))
+        timers.fire()
+        #expect(await timers.next() == .checking(manual: false, fresh: true))
+        #expect(await timers.next() == .waiting(CheckScheduler.handbackWindow))
+        #expect(scheduler.changePending)
+        #expect(await pass.services.discoveries == discoveries)
+
+        timers.fire()
+        #expect(await timers.next() == .checking(manual: false, fresh: true))
+        // The pass settles the change, and the next check is due in five minutes.
+        #expect(await timers.next() == .waiting(Double(pass.configuration.updateIntervalSeconds)))
+        #expect(!scheduler.changePending)
+        #expect(await pass.services.discoveries == discoveries + 1)
+    }
+
+    /// Codex-O2 on fahlman/Kite#19: how a pass that ran ended decides its
+    /// result. One that stopped before it finished on its network, a timeout
+    /// included, is interrupted, so it settles no network change.
+    @Test func passResultFollowsHowThePassEnded() {
+        func result(after summary: UpdateStatus.Summary) -> PassResult {
+            var status = UpdateStatus(); status.summary = summary
+            return PassResult(ran: status)
+        }
+        for reason in [DDNSError.timeout, .networkChanged, .cancelled] {
+            #expect(result(after: .stopped(reason)).kind == .interrupted)
+        }
+        let until = Date(timeIntervalSinceReferenceDate: 1_000_000)
+        guard case .rateLimited(_, let limit) = result(after: .stopped(.rateLimited(until))) else {
+            Issue.record("A pass the server limited isn't rate limited."); return
+        }
+        #expect(limit == until)
+        #expect(result(after: .stopped(.authentication)).kind == .completed)
+        #expect(result(after: .allMatch).kind == .completed)
     }
 }
 
@@ -381,13 +504,14 @@ private actor Recorder<Value: Sendable> {
 }
 
 private extension PassResult {
-    enum Kind: Equatable { case completed, skipped, throttled, interrupted }
+    enum Kind: Equatable { case completed, skipped, coolingDown, rateLimited, interrupted }
     /// The result without its status, for comparing.
     var kind: Kind {
         switch self {
         case .completed: .completed
         case .skipped: .skipped
-        case .throttled: .throttled
+        case .coolingDown: .coolingDown
+        case .rateLimited: .rateLimited
         case .interrupted: .interrupted
         }
     }
@@ -419,6 +543,20 @@ private actor Ownership {
         }
     }
     func restore() { owns = true }
+}
+
+/// What the app's check and delay rule read: whether the helper is enabled, and
+/// the status the app shows. The helper can also have the checks for just the
+/// coordinator's next ownership question, as when approval comes and goes during
+/// the app's own check.
+@MainActor private final class AppSide {
+    var helperEnabled = false
+    var shown = UpdateStatus()
+    var helperHasNextQuestion = false
+    func ownsChecks() -> Bool {
+        if helperHasNextQuestion { helperHasNextQuestion = false; return false }
+        return !helperEnabled
+    }
 }
 
 /// Holds each ownership question until the test opens the gate, then answers

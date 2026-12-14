@@ -57,7 +57,11 @@ final class AppModel {
                     guard let self else { throw CancellationError() }
                     return try await self.performCheck(manual: manual, fresh: fresh, coordinator: coordinator)
                 },
-                delay: { [weak self] _ in self?.ordinaryDelay() ?? CheckScheduler.pendingRetry },
+                delay: { [weak self] outcome in
+                    guard let self else { return CheckScheduler.pendingRetry }
+                    return CheckScheduler.appDelay(after: outcome, helperEnabled: self.service.status == .enabled,
+                                                   status: self.status, configuration: self.configuration)
+                },
                 cancelPass: { await coordinator.cancel() })
             try await load()
             ready = true
@@ -138,12 +142,6 @@ final class AppModel {
             else { helperMessage = DDNSError(error).message }
             throw error
         }
-    }
-    /// The app's wait before its next check. The scheduler shortens it while a
-    /// network change is pending.
-    private func ordinaryDelay() -> TimeInterval {
-        // The UI's timer only refreshes health when the helper owns scheduling.
-        service.status == .enabled ? 30 : status.scheduledDelay(configuration: configuration)
     }
     func save(_ draft: Configuration, token: String? = nil, removeToken: Bool = false) async {
         guard let store, !isSaving else { return }

@@ -15,19 +15,28 @@ public protocol NetworkEligibility: Sendable {
 /// What one call to `UpdateCoordinator.check` did. Only a completed pass
 /// settles a network change (fahlman/Kite#18).
 public enum PassResult: Sendable {
+    /// Why no pass ran.
+    public enum Skip: Sendable {
+        /// Another process owns the checks.
+        case notOwner
+        /// A credential block held back a check that wasn't manual.
+        case credentialBlock
+        /// The next check isn't due.
+        case notDue
+    }
     /// A pass ran on the current network and reached its result, whatever each
     /// record's outcome. So did one stopped by a credential problem or an
     /// ineligible network: a retry soon on the same network can't change either,
     /// and each has its own way back, an edit or a manual check, or the network
     /// observer's next change.
     case completed(UpdateStatus)
-    /// No pass ran, and the saved status is unchanged: another process owns the
-    /// checks, a credential block held back a check that wasn't manual, or the
-    /// next check isn't due.
-    case skipped(UpdateStatus)
-    /// The server limits checks until `until`: its cooldown held this check
-    /// back, or it limited the pass.
-    case throttled(UpdateStatus, until: Date)
+    /// No pass ran, and the saved status is unchanged.
+    case skipped(UpdateStatus, because: Skip)
+    /// The server's saved limit held this check back until `until`. No request
+    /// was sent, so reading the limit again doesn't make it a new one.
+    case coolingDown(UpdateStatus, until: Date)
+    /// The server limited this pass until `until`.
+    case rateLimited(UpdateStatus, until: Date)
     /// A pass started but didn't finish on the network it started on: the
     /// network or the checks' owner changed, it was cancelled, or it ran out of
     /// time.
@@ -36,14 +45,15 @@ public enum PassResult: Sendable {
     /// The status the pass left, or the saved one if none ran.
     public var status: UpdateStatus {
         switch self {
-        case .completed(let status), .skipped(let status), .throttled(let status, _), .interrupted(let status): status
+        case .completed(let status), .skipped(let status, _), .coolingDown(let status, _),
+             .rateLimited(let status, _), .interrupted(let status): status
         }
     }
 
     /// How a pass that ran ended.
     init(ran status: UpdateStatus) {
         switch status.summary {
-        case .stopped(.rateLimited(let until)): self = .throttled(status, until: until)
+        case .stopped(.rateLimited(let until)): self = .rateLimited(status, until: until)
         case .stopped(.networkChanged), .stopped(.cancelled), .stopped(.timeout): self = .interrupted(status)
         default: self = .completed(status)
         }
@@ -133,11 +143,11 @@ public actor UpdateCoordinator {
         defer { withExtendedLifetime(lock) {} }
         let config = try store.configuration()
         var status = try store.status()
-        guard await ownership(), role != .helper || config.backgroundUpdatesRequested else { return .skipped(status) }
+        guard await ownership(), role != .helper || config.backgroundUpdatesRequested else { return .skipped(status, because: .notOwner) }
         let now = dependencies.now()
-        if let until = status.cooldownUntil, until > now { return .throttled(status, until: until) }
-        if status.blockedRevision == config.revision, !manual { return .skipped(status) }
-        if !manual, !freshContext, status.configurationRevision == config.revision, let due = status.nextDue, due > now { return .skipped(status) }
+        if let until = status.cooldownUntil, until > now { return .coolingDown(status, until: until) }
+        if status.blockedRevision == config.revision, !manual { return .skipped(status, because: .credentialBlock) }
+        if !manual, !freshContext, status.configurationRevision == config.revision, let due = status.nextDue, due > now { return .skipped(status, because: .notDue) }
         let records = config.records.filter(\.enabled)
         status.configurationRevision = config.revision; status.runID = UUID()
         status.lastCheck = now; status.outcomes = []; status.cooldownUntil = nil

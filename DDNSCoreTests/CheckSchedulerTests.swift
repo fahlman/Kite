@@ -90,7 +90,7 @@ struct CheckSchedulerTests {
         #expect(await harness.next() == .waiting(1))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        harness.finishCheck(reason == .delegated ? .delegated : .checked(.skipped(UpdateStatus())))
+        harness.finishCheck(reason == .delegated ? .delegated : .checked(.skipped(UpdateStatus(), because: .credentialBlock)))
         #expect(await harness.next() == .waiting(SchedulerHarness.ordinaryDelay))
         #expect(scheduler.changePending)
         harness.fire()
@@ -175,7 +175,7 @@ struct CheckSchedulerTests {
         #expect(await harness.next() == .waiting(1))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        harness.finishCheck(.checked(.throttled(UpdateStatus(), until: harness.now.addingTimeInterval(600))))
+        harness.finishCheck(.checked(.coolingDown(UpdateStatus(), until: harness.now.addingTimeInterval(600))))
         #expect(await harness.next() == .waiting(600))
         #expect(scheduler.changePending)
         harness.fire()
@@ -183,9 +183,10 @@ struct CheckSchedulerTests {
     }
 
     /// Codex-F4: after a server limit, the first retry comes as soon as the
-    /// server and the host allow. Limits in a row back off, up to the host's own
-    /// wait, and no retry comes before the server allows, however short or long
-    /// its limits. Once a pass completes, a later limit gets a prompt retry again.
+    /// server and the host allow. Each further limit doubles the wait, up to the
+    /// host's own, and no retry comes before the server allows, however short or
+    /// long its limits. Once a pass completes, a later limit gets a prompt retry
+    /// again.
     @Test func repeatedLimitsBackOff() async {
         let harness = SchedulerHarness(), scheduler = harness.makeScheduler(minimumDelay: 5)
         defer { harness.close(scheduler) }
@@ -206,7 +207,7 @@ struct CheckSchedulerTests {
             #expect(await harness.next() == .checking(manual: false, fresh: true))
             let started = harness.now
             harness.advance(by: 2)
-            harness.finishCheck(.checked(.throttled(UpdateStatus(), until: started.addingTimeInterval(limit.seconds))))
+            harness.finishCheck(.checked(.rateLimited(UpdateStatus(), until: started.addingTimeInterval(limit.seconds))))
             #expect(await harness.next() == .waiting(limit.wait))
             #expect(scheduler.changePending)
         }
@@ -220,8 +221,58 @@ struct CheckSchedulerTests {
         #expect(await harness.next() == .waiting(1))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        harness.finishCheck(.checked(.throttled(UpdateStatus(), until: harness.now.addingTimeInterval(1))))
+        harness.finishCheck(.checked(.rateLimited(UpdateStatus(), until: harness.now.addingTimeInterval(1))))
         #expect(await harness.next() == .waiting(5))
+    }
+
+    /// Codex-F4 on fahlman/Kite#19: a check that reads the server's saved limit
+    /// again sends nothing, so it neither counts as a limit nor moves the retry.
+    /// Here path changes every ten seconds read one limit five times, and the
+    /// retry still comes when it ends. Limits the server sets after that still
+    /// back off, and reading one of them keeps its retry too.
+    @Test func rereadingALimitKeepsItsRetryTime() async {
+        let harness = SchedulerHarness(), scheduler = harness.makeScheduler()
+        defer { harness.close(scheduler) }
+        await scheduler.networkChanged()
+        #expect(await harness.next() == .cancellingPass)
+        #expect(await harness.next() == .waiting(1))
+        harness.fire()
+        #expect(await harness.next() == .checking(manual: false, fresh: true))
+        var end = harness.now.addingTimeInterval(60)
+        harness.finishCheck(.checked(.rateLimited(UpdateStatus(), until: end)))
+        #expect(await harness.next() == .waiting(60))
+        // Each fresh check comes a second after its path change.
+        func reread(after seconds: TimeInterval, until limit: Date) async {
+            harness.advance(by: seconds - 1)
+            await scheduler.networkChanged()
+            #expect(await harness.next() == .cancellingPass)
+            #expect(await harness.next() == .waiting(1))
+            harness.fire()
+            #expect(await harness.next() == .checking(manual: false, fresh: true))
+            harness.finishCheck(.checked(.coolingDown(UpdateStatus(), until: limit)))
+        }
+        for _ in 1...5 {
+            await reread(after: 10, until: end)
+            #expect(await harness.next() == .waiting(end.timeIntervalSince(harness.now)))
+        }
+        harness.fire()
+        #expect(harness.now == end)
+        #expect(await harness.next() == .checking(manual: false, fresh: true))
+        // The server limits that retry for 20 seconds. As its second limit,
+        // the retry after it waits 30.
+        end = harness.now.addingTimeInterval(20)
+        harness.finishCheck(.checked(.rateLimited(UpdateStatus(), until: end)))
+        #expect(await harness.next() == .waiting(CheckScheduler.pendingRetry))
+        let retry = harness.now.addingTimeInterval(CheckScheduler.pendingRetry)
+        await reread(after: 10, until: end)
+        #expect(await harness.next() == .waiting(retry.timeIntervalSince(harness.now)))
+        harness.fire()
+        #expect(harness.now == retry)
+        #expect(await harness.next() == .checking(manual: false, fresh: true))
+        // A third limit doubles the wait.
+        harness.finishCheck(.checked(.rateLimited(UpdateStatus(), until: harness.now.addingTimeInterval(1))))
+        #expect(await harness.next() == .waiting(2 * CheckScheduler.pendingRetry))
+        #expect(scheduler.changePending)
     }
 
     /// Codex-F2: when two requests each wait for the pass to end, the newer one
@@ -312,10 +363,11 @@ final class SchedulerHarness {
     ///   than ending at once.
     init(holdingCancellations: Bool = false) { holdsCancellations = holdingCancellations }
 
-    /// A scheduler whose clock and waits are this harness's. So are its checks,
-    /// unless `check` and `cancelPass` give real ones. Either way, each check
-    /// and each cancellation is recorded.
+    /// A scheduler whose clock and waits are this harness's. So are its checks
+    /// and its host's delays, unless `check`, `delay` and `cancelPass` give real
+    /// ones. Either way, each check and each cancellation is recorded.
     func makeScheduler(minimumDelay: TimeInterval = 1, check: CheckScheduler.Check? = nil,
+                       delay: CheckScheduler.Delay? = nil,
                        cancelPass: (@MainActor () async -> Void)? = nil) -> CheckScheduler {
         CheckScheduler(
             check: { manual, fresh in
@@ -323,7 +375,7 @@ final class SchedulerHarness {
                 if let check { return try await check(manual, fresh) }
                 return try await withCheckedContinuation { self.checks.append($0) }.get()
             },
-            delay: { outcome in outcome == nil ? Self.failureDelay : Self.ordinaryDelay },
+            delay: delay ?? { outcome in outcome == nil ? Self.failureDelay : Self.ordinaryDelay },
             cancelPass: {
                 self.record(.cancellingPass)
                 if let cancelPass { await cancelPass() } else { await self.cancelPass() }
