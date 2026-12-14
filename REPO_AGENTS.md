@@ -171,7 +171,7 @@ Bootstrap approved by Ryan's “build!” on 2026-11-30. Product name: Kite,
 built as `Kite.app` by the `Kite` target and module;
 repository `fahlman/Kite`; tracked project `Kite.xcodeproj`;
 targets/modules `Kite`, `KiteCore`, `KiteHelper`, and `KiteCoreTests`. The
-engine is the `KiteEngine` module from the private package `fahlman/KiteEngine`
+engine is the `KiteEngine` module from the public package `fahlman/KiteEngine`
 (primary checkout `/Users/ryan/Developer/KiteEngine`), which the project pins to
 an exact commit. Ryan split it out on 2026-12-09 so other Mac apps can use the
 engine without Kite's menu bar design. Its own tests, including the
@@ -338,7 +338,7 @@ bundled Swift. Shared scheme: Kite.
 
 Kite's one package, KiteEngine, is pinned in `Kite.xcodeproj` to an exact
 commit (`kind = revision`), never a branch, version range or local path.
-Resolving it needs read access to the private `fahlman/KiteEngine` repository.
+Xcode fetches it from the public `fahlman/KiteEngine` repository.
 The pin is the record: `Package.resolved` is ignored, as in SwiftGuard. Kite's
 `main` pins only a reviewed commit on KiteEngine's `main`. When a change moves
 the pin, also run KiteEngine's `swift test` at the pinned commit (see its
