@@ -371,6 +371,67 @@ tested and reverted to a clean tree, then a repeat. Times and exit codes are in
 
 Not covered: the same as the section above.
 
+## Network-change second review fixes
+
+Work item: Codex's review 6325964233 of `31a234e` on
+[fahlman/Kite#19](https://github.com/fahlman/Kite/pull/19), with the required
+findings Codex-F4 and Codex-F1 and the optional Codex-O2. Same owner, branch and
+evidence home as the sections above.
+
+These attempts ran on 2026-12-14 from 07:22 to 07:23 UTC, with the same
+toolchain, SDK, minimum macOS and commands as above. The manager session granted
+the time, booked as `claude-kite-19-review-2` on AgentGuidelines#22, which had
+no other active reservation. No token, Cloudflare request or DNS write was
+involved. Nothing was launched, installed or registered.
+
+Four new patches each put back one fault this review found. Each patch's first
+line names its finding:
+- J (F4): reading a saved limit again counts as a new limit.
+- K (F4): reading a saved limit again restarts its retry delay.
+- L (F1): the app's wait follows only the registration it reads after its
+  check, as before this fix.
+- M (O2): a pass that ran out of time counts as completed.
+
+The first round's patches ran again on this code. D, E, F, H and I applied
+unchanged. C-new and G-new carry C's and G's faults onto the new scheduler
+code.
+
+`run-19-round3.sh` ran the round on clean commit `ef20fc2`. It built and
+tested, applied, tested and reverted each patch to a clean tree, then ran a
+repeat. Times and exit codes are in `runs-19-round3.txt`.
+
+- Build 12 and Test 12: clean commit `ef20fc2`, both exit 0. 50 tests in seven
+  suites passed. The only warnings were the two known ones: the App Intents
+  metadata notice and the unstripped signed helper. Raw: `build-12.log`,
+  `test-12.log`, `build-12-env.txt`.
+- Mutations on `ef20fc2`: all eleven exit 65, each with no compile error. Only
+  these failed:
+  - J: `rereadingALimitKeepsItsRetryTime` and `savedLimitIsRetriedWhenItEnds`
+    (14 issues);
+  - K: `rereadingALimitKeepsItsRetryTime` (2 issues);
+  - L: `checksHandedBackToTheAppComeSoon`, both cases (2 issues);
+  - M: `passResultFollowsHowThePassEnded` (1 issue);
+  - C-new: `checkWithoutAPassHereLeavesTheChangePending` (both cases),
+    `unfinishedFreshCheckRetriesFresh` (interrupted case),
+    `checksThatComeBackAreFresh` (both cases) and
+    `checksHandedBackToTheAppComeSoon` (both cases) (20 issues);
+  - D: `newerRequestPlansWhicheverCancellationEndsFirst` and
+    `stopDuringCancellationHolds` (3 issues);
+  - E: `replacedWakeStartsNoCheck` (2 issues);
+  - F: `manualCheckThatJoinsASkippedPassStillRuns`, credential-block case (3
+    issues);
+  - G-new: `repeatedLimitsBackOff` and `rereadingALimitKeepsItsRetryTime` (8
+    issues);
+  - H: `repeatedLimitsBackOff` (2 issues);
+  - I: `cancelledCallerStartsNoPass` (3 issues).
+
+  Raw: `mutation-J-r3.log` to `mutation-I-r3.log`.
+- Repeat 13: `ef20fc2`, with Repeat 10's limited command and 50 iterations.
+  Exit 0. All 50 repetitions of the 30 tests passed (1,050 parameterized cases),
+  with no issues. Raw: `repeat-13.log`.
+
+Not covered: the same as the sections above, and no real approval change.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
