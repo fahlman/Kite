@@ -3,7 +3,7 @@
 ## Status and owning documents
 
 Implementation is in progress on `codex/native-app` in the isolated Codex
-checkout. Private repository: https://github.com/fahlman/DDNS; work item #1.
+checkout. Repository: https://github.com/fahlman/DDNS; work item #1.
 A tracked Xcode project now contains the app, static shared core, helper, and
 Swift Testing target. Distribution and independent review remain pending.
 
@@ -236,7 +236,7 @@ light/dark appearance, and localization support in applicable features.
 
 ## Remaining product and release decisions
 
-Bootstrap followed `creating-a-project.md`. The tracked project, private repository,
+Bootstrap followed `creating-a-project.md`. The tracked project, source repository,
 and signed development identities now exist. The helper is an embedded background-only
 app wrapper so it can carry the profile required for shared Keychain access; its
 LaunchAgent still uses SMAppService. The public display name need not match these
