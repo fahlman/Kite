@@ -3,7 +3,7 @@
 ## Status and owning documents
 
 Implementation is in progress on `codex/native-app` in the isolated Codex
-checkout. Private repository: https://github.com/fahlman/DDNS; work item #1.
+checkout. Repository: https://github.com/fahlman/DDNS; work item #1.
 A tracked Xcode project now contains the app, static shared core, helper, and
 Swift Testing target. Distribution and independent review remain pending.
 
@@ -17,7 +17,7 @@ Swift Testing target. Distribution and independent review remain pending.
 
 ## Purpose, scope, and identity
 
-Build a proprietary, closed-source Cloudflare Dynamic DNS updater in Swift,
+Build an MIT-licensed Cloudflare Dynamic DNS updater in Swift,
 presented as a native SwiftUI menu bar app. An optional per-user background
 helper performs scheduled updates while the UI app is closed.
 
@@ -36,10 +36,12 @@ helper performs scheduled updates while the UI app is closed.
 - Record creation, record deletion, a CLI, other providers, Intel builds, and
   support for macOS versions below the recorded minimum are outside the
   first-release scope.
-- Approved private source repository: **`fahlman/DDNS`**. Created private during bootstrap.
-  Keep source/history there and use a separate public download repository for
-  packaged apps and public release material. Proposed public destination:
-  `fahlman/DDNS-Releases`, pending Ryan's choice.
+- Approved source repository: **`fahlman/DDNS`**, created during bootstrap.
+  Keep source/history there. A separate public download repository for packaged
+  apps and public release material was proposed to keep downloads reachable
+  while source access was restricted. Ryan will decide whether downloads need a
+  separate repository and, if so, its name; the proposal was
+  `fahlman/DDNS-Releases`.
 - Approved app bundle identifier: **`com.fahlsing.DDNS`**. The display name does
   not need to match it. Keep this technical identity stable across branding
   changes; internal Xcode project, module, target, and scheme names may also be
@@ -58,9 +60,11 @@ helper performs scheduled updates while the UI app is closed.
   Use App Sandbox with minimal capabilities in both builds. The Mac App Store
   build cannot resolve a capability problem by disabling its sandbox; bring any
   demonstrated design constraint back to Ryan.
-- Approved licensing choice: **no open-source license**. Do not add a source-code
-  `LICENSE` file or describe the app as open source or public domain. Source
-  remains private despite the app being free to download and use.
+- Approved licensing choice: the **MIT License**, in `LICENSE` with the line
+  "Copyright (c) 2026 Ryan Fahlsing". Ryan chose it on 2026-12-13
+  ([fahlman/Kite#20](https://github.com/fahlman/Kite/issues/20)), replacing his
+  earlier choice of no open-source license. Making the repository public follows
+  the separate steps in that issue. The app stays free to download and use.
 - No third-party dependencies have been selected.
 
 The plan records the naming review, the rejected names, and supporting sources.
@@ -68,8 +72,8 @@ Aerostat is an independent product name: describe Cloudflare compatibility
 factually, with appropriate attribution, and give the app an original icon. The
 menu bar shows the SF Symbol `balloon`, and a distinct symbol while a check runs.
 The name does not reopen the approved `com.fahlsing.DDNS` bundle identifier or
-private `fahlman/DDNS` source destination. Confirm the public download repository
-name before creating that separate repository. The name's informal checks are in
+`fahlman/DDNS` source destination. If Ryan chooses a separate download
+repository, confirm its name before creating it. The name's informal checks are in
 fahlman/DDNS#3; it is not cleared until the official USPTO search is run and the
 name is reserved in App Store Connect, both before public release.
 
@@ -155,7 +159,7 @@ minimum are distinct settings, not a requirement for an unshipped 27.2.1 SDK.
 
 Bootstrap approved by Ryan's “build!” on 2026-11-30. Product name: Aerostat,
 built as `Aerostat.app` by the `DDNS` target, whose module name stays `DDNS`;
-repository `fahlman/DDNS` (private); tracked project `DDNS.xcodeproj`;
+repository `fahlman/DDNS`; tracked project `DDNS.xcodeproj`;
 targets/modules `DDNS`, `DDNSCore`, `DDNSHelper`, and `DDNSCoreTests`, plus
 the test-only command-line tool `DDNSTestLockHolder`, which the lock test
 launches as a second process and which is never shipped.
@@ -170,7 +174,7 @@ Both executable targets use App Sandbox, outgoing network access, the App
 Group, and shared Keychain access. Neither requests location access: the
 designated-network match doesn't use the Wi-Fi name, which macOS shows only to
 a process with Location permission, and the helper can't get that permission.
-The public download repository remains uncreated.
+No separate download repository has been created.
 
 Module responsibilities:
 
@@ -189,10 +193,11 @@ separate state; an enabled service alone is not evidence that it is running.
 
 `Status.plist` is schema version 2, which saves typed reasons; version 1, from
 development builds before fahlman/DDNS#2's fixes, saved English sentences.
-The next check rebuilds the status, so a file from an older version reads as no
-status and is replaced. A cooldown or block it held is lost, which costs at most
-one extra check. A newer version's file is kept and not read, as the plan
-requires.
+A file from an older version keeps only its scheduling guards: a server
+cooldown, a credential or settings block, and the due date of the settings it
+last checked, which every check must honor. Its sentences aren't read, and the
+next check replaces them. A newer version's file is kept and not read, as the
+plan requires.
 
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
 dedicated Settings scene. Aerostat is one menu-bar-only app, as SwiftGuard is
@@ -274,15 +279,15 @@ Cloudflare's screens (fahlman/DDNS#8).
 
 ## Remaining product and release decisions
 
-Bootstrap followed `creating-a-project.md`. The tracked project, private repository,
+Bootstrap followed `creating-a-project.md`. The tracked project, source repository,
 and signed development identities now exist. The helper is an embedded background-only
 app wrapper so it can carry the profile required for shared Keychain access; its
 LaunchAgent still uses SMAppService. The public display name, Aerostat, doesn't
 need to match these identifiers.
 
-One naming decision remains in the plan: the public download repository name
-(proposed `fahlman/DDNS-Releases`). It is independent of approved app identity
-`com.fahlsing.DDNS` and private source destination `fahlman/DDNS`.
+One decision remains in the plan: whether downloads need a separate public
+repository (proposed `fahlman/DDNS-Releases`). It is independent of approved
+app identity `com.fahlsing.DDNS` and source destination `fahlman/DDNS`.
 
 The plan now defines native persistence, scheduler ownership and transitions,
 runtime-health reporting, bounded retries and intervals, both network policies
@@ -298,8 +303,8 @@ Use one codebase and the same DDNS features for both distribution channels.
 Validate each channel's signing/provisioning, helper lifecycle, shared storage,
 and Keychain access, including replacement between channels. Direct downloads
 use Developer ID signing, hardened runtime, and notarization, with public GitHub
-releases hosted separately from the private source repository. Keep private
-source/history out of public release assets and repository contents. Mac App Store
+releases. Ryan will decide whether those releases live in a separate download
+repository. Mac App Store
 builds use store signing/submission and store-delivered updates. Exact release
 commands remain pending distribution acceptance and publication approval.
 
