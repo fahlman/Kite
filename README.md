@@ -2,9 +2,10 @@
 
 Aerostat is a native macOS menu bar app that keeps existing Cloudflare A and
 AAAA records aligned with the Mac’s current public addresses. The repository,
-Xcode project, targets and bundle identifier keep the name DDNS. Source is
-private and proprietary; the app is planned to be free through both direct
-downloads and the Mac App Store. This is a development build.
+Xcode project, targets and bundle identifier keep the name DDNS. The app is
+planned to be free through both direct downloads and the Mac App Store. This is
+a development build. Its source code is licensed under the
+[MIT License](LICENSE).
 
 ## Build and run
 
