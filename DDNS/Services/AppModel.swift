@@ -104,6 +104,8 @@ final class AppModel {
     }
     /// One check for the scheduler. With background updates on, the helper runs
     /// the checks, and this only asks it to check (manual) or reads its status.
+    /// When a newer request replaces the check, the scheduler cancels its task.
+    /// What the check learns after that is out of date, so it shows none of it.
     private func performCheck(manual: Bool, fresh: Bool, coordinator: UpdateCoordinator) async throws -> CheckScheduler.Outcome {
         // A save or a token test holds the lock, and plans the next check when it ends.
         guard !isSaving, !testingToken else { throw DDNSError.busy }
@@ -113,6 +115,7 @@ final class AppModel {
             registration = service.status
             if registration == .enabled {
                 let reply = try await HelperClient.send(HelperRequest(manual ? .check : .status, revision: configuration.revision))
+                try Task.checkCancellation()
                 guard reply.accepted else { throw DDNSError.networkChanged }
                 helperResponding = true
                 helperMessage = reply.credentialAvailable ? "Background helper is responding and can read the saved token." : "Background helper is responding. Its token is unavailable."
@@ -121,13 +124,15 @@ final class AppModel {
             }
             helperResponding = false
             helperMessage = registration == .requiresApproval ? "Allow DDNS in Login Items. Updates currently run only while this app is open." : "Updates run while DDNS is open."
-            status = try await coordinator.check(manual: manual, freshContext: fresh)
-            return .checked(status)
-        } catch is CancellationError {
-            // Coalescing a newer network/lifecycle trigger deliberately cancels
-            // the old request; it is not an actionable failure for the user.
-            throw CancellationError()
+            let result = try await coordinator.check(manual: manual, freshContext: fresh)
+            try Task.checkCancellation()
+            status = result.status
+            return .checked(result)
         } catch {
+            // Coalescing a newer network/lifecycle trigger deliberately cancels
+            // the old request; it is not an actionable failure for the user, and
+            // a failure that comes after it is out of date.
+            if error is CancellationError || Task.isCancelled { throw CancellationError() }
             if registration == .enabled { helperResponding = false }
             if manual { errorMessage = DDNSError(error).message }
             else { helperMessage = DDNSError(error).message }

@@ -38,11 +38,14 @@ final class HelperHost {
         scheduler = CheckScheduler(
             check: { manual, fresh in try await .checked(coordinator.check(manual: manual, freshContext: fresh)) },
             delay: { outcome in
-                // A finished check waits for its due date, at least five seconds; a failed one retries in 30.
-                guard case .checked(let status)? = outcome, let configuration = try? store.configuration() else { return 30 }
-                return max(5, status.scheduledDelay(configuration: configuration))
+                // A check waits for its due date; a failed one retries in 30 seconds.
+                guard case .checked(let result)? = outcome, let configuration = try? store.configuration() else { return 30 }
+                return result.status.scheduledDelay(configuration: configuration)
             },
-            cancelPass: { await coordinator.cancel() })
+            cancelPass: { await coordinator.cancel() },
+            // Whatever a due date or a server limit says, the helper's checks
+            // come at least five seconds apart.
+            minimumDelay: 5)
     }
     func start() async {
         do {

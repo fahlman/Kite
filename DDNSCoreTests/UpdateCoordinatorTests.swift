@@ -39,8 +39,8 @@ import Testing
         let pass = try PassHarness(); defer { pass.remove() }
         var status = UpdateStatus(); status.cooldownUntil = pass.now.addingTimeInterval(3_600)
         try pass.store.save(status)
-        _ = try await pass.coordinator().check()
-        _ = try await pass.coordinator().check(manual: true)
+        #expect(try await pass.coordinator().check().kind == .throttled)
+        #expect(try await pass.coordinator().check(manual: true).kind == .throttled)
         #expect(await pass.services.requests.isEmpty)
         #expect(try pass.store.status().lastCheck == nil)
     }
@@ -50,7 +50,7 @@ import Testing
         _ = try await pass.coordinator().check()
         let first = await pass.services.listedNames.count
         #expect(first == 2)
-        _ = try await pass.coordinator(at: pass.now.addingTimeInterval(299)).check()
+        #expect(try await pass.coordinator(at: pass.now.addingTimeInterval(299)).check().kind == .skipped)
         #expect(await pass.services.listedNames.count == first)
         _ = try await pass.coordinator(at: pass.now.addingTimeInterval(301)).check()
         #expect(await pass.services.listedNames.count == first + 2)
@@ -63,7 +63,10 @@ import Testing
         case .missing: pass.token = { throw DDNSError.missingToken }
         case .rejected: await pass.services.answer(one, with: HTTPResponse(data: Data(), status: 401))
         }
-        let blocked = try await pass.coordinator().check()
+        let result = try await pass.coordinator().check()
+        // A retry soon can't fix the credentials, so the pass counts as completed.
+        #expect(result.kind == .completed)
+        let blocked = result.status
         let reason: DDNSError = problem == .missing ? .missingToken : .authentication
         #expect(blocked.blockedRevision == pass.configuration.revision)
         #expect(blocked.summary == .stopped(reason))
@@ -72,7 +75,7 @@ import Testing
 
         // Scheduled checks stay blocked, even after the interval has passed.
         let later = pass.now.addingTimeInterval(3_600)
-        _ = try await pass.coordinator(at: later).check()
+        #expect(try await pass.coordinator(at: later).check().kind == .skipped)
         #expect(try pass.store.status().lastCheck == pass.now)
         // A manual check tries again.
         _ = try await pass.coordinator(at: later).check(manual: true)
@@ -90,7 +93,7 @@ import Testing
         let pass = try PassHarness(); defer { pass.remove() }
         // Background updates are off, so the helper doesn't own them; the app
         // doesn't own them while the helper does.
-        _ = try await pass.coordinator(role: role, owns: role == .helper).check(manual: true)
+        #expect(try await pass.coordinator(role: role, owns: role == .helper).check(manual: true).kind == .skipped)
         #expect(await pass.services.requests.isEmpty)
         #expect(try pass.store.status().lastCheck == nil)
     }
@@ -98,20 +101,24 @@ import Testing
     @Test func rateLimitStopsThePassAndStartsACooldown() async throws {
         let pass = try PassHarness(); defer { pass.remove() }
         await pass.services.answer(one, with: HTTPResponse(data: Data(), status: 429, retryAfter: "600"))
-        let status = try await pass.coordinator().check()
+        let result = try await pass.coordinator().check()
+        #expect(result.kind == .throttled)
+        let status = result.status
         let cooldown = try #require(status.cooldownUntil)
         #expect(cooldown > pass.now.addingTimeInterval(500))
         #expect(status.outcomes.map(\.result) == [.failed(.rateLimited(cooldown)), .notCompleted(.rateLimited(cooldown))])
         #expect(await pass.services.listedNames == [one])
         #expect(await pass.services.patches == 0)
-        _ = try await pass.coordinator().check(manual: true)
+        #expect(try await pass.coordinator().check(manual: true).kind == .throttled)
         #expect(await pass.services.listedNames == [one])
     }
 
     @Test func aFailedRecordDoesNotStopTheNext() async throws {
         let pass = try PassHarness(); defer { pass.remove() }
         await pass.services.remove(one)
-        let status = try await pass.coordinator().check()
+        let result = try await pass.coordinator().check()
+        #expect(result.kind == .completed)
+        let status = result.status
         #expect(status.outcomes.map(\.result) == [.failed(.recordMissing), .updated])
         #expect(status.summary == .needAttention(failed: 1, of: 2))
         #expect(await pass.services.patches == 1)
@@ -132,7 +139,9 @@ import Testing
         let pass = try PassHarness(); defer { pass.remove() }
         let network = pass.network
         await pass.services.whenListing { _ in await network.change() }
-        let status = try await pass.coordinator().check()
+        let result = try await pass.coordinator().check()
+        #expect(result.kind == .interrupted)
+        let status = result.status
         #expect(status.outcomes.map(\.result) == [.failed(.networkChanged), .notCompleted(.networkChanged)])
         #expect(await pass.services.listedNames == [one])
         #expect(await pass.services.patches == 0)
@@ -161,11 +170,106 @@ import Testing
     @Test func ineligibleNetworkMakesNoRequests() async throws {
         let pass = try PassHarness(); defer { pass.remove() }
         await pass.network.pause()
-        let status = try await pass.coordinator().check()
+        let result = try await pass.coordinator().check()
+        // A retry soon can't make the network eligible; the observer reports when it changes.
+        #expect(result.kind == .completed)
+        let status = result.status
         #expect(await pass.services.requests.isEmpty)
         #expect(status.summary == .stopped(.paused(.offline)))
         #expect(status.outcomes.map(\.result) == [.notCompleted(.paused(.offline)), .notCompleted(.paused(.offline))])
         #expect(status.blockedRevision == nil)
+    }
+
+    /// Codex-F2 on fahlman/Kite#19: a check from a task that was cancelled
+    /// before it got here, such as one its scheduler replaced, starts no pass,
+    /// so none begins after `cancel` has returned.
+    @Test func cancelledCallerStartsNoPass() async throws {
+        let pass = try PassHarness(); defer { pass.remove() }
+        let coordinator = pass.coordinator()
+        let check = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await coordinator.check(manual: true)
+        }
+        await #expect(throws: CancellationError.self) { try await check.value }
+        #expect(await pass.services.requests.isEmpty)
+        #expect(try pass.store.status().lastCheck == nil)
+    }
+
+    enum OwnershipLoss: CaseIterable, Sendable { case underTheLock, duringThePass }
+
+    /// Codex-F1 on fahlman/Kite#19: the checks move to the other process after
+    /// this one chose to check, before its pass starts or while it runs. Neither
+    /// settles a network change, so when the checks come back, with the settings
+    /// unchanged and the next check not yet due, the first check is fresh and
+    /// discovers the address.
+    @MainActor @Test(arguments: OwnershipLoss.allCases)
+    func checksThatComeBackAreFresh(_ loss: OwnershipLoss) async throws {
+        let pass = try PassHarness(); defer { pass.remove() }
+        let owner = Ownership()
+        let coordinator = pass.coordinator(ownership: { await owner.answer() })
+        // A completed pass makes the next check due in five minutes.
+        _ = try await coordinator.check()
+        let discoveries = await pass.services.discoveries
+        let timers = SchedulerHarness()
+        let scheduler = timers.makeScheduler(
+            check: { manual, fresh in .checked(try await coordinator.check(manual: manual, freshContext: fresh)) },
+            cancelPass: { await coordinator.cancel() })
+        defer { timers.close(scheduler) }
+
+        await owner.lose(loss)
+        await scheduler.networkChanged()
+        #expect(await timers.next() == .cancellingPass)
+        #expect(await timers.next() == .waiting(1))
+        timers.fire()
+        #expect(await timers.next() == .checking(manual: false, fresh: true))
+        // No pass ran, so the next check waits as long as the host says; or the
+        // pass stopped when the checks moved, so it retries soon.
+        let wait = loss == .underTheLock ? SchedulerHarness.ordinaryDelay : CheckScheduler.pendingRetry
+        #expect(await timers.next() == .waiting(wait))
+        #expect(scheduler.changePending)
+        #expect(await pass.services.discoveries == discoveries)
+
+        await owner.restore()
+        timers.fire()
+        #expect(await timers.next() == .checking(manual: false, fresh: true))
+        #expect(await timers.next() == .waiting(SchedulerHarness.ordinaryDelay))
+        #expect(!scheduler.changePending)
+        #expect(await pass.services.discoveries == discoveries + 1)
+    }
+
+    enum Hold: CaseIterable, Sendable { case credentialBlock, cooldown }
+
+    /// Codex-F3 on fahlman/Kite#19: a manual check that comes while a scheduled
+    /// pass waits to learn whether it owns the checks joins that pass. When the
+    /// pass skips what a manual check may not skip, a credential block, the
+    /// manual check still runs, once. A server cooldown holds both.
+    @Test(arguments: Hold.allCases)
+    func manualCheckThatJoinsASkippedPassStillRuns(_ hold: Hold) async throws {
+        let pass = try PassHarness(); defer { pass.remove() }
+        var held = UpdateStatus()
+        switch hold {
+        case .credentialBlock: held.blockedRevision = pass.configuration.revision
+        case .cooldown: held.cooldownUntil = pass.now.addingTimeInterval(3_600)
+        }
+        try pass.store.save(held)
+        let gate = OwnershipGate()
+        let coordinator = pass.coordinator(ownership: { await gate.answer() })
+        let scheduled = Task { try await coordinator.check() }
+        // The scheduled pass holds the lock and waits for its answer.
+        await gate.asked()
+        let manual = await startCheck(on: coordinator, manual: true)
+        await gate.open()
+        let first = try await scheduled.value.kind, second = try await manual.value.kind
+        switch hold {
+        case .credentialBlock:
+            #expect(first == .skipped && second == .completed)
+            // One manual attempt: one discovery, and each record listed once.
+            #expect(await pass.services.discoveries == 1)
+            #expect(await pass.services.listedNames == [one, two])
+        case .cooldown:
+            #expect(first == .throttled && second == .throttled)
+            #expect(await pass.services.requests.isEmpty)
+        }
     }
 }
 
@@ -204,10 +308,14 @@ private struct PassHarness {
         self.configuration = try store.configuration()
     }
     func coordinator(role: ExecutorRole = .app, owns: Bool = true, at time: Date? = nil) -> UpdateCoordinator {
+        coordinator(role: role, ownership: { owns }, at: time)
+    }
+    func coordinator(role: ExecutorRole = .app, ownership: @escaping @Sendable () async -> Bool,
+                     at time: Date? = nil) -> UpdateCoordinator {
         let services = services, token = token, now = time ?? now
         return UpdateCoordinator(store: store, network: network, role: role,
                                  dependencies: .init(token: token, transport: { services }, now: { now }),
-                                 ownership: { owns })
+                                 ownership: ownership)
     }
     func remove() { try? FileManager.default.removeItem(at: directory) }
 }
@@ -223,6 +331,8 @@ private actor FakeServices: HTTPTransport {
 
     init(names: [String]) { contents = Dictionary(uniqueKeysWithValues: names.map { ($0, "8.8.8.8") }) }
     var patches: Int { requests.filter { $0.httpMethod == "PATCH" }.count }
+    /// Requests for the address, to ipify.
+    var discoveries: Int { requests.filter { $0.url?.host() != "api.cloudflare.com" }.count }
     func remove(_ name: String) { contents[name] = nil }
     /// Answers Cloudflare's listing for `name` with `response` instead.
     func answer(_ name: String, with response: HTTPResponse) { answers[name] = response }
@@ -268,4 +378,71 @@ private actor TestNetwork: NetworkEligibility {
 private actor Recorder<Value: Sendable> {
     private(set) var values: [Value] = []
     func record(_ value: Value) { values.append(value) }
+}
+
+private extension PassResult {
+    enum Kind: Equatable { case completed, skipped, throttled, interrupted }
+    /// The result without its status, for comparing.
+    var kind: Kind {
+        switch self {
+        case .completed: .completed
+        case .skipped: .skipped
+        case .throttled: .throttled
+        case .interrupted: .interrupted
+        }
+    }
+}
+
+/// Starts a check on the coordinator's own actor. `Task.immediate` runs it
+/// there at once, up to its first wait, so when this returns, the check has
+/// reached the coordinator. Here, it has joined the running pass.
+private func startCheck(on coordinator: isolated UpdateCoordinator, manual: Bool) -> Task<PassResult, any Error> {
+    Task.immediate { try await coordinator.check(manual: manual) }
+}
+
+/// Answers whether this process owns the checks, each time the coordinator
+/// asks: under the lock before a pass, and during it. A test can move the
+/// checks away, from the next question or from the one after it, and bring
+/// them back.
+private actor Ownership {
+    private var owns = true
+    private var losesAfterNextAnswer = false
+    func answer() -> Bool {
+        let answer = owns
+        if losesAfterNextAnswer { losesAfterNextAnswer = false; owns = false }
+        return answer
+    }
+    func lose(_ loss: UpdateCoordinatorTests.OwnershipLoss) {
+        switch loss {
+        case .underTheLock: owns = false
+        case .duringThePass: losesAfterNextAnswer = true
+        }
+    }
+    func restore() { owns = true }
+}
+
+/// Holds each ownership question until the test opens the gate, then answers
+/// yes to every one.
+private actor OwnershipGate {
+    private var isOpen = false
+    private var held: [CheckedContinuation<Void, Never>] = []
+    private var waitingForQuestion: [CheckedContinuation<Void, Never>] = []
+    func answer() async -> Bool {
+        if !isOpen {
+            for waiter in waitingForQuestion { waiter.resume() }
+            waitingForQuestion = []
+            await withCheckedContinuation { held.append($0) }
+        }
+        return true
+    }
+    /// Returns once a question waits at the closed gate.
+    func asked() async {
+        guard held.isEmpty else { return }
+        await withCheckedContinuation { waitingForQuestion.append($0) }
+    }
+    func open() {
+        isOpen = true
+        for question in held { question.resume() }
+        held = []
+    }
 }

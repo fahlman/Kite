@@ -5,7 +5,7 @@ import Testing
 /// The scheduling rules the app and the helper share, with the clock and the
 /// pass replaced, so each test decides when a planned check starts and how it
 /// ends. Each case is one of the paths in fahlman/Kite#18 that lost a network
-/// change.
+/// change, or one that Codex's review of #19 found (Codex-F1, F2 and F4).
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct CheckSchedulerTests {
     /// App path 1: a change heard during a save is checked fresh once the save
@@ -15,18 +15,18 @@ struct CheckSchedulerTests {
         defer { harness.close(scheduler) }
         scheduler.stop()  // The save starts.
         await scheduler.networkChanged()
-        #expect(await harness.next() == .cancelledPass)
+        #expect(await harness.next() == .cancellingPass)
         #expect(await harness.next() == .waiting(1))
         // The check comes during the save, which holds the lock.
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        harness.finishCheck(.failure(DDNSError.busy))
+        harness.failCheck(DDNSError.busy)
         #expect(await harness.next() == .waiting(CheckScheduler.pendingRetry))
         scheduler.schedule(after: 1)  // The save ends.
         #expect(await harness.next() == .waiting(1))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        harness.finishCheck(.success(.checked(UpdateStatus())))
+        harness.finishCheck(.checked(.completed(UpdateStatus())))
         #expect(await harness.next() == .waiting(SchedulerHarness.ordinaryDelay))
         #expect(!scheduler.changePending)
     }
@@ -38,42 +38,63 @@ struct CheckSchedulerTests {
         let harness = SchedulerHarness(), scheduler = harness.makeScheduler()
         defer { harness.close(scheduler) }
         await scheduler.networkChanged()
-        #expect(await harness.next() == .cancelledPass)
+        #expect(await harness.next() == .cancellingPass)
         #expect(await harness.next() == .waiting(1))
         await scheduler.interrupt(checkAfter: 5)
-        #expect(await harness.next() == .cancelledPass)
+        #expect(await harness.next() == .cancellingPass)
         #expect(await harness.next() == .waiting(5))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
     }
 
-    enum Failure: CaseIterable, Sendable { case thrown, passCancelled }
+    enum Unfinished: CaseIterable, Sendable { case thrown, interrupted }
 
-    /// App path 2 and the helper's: a fresh check that fails, or whose pass was
-    /// cancelled under it, keeps the change pending and retries soon.
-    @Test(arguments: Failure.allCases)
-    func failedFreshCheckRetriesFresh(_ failure: Failure) async {
+    /// App path 2 and the helper's: a fresh check that fails, or whose pass
+    /// stopped before it finished, keeps the change pending and retries soon.
+    @Test(arguments: Unfinished.allCases)
+    func unfinishedFreshCheckRetriesFresh(_ unfinished: Unfinished) async {
         let harness = SchedulerHarness(), scheduler = harness.makeScheduler()
         defer { harness.close(scheduler) }
         await scheduler.networkChanged()
-        #expect(await harness.next() == .cancelledPass)
+        #expect(await harness.next() == .cancellingPass)
         #expect(await harness.next() == .waiting(1))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        switch failure {
-        case .thrown: harness.finishCheck(.failure(DDNSError.timeout))
-        case .passCancelled:
-            var stopped = UpdateStatus(); stopped.summary = .stopped(.cancelled)
-            harness.finishCheck(.success(.checked(stopped)))
+        switch unfinished {
+        case .thrown: harness.failCheck(DDNSError.timeout)
+        case .interrupted: harness.finishCheck(.checked(.interrupted(SchedulerHarness.cancelled)))
         }
         #expect(await harness.next() == .waiting(CheckScheduler.pendingRetry))
         #expect(scheduler.changePending)
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        harness.finishCheck(.success(.checked(UpdateStatus())))
+        harness.finishCheck(.checked(.completed(UpdateStatus())))
         #expect(await harness.next() == .waiting(SchedulerHarness.ordinaryDelay))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: false))
+    }
+
+    enum NoPassHere: CaseIterable, Sendable { case delegated, skipped }
+
+    /// Codex-F1: while the other process runs the checks, or when the
+    /// coordinator ran no pass because they had moved there or a credential
+    /// block held this one back, the change stays pending, so this process's
+    /// next check of its own is fresh. It waits as long as the host says, so
+    /// neither the other process's turn nor a credential block is polled.
+    @Test(arguments: NoPassHere.allCases)
+    func checkWithoutAPassHereLeavesTheChangePending(_ reason: NoPassHere) async {
+        let harness = SchedulerHarness(), scheduler = harness.makeScheduler()
+        defer { harness.close(scheduler) }
+        await scheduler.networkChanged()
+        #expect(await harness.next() == .cancellingPass)
+        #expect(await harness.next() == .waiting(1))
+        harness.fire()
+        #expect(await harness.next() == .checking(manual: false, fresh: true))
+        harness.finishCheck(reason == .delegated ? .delegated : .checked(.skipped(UpdateStatus())))
+        #expect(await harness.next() == .waiting(SchedulerHarness.ordinaryDelay))
+        #expect(scheduler.changePending)
+        harness.fire()
+        #expect(await harness.next() == .checking(manual: false, fresh: true))
     }
 
     /// With no change pending, a failed check waits as long as its host says.
@@ -84,7 +105,7 @@ struct CheckSchedulerTests {
         #expect(await harness.next() == .waiting(1))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: false))
-        harness.finishCheck(.failure(DDNSError.busy))
+        harness.failCheck(DDNSError.busy)
         #expect(await harness.next() == .waiting(SchedulerHarness.failureDelay))
     }
 
@@ -108,7 +129,7 @@ struct CheckSchedulerTests {
         case .helperCancel: await scheduler.interrupt(checkAfter: 5); wait = 5
         case .helperReload: await scheduler.interrupt(checkAfter: 1); wait = 1
         }
-        #expect(await harness.next() == .cancelledPass)
+        #expect(await harness.next() == .cancellingPass)
         // Had the cancelled check planned anything, an extra wait would come
         // before the check: ahead of this one, or replacing it after it.
         #expect(await harness.next() == .waiting(wait))
@@ -118,27 +139,28 @@ struct CheckSchedulerTests {
 
     /// App path 4 and the helper's manual check: a newer check replaces the
     /// running one rather than being dropped, and only the newer one's result
-    /// decides what comes next.
+    /// decides what comes next. The replaced check's result comes first, as it
+    /// does from the coordinator, where the manual check joins the running pass.
     @Test func manualCheckReplacesTheRunningOne() async {
         let harness = SchedulerHarness(), scheduler = harness.makeScheduler()
         defer { harness.close(scheduler) }
         await scheduler.networkChanged()
-        #expect(await harness.next() == .cancelledPass)
+        #expect(await harness.next() == .cancellingPass)
         #expect(await harness.next() == .waiting(1))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
         let manual = Task { await scheduler.checkNow() }
         #expect(await harness.next() == .checking(manual: true, fresh: true))
+        // Had the replaced check's result settled the change or planned a
+        // check, the retry below would come later, or be an ordinary check.
+        harness.finishCheck(.checked(.completed(UpdateStatus())))
         // The manual check fails, so the change stays pending.
-        harness.finishCheck(.failure(DDNSError.busy), newest: true)
+        harness.failCheck(DDNSError.busy)
         await manual.value
         #expect(await harness.next() == .waiting(CheckScheduler.pendingRetry))
-        // The replaced check's result comes last. Had it settled the change or
-        // planned a check, the retry would be an ordinary check or come later.
-        harness.finishCheck(.success(.checked(UpdateStatus())))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        harness.finishCheck(.failure(DDNSError.busy))
+        harness.failCheck(DDNSError.busy)
         #expect(await harness.next() == .waiting(CheckScheduler.pendingRetry))
         #expect(scheduler.changePending)
     }
@@ -149,74 +171,162 @@ struct CheckSchedulerTests {
         let harness = SchedulerHarness(), scheduler = harness.makeScheduler()
         defer { harness.close(scheduler) }
         await scheduler.networkChanged()
-        #expect(await harness.next() == .cancelledPass)
+        #expect(await harness.next() == .cancellingPass)
         #expect(await harness.next() == .waiting(1))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        var limited = UpdateStatus(); limited.cooldownUntil = Date().addingTimeInterval(600)
-        harness.finishCheck(.success(.checked(limited)))
-        guard case .waiting(let seconds) = await harness.next() else {
-            Issue.record("Expected the scheduler to wait for the cooldown"); return
-        }
-        #expect((590...600).contains(seconds))
+        harness.finishCheck(.checked(.throttled(UpdateStatus(), until: harness.now.addingTimeInterval(600))))
+        #expect(await harness.next() == .waiting(600))
         #expect(scheduler.changePending)
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
     }
 
-    /// A cooldown that ended before the check started doesn't hold the change.
-    @Test func endedCooldownSettlesTheChange() async {
-        let harness = SchedulerHarness(), scheduler = harness.makeScheduler()
+    /// Codex-F4: after a server limit, the first retry comes as soon as the
+    /// server and the host allow. Limits in a row back off, up to the host's own
+    /// wait, and no retry comes before the server allows, however short or long
+    /// its limits. Once a pass completes, a later limit gets a prompt retry again.
+    @Test func repeatedLimitsBackOff() async {
+        let harness = SchedulerHarness(), scheduler = harness.makeScheduler(minimumDelay: 5)
         defer { harness.close(scheduler) }
         await scheduler.networkChanged()
-        #expect(await harness.next() == .cancelledPass)
+        #expect(await harness.next() == .cancellingPass)
         #expect(await harness.next() == .waiting(1))
+        // Each check takes two seconds, and the server limits checks for this
+        // long from the check's start, so its short limits end before the check does.
+        let limits: [(seconds: TimeInterval, wait: TimeInterval)] = [
+            (0, 5),  // A prompt retry, but not before the host allows.
+            (1, 30), (1, 60),
+            (600, 598),  // A long limit is waited out.
+            (1, 240),
+            (1, SchedulerHarness.ordinaryDelay),  // The backoff stops at the host's own wait.
+        ]
+        for limit in limits {
+            harness.fire()
+            #expect(await harness.next() == .checking(manual: false, fresh: true))
+            let started = harness.now
+            harness.advance(by: 2)
+            harness.finishCheck(.checked(.throttled(UpdateStatus(), until: started.addingTimeInterval(limit.seconds))))
+            #expect(await harness.next() == .waiting(limit.wait))
+            #expect(scheduler.changePending)
+        }
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        var ended = UpdateStatus(); ended.cooldownUntil = Date().addingTimeInterval(-60)
-        harness.finishCheck(.success(.checked(ended)))
+        harness.finishCheck(.checked(.completed(UpdateStatus())))
         #expect(await harness.next() == .waiting(SchedulerHarness.ordinaryDelay))
         #expect(!scheduler.changePending)
-    }
-
-    /// While the helper runs the checks, the app's change stays pending, so the
-    /// app's first check of its own after that is fresh.
-    @Test func delegatedCheckLeavesTheChangePending() async {
-        let harness = SchedulerHarness(), scheduler = harness.makeScheduler()
-        defer { harness.close(scheduler) }
         await scheduler.networkChanged()
-        #expect(await harness.next() == .cancelledPass)
+        #expect(await harness.next() == .cancellingPass)
         #expect(await harness.next() == .waiting(1))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        harness.finishCheck(.success(.delegated))
-        #expect(await harness.next() == .waiting(SchedulerHarness.ordinaryDelay))
+        harness.finishCheck(.checked(.throttled(UpdateStatus(), until: harness.now.addingTimeInterval(1))))
+        #expect(await harness.next() == .waiting(5))
+    }
+
+    /// Codex-F2: when two requests each wait for the pass to end, the newer one
+    /// plans what comes next, even if its wait ends first.
+    @Test func newerRequestPlansWhicheverCancellationEndsFirst() async {
+        let harness = SchedulerHarness(holdingCancellations: true), scheduler = harness.makeScheduler()
+        defer { harness.close(scheduler) }
+        let change = Task { await scheduler.networkChanged() }
+        #expect(await harness.next() == .cancellingPass)
+        // The helper's cancel before a save comes next and asks for five seconds.
+        let cancel = Task { await scheduler.interrupt(checkAfter: 5) }
+        #expect(await harness.next() == .cancellingPass)
+        harness.endCancellation(newest: true)
+        #expect(await harness.next() == .waiting(5))
+        harness.endCancellation()
+        await change.value; await cancel.value
+        // Had the older request planned its check, its wait would come next,
+        // in place of this check.
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
+    }
+
+    /// Codex-F2: a stop that comes while an interruption waits for the pass to
+    /// end holds. The interruption plans nothing after it.
+    @Test func stopDuringCancellationHolds() async {
+        let harness = SchedulerHarness(holdingCancellations: true), scheduler = harness.makeScheduler()
+        defer { harness.close(scheduler) }
+        let change = Task { await scheduler.networkChanged() }
+        #expect(await harness.next() == .cancellingPass)
+        scheduler.stop()  // A save starts.
+        harness.endCancellation()
+        await change.value
+        // The save ends. Had the change planned its check during the save, that
+        // check's wait would come first.
+        scheduler.schedule(after: 2)
+        #expect(await harness.next() == .waiting(2))
+        harness.fire()
+        #expect(await harness.next() == .checking(manual: false, fresh: true))
+    }
+
+    /// Codex-F2: a planned check whose wait ends just as a newer request
+    /// replaces it starts nothing, though its wait returned normally.
+    @Test func replacedWakeStartsNoCheck() async {
+        let harness = SchedulerHarness(), scheduler = harness.makeScheduler()
+        defer { harness.close(scheduler) }
+        scheduler.schedule(after: 1)
+        #expect(await harness.next() == .waiting(1))
+        harness.fire()  // The wait ends,
+        scheduler.stop()  // just as a save starts.
+        scheduler.schedule(after: 2)  // The save ends.
+        // Had the woken check started, it would come before this wait.
+        #expect(await harness.next() == .waiting(2))
+        harness.fire()
+        #expect(await harness.next() == .checking(manual: false, fresh: false))
     }
 }
 
-/// Stands in for the clock and the pass. Each planned wait and each check
-/// suspends until the test fires the wait or finishes the check, and every
-/// step is recorded in order, so a test waits for the step that proves the
-/// scheduler acted, never for a set time.
+/// Stands in for the clock and the pass. Each planned wait, each check and,
+/// when held, each pass cancellation suspends until the test ends it, and
+/// every step is recorded in order, so a test waits for the step that proves
+/// the scheduler acted, never for a set time.
 @MainActor
 final class SchedulerHarness {
-    enum Event: Equatable { case waiting(TimeInterval), checking(manual: Bool, fresh: Bool), cancelledPass }
-    /// The host's waits: after a finished check, and after a failed one.
+    enum Event: Equatable { case waiting(TimeInterval), checking(manual: Bool, fresh: Bool), cancellingPass }
+    /// The host's waits: after a check, and after one that threw.
     static let ordinaryDelay: TimeInterval = 300, failureDelay: TimeInterval = 45
+    /// A pass's status after its cancellation.
+    static var cancelled: UpdateStatus {
+        var status = UpdateStatus(); status.summary = .stopped(.cancelled); return status
+    }
 
+    /// The time the scheduler reads. It moves only when a wait ends or the
+    /// test moves it.
+    private(set) var now = Date(timeIntervalSinceReferenceDate: 1_000_000)
+    private let holdsCancellations: Bool
     private var events: [Event] = []
     private var listener: CheckedContinuation<Event, Never>?
-    private var timer: AsyncStream<Void>.Continuation?
+    private var timer: (seconds: TimeInterval, wake: AsyncStream<Void>.Continuation)?
     private var checks: [CheckedContinuation<Result<CheckScheduler.Outcome, any Error>, Never>] = []
+    private var cancellations: [CheckedContinuation<Void, Never>] = []
 
-    func makeScheduler() -> CheckScheduler {
+    /// - Parameter holdingCancellations: whether each pass cancellation waits
+    ///   for `endCancellation`, as a real one waits for the pass to end, rather
+    ///   than ending at once.
+    init(holdingCancellations: Bool = false) { holdsCancellations = holdingCancellations }
+
+    /// A scheduler whose clock and waits are this harness's. So are its checks,
+    /// unless `check` and `cancelPass` give real ones. Either way, each check
+    /// and each cancellation is recorded.
+    func makeScheduler(minimumDelay: TimeInterval = 1, check: CheckScheduler.Check? = nil,
+                       cancelPass: (@MainActor () async -> Void)? = nil) -> CheckScheduler {
         CheckScheduler(
-            check: { manual, fresh in try await self.check(manual: manual, fresh: fresh) },
+            check: { manual, fresh in
+                self.record(.checking(manual: manual, fresh: fresh))
+                if let check { return try await check(manual, fresh) }
+                return try await withCheckedContinuation { self.checks.append($0) }.get()
+            },
             delay: { outcome in outcome == nil ? Self.failureDelay : Self.ordinaryDelay },
-            cancelPass: { self.cancelPass() },
-            sleep: { seconds in try await self.wait(seconds) })
+            cancelPass: {
+                self.record(.cancellingPass)
+                if let cancelPass { await cancelPass() } else { await self.cancelPass() }
+            },
+            minimumDelay: minimumDelay,
+            sleep: { seconds in try await self.wait(seconds) },
+            now: { self.now })
     }
 
     /// The next recorded step, waiting for it if needed.
@@ -224,44 +334,61 @@ final class SchedulerHarness {
         if !events.isEmpty { return events.removeFirst() }
         return await withCheckedContinuation { listener = $0 }
     }
-    /// Ends the current planned wait, so its check starts.
+    /// Ends the current planned wait, so its check starts, and moves the clock
+    /// to the wait's end. A wait that ends just before its task is cancelled
+    /// still returns normally, as a real timer that already fired would.
     func fire() {
-        timer?.yield(); timer = nil
+        guard let timer else { return }
+        self.timer = nil
+        now = now.addingTimeInterval(timer.seconds)
+        timer.wake.yield()
     }
-    /// Ends the oldest running check, or the newest, with this result.
-    func finishCheck(_ result: Result<CheckScheduler.Outcome, any Error>, newest: Bool = false) {
-        (newest ? checks.removeLast() : checks.removeFirst()).resume(returning: result)
+    /// Moves the clock, as time spent in a check would.
+    func advance(by seconds: TimeInterval) {
+        now = now.addingTimeInterval(seconds)
+    }
+    /// Ends the oldest running check with this outcome.
+    func finishCheck(_ outcome: CheckScheduler.Outcome) {
+        checks.removeFirst().resume(returning: .success(outcome))
+    }
+    /// Ends the oldest running check with this error.
+    func failCheck(_ error: any Error) {
+        checks.removeFirst().resume(returning: .failure(error))
+    }
+    /// Ends the oldest held pass cancellation, or the newest.
+    func endCancellation(newest: Bool = false) {
+        (newest ? cancellations.removeLast() : cancellations.removeFirst()).resume()
     }
     /// Ends whatever the test left running, so no task outlives it.
     func close(_ scheduler: CheckScheduler) {
         scheduler.stop()
         for check in checks { check.resume(returning: .failure(CancellationError())) }
         checks = []
+        for cancellation in cancellations { cancellation.resume() }
+        cancellations = []
     }
 
     private func record(_ event: Event) {
         if let listener { self.listener = nil; listener.resume(returning: event) } else { events.append(event) }
     }
     private func wait(_ seconds: TimeInterval) async throws {
-        // A real sleep throws at once in a cancelled task, before waiting.
+        // A real sleep throws at once in a cancelled task, and when cancelled
+        // while it waits.
         try Task.checkCancellation()
-        let (fired, timer) = AsyncStream.makeStream(of: Void.self)
-        self.timer = timer
+        let (wake, continuation) = AsyncStream.makeStream(of: Void.self)
+        timer = (seconds, continuation)
         record(.waiting(seconds))
-        for await _ in fired { return }
+        for await _ in wake { return }
         throw CancellationError()
     }
-    /// Like `UpdateCoordinator.check`, this ignores the caller's cancellation;
-    /// only a cancelled pass ends it early.
-    private func check(manual: Bool, fresh: Bool) async throws -> CheckScheduler.Outcome {
-        record(.checking(manual: manual, fresh: fresh))
-        return try await withCheckedContinuation { checks.append($0) }.get()
-    }
-    /// Like `UpdateCoordinator.cancel`: each running pass ends stopped as cancelled.
-    private func cancelPass() {
-        record(.cancelledPass)
-        var stopped = UpdateStatus(); stopped.summary = .stopped(.cancelled)
-        for check in checks { check.resume(returning: .success(.checked(stopped))) }
+    /// Like `UpdateCoordinator.cancel`: each running pass ends interrupted, and
+    /// a held cancellation returns only when the test ends it. Like
+    /// `UpdateCoordinator.check`, the harness's checks ignore their caller's
+    /// cancellation; only a cancelled pass ends them early.
+    private func cancelPass() async {
+        for check in checks { check.resume(returning: .success(.checked(.interrupted(Self.cancelled)))) }
         checks = []
+        guard holdsCancellations else { return }
+        await withCheckedContinuation { cancellations.append($0) }
     }
 }
