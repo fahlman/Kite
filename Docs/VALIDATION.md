@@ -300,6 +300,77 @@ request or DNS write was involved. Nothing was launched, installed or registered
 Not covered: a real network change, sleep or wake, a running app or helper, and
 the app's and helper's own wiring, which have no unit tests.
 
+## Network-change review fixes
+
+Work item: Codex's review 6322323263 of `35a3da5` on
+[fahlman/Kite#19](https://github.com/fahlman/Kite/pull/19), with required
+findings Codex-F1 to F4 and the optional Codex-O1. Same owner, branch and
+evidence home as the section above.
+
+These attempts ran on 2026-12-14 from 06:41 to 06:48 UTC, with the same
+toolchain, SDK, minimum macOS and commands as above. The manager session granted
+the time, booked as `claude-kite-19-review-1` on AgentGuidelines#22, which had no
+other active reservation. No token, Cloudflare request or DNS write was involved.
+Nothing was launched, installed or registered.
+
+Seven patches each put back one fault the review found. Each patch's first line
+names its finding:
+- C (F1): a skipped or interrupted check settles the pending change.
+- D (F2): an interruption plans its check even after a newer request.
+- E (F2): a replaced wake or queued check still starts its check.
+- F (F3): a joined request always shares the joined pass's result.
+- G (F4): no back-off between server limits.
+- H (F4): the host's minimum wait isn't applied.
+- I (F2): the coordinator starts a pass for an already-cancelled caller.
+
+`run-19-checks.sh` ran each clean-commit round: build, test, each patch applied,
+tested and reverted to a clean tree, then a repeat. Times and exit codes are in
+`runs-19-review.txt`.
+
+- Build 06-dev and Test 06-dev: the fixes, uncommitted, on `35a3da5`. Both exit
+  0. 46 tests in seven suites passed. Raw: `build-06-dev.log`, `test-06-dev.log`.
+- Build 07 and Test 07: clean commit `3ddbaaf`, both exit 0. 46 tests in seven
+  suites passed. The only warning was the unstripped signed helper. Raw:
+  `build-07.log`, `test-07.log`, `build-07-env.txt`.
+- Mutations on `3ddbaaf`: C, D, F, G, H and I exit 65, failing the same tests as
+  in the second round below. E exit 0: every test passed, so
+  `replacedWakeStartsNoCheck` missed the check a replaced wake started. The woken
+  task ran on after the newer plan's wait began, where its stray check looked like
+  the planned one. Raw: `mutation-C.log` to `mutation-I.log`.
+- Repeat 08: `3ddbaaf`, with the test command limited to
+  `-only-testing:DDNSCoreTests/CheckSchedulerTests` and
+  `-only-testing:DDNSCoreTests/UpdateCoordinatorTests`, and run with
+  `-test-iterations 50`. Exit 0. All 50 repetitions of the 26 tests passed (950
+  parameterized cases), with no issues. Raw: `repeat-08.log`.
+- Test 08-dev: the test harness's wait resumes through a checked continuation,
+  uncommitted on `3ddbaaf`. Exit 0. With patch E it still passed. Raw:
+  `test-08-dev.log`, `mutation-E-dev.log`.
+- Test 08b-dev: the harness also records when a wait that had ended returns in a
+  task cancelled since, and the test waits for that before the save ends. Exit 0.
+  With patch E, exit 65, and only `replacedWakeStartsNoCheck` failed. Raw:
+  `test-08b-dev.log`, `mutation-E-dev-2.log`.
+- Commit `43ae7c7` holds that test change.
+- Build 09 and Test 09: clean commit `43ae7c7`, both exit 0. 46 tests in seven
+  suites passed, with the same two known warnings. Raw: `build-09.log`,
+  `test-09.log`, `build-09-env.txt`.
+- Mutations on `43ae7c7`: all seven exit 65. Only these failed:
+  - C: `checkWithoutAPassHereLeavesTheChangePending` (skipped case),
+    `unfinishedFreshCheckRetriesFresh` (interrupted case) and
+    `checksThatComeBackAreFresh` (both cases);
+  - D: `newerRequestPlansWhicheverCancellationEndsFirst` and
+    `stopDuringCancellationHolds`;
+  - E: `replacedWakeStartsNoCheck`;
+  - F: `manualCheckThatJoinsASkippedPassStillRuns` (credential-block case);
+  - G and H: `repeatedLimitsBackOff`;
+  - I: `cancelledCallerStartsNoPass`.
+
+  Raw: `mutation-C-2.log` to `mutation-I-2.log`.
+- Repeat 10: `43ae7c7`, with the same limited command and 50 iterations. Exit 0.
+  All 50 repetitions of the 26 tests passed (950 parameterized cases), with no
+  issues. Raw: `repeat-10.log`.
+
+Not covered: the same as the section above.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
