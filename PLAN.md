@@ -58,7 +58,7 @@ in the issue were for Aerostat, not Kite. Before public release, run the
 official name search and reserve the name in App Store Connect.
 
 The display name, repository name, internal project/target names, and bundle
-identifier are independent choices. The private repository is `fahlman/Kite`
+identifier are independent choices. The repository is `fahlman/Kite`
 and the primary local folder is `/Users/ryan/Developer/Kite`. `Kite.xcodeproj`
 has the shared `Kite` scheme and targets/modules `Kite`, `KiteCore`,
 `KiteHelper`, `KiteCoreTests` and the test-only `KiteTestLockHolder`.

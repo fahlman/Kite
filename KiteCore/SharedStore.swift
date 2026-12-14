@@ -30,7 +30,7 @@ public struct SharedStore: Sendable {
     /// A file from an older version saved its summary and outcomes as English sentences,
     /// which aren't read; the next check replaces them. Its scheduling guards are kept,
     /// because every check must honor them: a server cooldown, a credential or settings
-    /// block, and the due date of the settings it last checked (Codex-F1, fahlman/DDNS#5).
+    /// block, and the due date of the settings it last checked (Codex-F1, fahlman/Kite#5).
     /// If even those can't be read, the file reads as no status.
     private func olderStatus(_ data: Data) -> UpdateStatus {
         var status = UpdateStatus()

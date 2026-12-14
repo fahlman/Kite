@@ -9,7 +9,7 @@ import Testing
     enum OlderGuard: Sendable, CaseIterable { case none, cooldown, credentialBlock, dueDate }
 
     /// A status file from a version 1 development build still holds back a scheduled
-    /// check: only its sentences are dropped (Codex-F1 on fahlman/DDNS#5). With no
+    /// check: only its sentences are dropped (Codex-F1 on fahlman/Kite#5). With no
     /// guard in it, the check runs and replaces the file.
     @Test(arguments: OlderGuard.allCases)
     func olderStatusKeepsItsSchedulingGuards(_ held: OlderGuard) async throws {
@@ -173,7 +173,7 @@ private let one = "one.example.com"
 private let two = "two.example.com"
 private func cloudflareID(_ name: String) -> String { String(repeating: name == one ? "b" : "c", count: 32) }
 
-/// `Status.plist` as version 1 development builds wrote it (fahlman/DDNS#2 at
+/// `Status.plist` as version 1 development builds wrote it (fahlman/Kite#2 at
 /// `fbd16e8`): English sentences, and the scheduling fields under the names used today.
 private struct StatusVersion1: Encodable {
     var schemaVersion = 1
