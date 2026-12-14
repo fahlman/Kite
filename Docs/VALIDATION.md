@@ -478,6 +478,29 @@ text, where each Help button sits, each Help button clicked in the running app,
 light appearance and VoiceOver. Ryan's on-screen check of Install 1's copy covers
 these.
 
+Corrections and later records, added on 2026-12-14. The lines they correct stay
+as written:
+
+- Mac check 1 says the system log names no exit for Ryan's stopped copy. Nobody
+  read that log. The command was zsh's own `log`, not `/usr/bin/log`, and its
+  error was thrown away. A later `/usr/bin/log show` couldn't open the log store
+  from the session's sandbox ("Operation not permitted", exit 77), so how that
+  copy exited is unknown
+  ([#12 comment](https://github.com/fahlman/Kite/pull/12#issuecomment-7659852719)).
+  Raw: `log-exit-1.txt` and `log-exit-2.txt` in
+  `~/.claude-agent-work/evidence/Kite/12/`.
+- The moved cache folders aren't in the session's scratch folder any more. On
+  2026-12-12 at 22:55 UTC they moved to `helpcache-moved` and
+  `helpcache-moved-2` in `~/.claude-agent-work/evidence/DDNS/11/`. The SHA-256
+  of all 19 files was the same before and after
+  ([#12 comment](https://github.com/fahlman/Kite/pull/12#issuecomment-7661520502)).
+  The list is `helpcache-move.txt` in the same folder.
+- Launch and open at login: Ryan's results for checks 1, 2, 4 and 5 on `024f4ff`
+  are on [#7](https://github.com/fahlman/Kite/pull/7#issuecomment-7571347600).
+  Check 3 failed there. With `1a4a0ce`'s fix, on Install 1's copy on 2026-12-12,
+  Settings opened from the panel came forward
+  ([record](https://github.com/fahlman/Kite/issues/1#issuecomment-7662146691)).
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
