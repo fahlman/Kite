@@ -3,16 +3,17 @@ import DDNSCore
 
 struct SettingsView: View {
     @Bindable var model: AppModel
+    var loginItem: LoginItem
     var body: some View {
         TabView {
             CloudflareSettings(model: model).tabItem { Label("Cloudflare", systemImage: "key") }
             RecordsSettings(model: model).tabItem { Label("DNS Records", systemImage: "list.bullet.rectangle") }
-            UpdateSettings(model: model).tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
+            UpdateSettings(model: model, loginItem: loginItem).tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
             DiagnosticsSettings(model: model).tabItem { Label("Diagnostics", systemImage: "waveform.path.ecg") }
         }
         .padding(16).frame(width: 640, height: 520)
         .disabled(model.isSaving)
-        .alert("DDNS", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+        .alert("Aerostat", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: { if let message = model.errorMessage { Text(message) } }
     }
@@ -42,12 +43,19 @@ private struct CloudflareSettings: View {
                 if let message = model.tokenTestMessage { Text(message).font(.callout).foregroundStyle(.secondary).textSelection(.enabled) }
             }
             Section {
-                Text("Create a token with Zone → DNS → Edit permission for only the zones you want to update. Your token stays in this Mac’s Keychain.")
-                Link("Create a Cloudflare API token", destination: URL(string: "https://dash.cloudflare.com/profile/api-tokens")!)
+                // Say what Aerostat needs, in its own words, and leave the steps to Cloudflare's guide:
+                // Cloudflare changes its screens, and repeating them here would go out of date (fahlman/DDNS#8).
+                Text("Aerostat needs a token that can edit DNS records, limited to the zones you want it to update. Your token stays in this Mac’s Keychain.")
+                HStack {
+                    Link("Create a Cloudflare API token", destination: URL(string: "https://dash.cloudflare.com/profile/api-tokens")!)
+                    Spacer()
+                    HelpLink(destination: URL(string: "https://developers.cloudflare.com/fundamentals/api/get-started/create-token/")!)
+                        .help("Open Cloudflare’s guide to creating API tokens")
+                }
                 Text("Testing checks token validity and access to your records. It does not change DNS or prove editing permission.")
             }.font(.callout)
             Section("Privacy") {
-                Text("DDNS contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync.")
+                Text("Aerostat contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         }.formStyle(.grouped)

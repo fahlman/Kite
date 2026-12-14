@@ -1,15 +1,16 @@
-# macOS DDNS Client — Implementation Plan (product name pending)
+# Aerostat (macOS DDNS client) — Implementation Plan
 
 ## Goal and scope
 
-Build a proprietary, closed-source Cloudflare Dynamic DNS updater in Swift.
+Build an MIT-licensed Cloudflare Dynamic DNS updater in Swift.
 The product is a native macOS menu bar app with an optional per-user background
 helper that can perform scheduled updates while the UI app is closed.
 
-Ryan selected **no open-source license**. Keep application source private and
-do not add a source-code `LICENSE` file or describe the app as open source or
-public domain. The app and all planned features will be **free through both
-GitHub downloads and the Mac App Store**; source remains private.
+The source is licensed under the **MIT License** (`LICENSE`). Ryan chose it on
+2026-12-13 ([fahlman/Kite#20](https://github.com/fahlman/Kite/issues/20)),
+replacing his earlier choice of no open-source license. Making the repository
+public follows the separate steps in that issue. The app and all planned
+features will be **free through both GitHub downloads and the Mac App Store**.
 
 The first release updates explicitly configured, existing A and AAAA records.
 It never creates or deletes DNS records. A CLI, other DNS providers, other
@@ -24,12 +25,13 @@ This plan owns the requirements. Implementation and signed development checks
 are in progress; [Docs/VALIDATION.md](Docs/VALIDATION.md) records actual evidence
 and separates it from remaining release acceptance.
 The approved app bundle identifier is **`com.fahlsing.DDNS`**. The product's
-display name is still undecided and does not need to match that identifier.
-Keep the bundle identifier stable when the display name is chosen or changed.
-Ryan has rejected **Tether** and **DynaLink**. The approved source repository is
-**`fahlman/DDNS` (private)**. A separate public repository will hold downloads
-and public release information; its name is still pending. Repository
-bootstrap is complete in the private repository. A tracked Xcode project and
+display name is **Aerostat**, which doesn't match that identifier. Keep the
+bundle identifier stable if the display name ever changes. Ryan rejected
+**Tether** and **DynaLink** before choosing Aerostat. The approved source repository is
+**`fahlman/DDNS`**. A separate public repository for downloads and public
+release information was proposed to keep them reachable while source access
+was restricted; Ryan will decide whether downloads need one and, if so, its
+name. Repository bootstrap is complete. A tracked Xcode project and
 first development build now exist. Distribution will include both GitHub Releases and
 the Mac App Store. The approved signing team is
 **Ryan Fahlsing (`PUT2KYMV2W`)**.
@@ -46,17 +48,25 @@ an independent product name and original icon, with Cloudflare compatibility
 described factually. Ryan rejected **Tether** because the existing
 [TetherDNS](https://github.com/riiixch/TetherDNS) project already manages
 Cloudflare DNS records and automates DDNS updates. **DynaLink** was also rejected
-as too common. Neither is the working name. No replacement has been selected.
+as too common. On 2026-12-04 Ryan chose **Aerostat**
+([fahlman/DDNS#3](https://github.com/fahlman/DDNS/issues/3)). An aerostat is a
+balloon or blimp held to the ground by a tether, the way the app keeps a hostname
+attached to the Mac while the Mac's address moves. The menu bar shows the SF
+Symbol `balloon`. Informal checks of app stores, GitHub, trademarks and domains
+on 2026-12-01 are recorded in that issue; they are not legal clearance. Before
+public release, run the official USPTO search and reserve the name in App Store
+Connect.
 
 The display name, repository name, internal project/target names, and bundle
-identifier are independent choices. The unresolved product name does not block
-technical identifier derivation or a local prototype. Use the approved
+identifier are independent choices. The app is built as `Aerostat.app`; the
+repository, project, targets, modules, scheme and bundle identifier keep the
+name `DDNS`. Use the approved
 `com.fahlsing.DDNS` identity for the app and derive related helper, App Group,
 Keychain, and Mach-service identifiers from that stable identity under team
 `PUT2KYMV2W`; verify them in the signed prototype. Development profiles for the app and embedded helper are now registered and
 verified. Both release signing configurations still need acceptance. The local folder and document filenames
-are unchanged. The source destination is settled; confirm the public download
-repository name before creating that separate repository.
+are unchanged. The source destination is settled. If Ryan chooses a separate
+download repository, confirm its name before creating it.
 
 ## macOS first and only
 
@@ -100,6 +110,7 @@ for native UI.
 | Shared files | An App Group container located through `FileManager` |
 | Credentials | Security framework and macOS Keychain |
 | Background execution | Embedded LaunchAgent registered with `SMAppService.agent(plistName:)` |
+| Open at login | The app itself registered with `SMAppService.mainApp` |
 | Local app/helper messages | Swift `XPCSession`, `XPCListener`, and `XPCPeerRequirement` |
 | HTTPS requests | Foundation `URLSession`, async APIs, system TLS and trust evaluation |
 | Network changes and address parsing | Network framework, including `NWPathMonitor` and IP address types |
@@ -257,6 +268,23 @@ Use a compact window-style `MenuBarExtra` and a separate SwiftUI `Settings`
 scene. Menu-bar-only/no-Dock behavior is deliberate. Keep the popover focused on
 status and actions; put complete record details and diagnostics in Settings.
 
+Aerostat is one menu-bar-only app, as SwiftGuard is
+([fahlman/DDNS#4](https://github.com/fahlman/DDNS/issues/4)). A launch shows only
+the menu bar item: Settings never opens by itself, at launch or from an earlier
+session's windows. The panel opens it, and until a token and a record are saved
+its main button is **Set Up…** in place of **Check now**. A window opened from
+the panel comes to the front. SwiftUI can't bring an app with no Dock icon in
+front of the app being used, so after opening Settings the panel asks macOS to
+open Aerostat's own bundle, as SwiftGuard does. If someone hides the menu bar
+item in System Settings ▸ Menu Bar, opening Aerostat again shows no window, so
+that setting is the way back; fahlman/DDNS#4 records this known cost of the
+design.
+
+**Open at Login** registers the app itself with `SMAppService.mainApp`,
+separately from the background helper. macOS keeps the setting: the switch shows
+what macOS reports, including a registration waiting for approval in Login
+Items, and takes effect at once.
+
 Show unconfigured, checking, up-to-date, preview, partial failure, paused, and
 error states as appropriate. Include last check and actual update times,
 configured names/types, current observed addresses with freshness, **Check now**,
@@ -267,13 +295,17 @@ Settings contains:
 
 - **Cloudflare:** add, replace, test, and explicitly confirm removal of a token;
   explain zone-scoped DNS editing permissions and separate validation outcomes.
+  Say what the token needs in Aerostat's own words and link to Cloudflare's guide
+  for the steps, instead of repeating Cloudflare's screens, which change
+  ([fahlman/DDNS#8](https://github.com/fahlman/DDNS/issues/8)).
 - **DNS records:** zone ID, exact name, A/AAAA, and enabled state; validate before
   saving and confirm removal of a configuration. This never deletes DNS.
-- **Updates:** interval, background updates, registration/approval state, runtime
-  health, and the effective execution mode. Include **Follow current connection**
-  (default) and **Designated network only**, with network selection when the
-  latter is chosen. Show why updates are paused and when they can resume. Offer
-  native System Settings routing when macOS approval is required.
+- **Updates:** Open at Login, interval, background updates, registration/approval
+  state, runtime health, and the effective execution mode. Include **Follow
+  current connection** (default) and **Designated network only**, with network
+  selection when the latter is chosen. Show why updates are paused and when they
+  can resume. Offer native System Settings routing when macOS approval is
+  required.
 - **Diagnostics:** bounded recent sanitized outcomes and errors, last successful
   check, last actual update, and retry/cooldown state.
 - **Advanced:** dry-run and explanation of address discovery and routing limits.
@@ -576,22 +608,26 @@ scoped token; do not mutate production records as a development check.
 ## Distribution
 
 Keep source, source history, Xcode project files, and implementation work in
-**`fahlman/DDNS` (private)**. Use a separate public download repository under
-`fahlman` for approved release binaries, release notes, and user documentation.
-Do not mirror the private source repository into it. The proposed public
-download destination is `fahlman/DDNS-Releases`, pending Ryan's choice. The private source repository was created during approved bootstrap; the public
-download repository is still uncreated. No release has been published.
+**`fahlman/DDNS`**, licensed under the MIT License. A separate public download
+repository under `fahlman`, for approved release binaries, release notes, and
+user documentation, was proposed to keep downloads reachable while source
+access was restricted. Ryan will decide whether downloads need a separate
+repository and, if so, its name; the proposal was `fahlman/DDNS-Releases`. The
+source repository was created during approved bootstrap; no separate download
+repository has been created. No release has been published.
 
 GitHub releases inherit repository read access and automatically offer archives
-of the tagged repository contents. A separate public download repository keeps
-those archives limited to public release material while source stays private.
+of the tagged repository contents. A separate download repository would keep
+those archives limited to public release material, which matters only while
+the source repository is private.
 [GitHub release behavior](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
 
 Ryan selected both channels, with the app and all planned features free in each:
 
 - **GitHub Releases:** Developer ID signed, hardened-runtime-enabled, notarized
   downloads, with the notarization ticket stapled where supported. Document
-  installation and updates through GitHub Releases in the public download
+  installation and updates through GitHub Releases in the chosen release
+  location: the source repository or, if Ryan chooses one, a separate download
   repository. Publish packaged apps and public release material only.
 - **Mac App Store:** the App Store signing/provisioning configuration, App
   Sandbox, Xcode packaging, and App Store review/submission. Updates for this
@@ -621,11 +657,11 @@ approval of a particular release.
 
 | Stage | Work and exit evidence |
 | --- | --- |
-| 0. Decisions and project bootstrap | Resolve the bootstrap decisions below; follow the shared project-creation workflow with a private source repository and no source-code license file, add the tracked Xcode project, test target, shared schemes, exact commands, and CI |
+| 0. Decisions and project bootstrap | Resolve the bootstrap decisions below; follow the shared project-creation workflow for the source repository and its MIT License, add the tracked Xcode project, test target, shared schemes, exact commands, and CI |
 | 1. Signed macOS foundation | Prove helper registration/disable, authenticated Swift XPC, shared property lists, unattended Keychain access, sandbox capabilities, designated-network recognition/permissions, and UI-closed execution with a harmless test credential; validate signing/provisioning for both channels |
 | 2. Update core | Implement configuration, discovery, Cloudflare operations, locking, retries, and results; pass focused fixture tests and real cross-process exclusion checks |
 | 3. Native UI and lifecycle | Integrate menu bar, Settings, effective scheduling modes, wake/network events, confirmations, and diagnostics; validate real user workflows |
-| 4. Distribution acceptance | Validate both signed release configurations, upgrades/removal and channel replacement, documented requirements and setup, and approved live test records; verify public download contents contain no private source/history; complete direct-download and Mac App Store checks |
+| 4. Distribution acceptance | Validate both signed release configurations, upgrades/removal and channel replacement, documented requirements and setup, and approved live test records; verify public download contents contain only release material; complete direct-download and Mac App Store checks |
 
 Current implementation status (2026-11-30): stages 0–3 have a working development
 implementation, with limits recorded in `Docs/VALIDATION.md`. Native checks prove
@@ -655,12 +691,11 @@ and release approval. No archive/notarization/release commands exist yet.
 
 | Decision | Input needed | Proposed starting point |
 | --- | --- | --- |
-| Public app name | Choose the public display name independently of the technical identifiers and repository names | Tether and DynaLink are rejected. App identity `com.fahlsing.DDNS` and private source destination `fahlman/DDNS` are already approved |
-| Public download repository name | Confirm the separate repository under `fahlman` for packaged apps and public release material | Proposed: `fahlman/DDNS-Releases`; source stays in private `fahlman/DDNS` |
+| Public download repository | Decide whether packaged apps and public release material need a separate repository under `fahlman`, and if so confirm its name | Proposed: `fahlman/DDNS-Releases` |
 
 Property lists, native preferences, modern macOS APIs, the five-minute default,
-the approved network modes and default, closed-source ownership with no
-open-source license, free pricing in both channels, and the implementation/test
+the approved network modes and default, the MIT License, free pricing in both
+channels, and the implementation/test
 sequence above are already recorded. They do not need another general approval.
 Exact signing entitlements and native network recognition depend on the signed
 prototype's evidence; expanding address sources requires separate scoping.

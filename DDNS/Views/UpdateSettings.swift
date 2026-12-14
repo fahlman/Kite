@@ -3,14 +3,38 @@ import DDNSCore
 
 struct UpdateSettings: View {
     var model: AppModel
+    var loginItem: LoginItem
+    @Environment(\.scenePhase) private var scenePhase
     @State private var draft = Configuration()
     @State private var restrict = false
     var body: some View {
         Form {
+            // Applies at once, outside Save Changes: macOS keeps this setting, not the configuration.
+            Section {
+                Toggle(isOn: Binding(
+                    // A registration waiting for approval can still be turned off here.
+                    get: { loginItem.state == .on || loginItem.state == .needsApproval },
+                    set: { opens in Task { await loginItem.setOpensAtLogin(opens) } }
+                )) {
+                    Text("Open at Login")
+                    Text("Show Aerostat in the menu bar when you log in to your Mac.")
+                }
+                .accessibilityValue(Text("Status unavailable"), isEnabled: loginItem.state == .unavailable)
+                .disabled(loginItem.isChanging)
+                if loginItem.changeFailed {
+                    Text("macOS couldn’t confirm the change to Open at Login.").font(.callout).foregroundStyle(.secondary)
+                } else if loginItem.state == .unavailable {
+                    Text("macOS can’t tell whether Aerostat opens at login.").font(.callout).foregroundStyle(.secondary)
+                }
+                if loginItem.state == .needsApproval {
+                    Text("Allow Aerostat in Login Items to finish turning this on.").font(.callout).foregroundStyle(.secondary)
+                    Button("Open Login Items Settings") { model.openLoginItems() }
+                }
+            }
             Section("Schedule") {
                 TextField("Check interval (seconds)", value: $draft.updateIntervalSeconds, format: .number)
                 Text("Between 60 seconds and 24 hours. Missed checks are combined when your Mac wakes.").font(.caption).foregroundStyle(.secondary)
-                Toggle("Keep updating when DDNS is closed", isOn: $draft.backgroundUpdatesRequested)
+                Toggle("Keep updating when Aerostat is closed", isOn: $draft.backgroundUpdatesRequested)
                 Text(model.helperMessage).font(.callout).foregroundStyle(.secondary)
                 if model.registration == .requiresApproval {
                     Button("Open Login Items Settings") { model.openLoginItems() }
@@ -49,8 +73,10 @@ struct UpdateSettings: View {
                 }.keyboardShortcut("s")
             }
         }.formStyle(.grouped)
-        .onAppear { reset() }
+        .onAppear { reset(); loginItem.refresh() }
         .onChange(of: model.configuration.revision) { reset() }
+        // Someone may have changed Open at Login in System Settings meanwhile.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { loginItem.refresh() } }
     }
     private func reset() {
         draft = model.configuration

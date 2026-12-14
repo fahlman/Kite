@@ -56,10 +56,25 @@
         }
       }
     },
+    "Aerostat" : {
+
+    },
+    "Aerostat contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync." : {
+
+    },
+    "Aerostat needs a token that can edit DNS records, limited to the zones you want it to update. Your token stays in this Mac’s Keychain." : {
+
+    },
+    "Aerostat updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings." : {
+
+    },
     "All enabled records match this connection." : {
 
     },
-    "Allow DDNS in Login Items. Updates currently run only while this app is open." : {
+    "Allow Aerostat in Login Items to finish turning this on." : {
+
+    },
+    "Allow Aerostat in Login Items. Updates currently run only while this app is open." : {
 
     },
     "Already matches" : {
@@ -214,46 +229,6 @@
     "Create a Cloudflare API token" : {
 
     },
-    "Create a token with Zone → DNS → Edit permission for only the zones you want to update. Your token stays in this Mac’s Keychain." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create a token with Zone → DNS → Edit permission for only the zones you want to update. Your token stays in this Mac’s Keychain."
-          }
-        }
-      }
-    },
-    "DDNS" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DDNS"
-          }
-        }
-      }
-    },
-    "DDNS contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DDNS contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync."
-          }
-        }
-      }
-    },
-    "DDNS updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DDNS updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings."
-          }
-        }
-      }
-    },
     "Designated network" : {
       "localizations" : {
         "en" : {
@@ -399,15 +374,8 @@
     "IPv4 and IPv6 use different or unidentified connections." : {
 
     },
-    "Keep updating when DDNS is closed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep updating when DDNS is closed"
-          }
-        }
-      }
+    "Keep updating when Aerostat is closed" : {
+
     },
     "Last actual update" : {
       "localizations" : {
@@ -459,6 +427,12 @@
         }
       }
     },
+    "macOS can’t tell whether Aerostat opens at login." : {
+
+    },
+    "macOS couldn’t confirm the change to Open at Login." : {
+
+    },
     "More than one matching DNS record exists. Choose an unambiguous record." : {
 
     },
@@ -493,6 +467,12 @@
           }
         }
       }
+    },
+    "Open at Login" : {
+
+    },
+    "Open Cloudflare’s guide to creating API tokens" : {
+
     },
     "Open Login Items Settings" : {
       "localizations" : {
@@ -540,37 +520,16 @@
         }
       }
     },
-    "Quit DDNS" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit DDNS"
-          }
-        }
-      }
+    "Quit Aerostat" : {
+
     },
-    "Quit DDNS and Stop Updates" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit DDNS and Stop Updates"
-          }
-        }
-      }
+    "Quit Aerostat and Stop Updates" : {
+
     },
-    "Quit DDNS; Keep Background On" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit DDNS; Keep Background On"
-          }
-        }
-      }
+    "Quit Aerostat; Keep Background On" : {
+
     },
-    "Quit DDNS?" : {
+    "Quit Aerostat?" : {
 
     },
     "Ready to set up" : {
@@ -612,7 +571,7 @@
     "Remove the saved token?" : {
 
     },
-    "Remove this record from DDNS?" : {
+    "Remove this record from Aerostat?" : {
 
     },
     "Remove Token" : {
@@ -684,6 +643,9 @@
         }
       }
     },
+    "Set Up…" : {
+
+    },
     "Settings…" : {
       "localizations" : {
         "en" : {
@@ -694,6 +656,9 @@
         }
       }
     },
+    "Show Aerostat in the menu bar when you log in to your Mac." : {
+
+    },
     "Show observed public addresses" : {
       "localizations" : {
         "en" : {
@@ -703,6 +668,9 @@
           }
         }
       }
+    },
+    "Status unavailable" : {
+
     },
     "Test Saved Token" : {
       "localizations" : {
@@ -748,15 +716,8 @@
     "The operation could not be completed. Try again or review your settings." : {
 
     },
-    "The record stays in Cloudflare. DDNS will stop updating it." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The record stays in Cloudflare. DDNS will stop updating it."
-          }
-        }
-      }
+    "The record stays in Cloudflare. Aerostat will stop updating it." : {
+
     },
     "The router could not be identified. Restricted updates remain paused; try again after using this connection." : {
 
@@ -834,10 +795,10 @@
         }
       }
     },
-    "Updates run while DDNS is open." : {
+    "Updates run while Aerostat is open." : {
 
     },
-    "Updates stop until you open DDNS again." : {
+    "Updates stop until you open Aerostat again." : {
 
     },
     "Updates stop until you save another token. Your DNS records stay unchanged." : {

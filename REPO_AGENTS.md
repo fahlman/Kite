@@ -1,9 +1,9 @@
-# macOS DDNS Client — Project Profile (product name pending)
+# Aerostat (macOS DDNS client) — Project Profile
 
 ## Status and owning documents
 
 Implementation is in progress on `codex/native-app` in the isolated Codex
-checkout. Private repository: https://github.com/fahlman/DDNS; work item #1.
+checkout. Repository: https://github.com/fahlman/DDNS; work item #1.
 A tracked Xcode project now contains the app, static shared core, helper, and
 Swift Testing target. Distribution and independent review remain pending.
 
@@ -17,13 +17,17 @@ Swift Testing target. Distribution and independent review remain pending.
 
 ## Purpose, scope, and identity
 
-Build a proprietary, closed-source Cloudflare Dynamic DNS updater in Swift,
+Build an MIT-licensed Cloudflare Dynamic DNS updater in Swift,
 presented as a native SwiftUI menu bar app. An optional per-user background
 helper performs scheduled updates while the UI app is closed.
 
-- The public product name is pending. Ryan rejected **Tether** because of the
-  existing TetherDNS Cloudflare DDNS project and **DynaLink** as too common.
-  Neither is the working name; the current project folder is unchanged.
+- Public product name: **Aerostat**, chosen by Ryan on 2026-12-04
+  ([fahlman/DDNS#3](https://github.com/fahlman/DDNS/issues/3)). The app is built
+  as `Aerostat.app` and shows that name everywhere users see it. The private
+  repository, Xcode project, targets, modules, scheme, bundle identifier and the
+  identifiers derived from it keep the name `DDNS`. Ryan earlier rejected
+  **Tether** because of the existing TetherDNS Cloudflare DDNS project, and
+  **DynaLink** as too common.
 - Product type: Mac app with shared business logic and a non-UI helper.
 - Support Cloudflare only and explicitly configured, existing A/AAAA records.
 - Approved network modes: **Follow current connection** is the default;
@@ -32,10 +36,12 @@ helper performs scheduled updates while the UI app is closed.
 - Record creation, record deletion, a CLI, other providers, Intel builds, and
   support for macOS versions below the recorded minimum are outside the
   first-release scope.
-- Approved private source repository: **`fahlman/DDNS`**. Created private during bootstrap.
-  Keep source/history there and use a separate public download repository for
-  packaged apps and public release material. Proposed public destination:
-  `fahlman/DDNS-Releases`, pending Ryan's choice.
+- Approved source repository: **`fahlman/DDNS`**, created during bootstrap.
+  Keep source/history there. A separate public download repository for packaged
+  apps and public release material was proposed to keep downloads reachable
+  while source access was restricted. Ryan will decide whether downloads need a
+  separate repository and, if so, its name; the proposal was
+  `fahlman/DDNS-Releases`.
 - Approved app bundle identifier: **`com.fahlsing.DDNS`**. The display name does
   not need to match it. Keep this technical identity stable across branding
   changes; internal Xcode project, module, target, and scheme names may also be
@@ -54,18 +60,22 @@ helper performs scheduled updates while the UI app is closed.
   Use App Sandbox with minimal capabilities in both builds. The Mac App Store
   build cannot resolve a capability problem by disabling its sandbox; bring any
   demonstrated design constraint back to Ryan.
-- Approved licensing choice: **no open-source license**. Do not add a source-code
-  `LICENSE` file or describe the app as open source or public domain. Source
-  remains private despite the app being free to download and use.
+- Approved licensing choice: the **MIT License**, in `LICENSE` with the line
+  "Copyright (c) 2026 Ryan Fahlsing". Ryan chose it on 2026-12-13
+  ([fahlman/Kite#20](https://github.com/fahlman/Kite/issues/20)), replacing his
+  earlier choice of no open-source license. Making the repository public follows
+  the separate steps in that issue. The app stays free to download and use.
 - No third-party dependencies have been selected.
 
 The plan records the naming review, the rejected names, and supporting sources.
-Recommend an independent product name and original icon, with factual Cloudflare
-compatibility wording and appropriate attribution. Product naming does not block
-technical identifier derivation or a local prototype. It must not reopen the
-approved `com.fahlsing.DDNS` bundle identifier or private `fahlman/DDNS` source
-destination. Confirm the public download repository name before creating that
-separate repository; public-name availability has not been cleared.
+Aerostat is an independent product name: describe Cloudflare compatibility
+factually, with appropriate attribution, and give the app an original icon. The
+menu bar shows the SF Symbol `balloon`, and a distinct symbol while a check runs.
+The name does not reopen the approved `com.fahlsing.DDNS` bundle identifier or
+`fahlman/DDNS` source destination. If Ryan chooses a separate download
+repository, confirm its name before creating it. The name's informal checks are in
+fahlman/DDNS#3; it is not cleared until the official USPTO search is run and the
+name is reserved in App Store Connect, both before public release.
 
 ## Native macOS requirements
 
@@ -87,6 +97,8 @@ features and APIs, and rejects JSON for app configuration. Apply these choices:
   API transport; do not introduce JSON/TOML configuration or persistence files.
 - Use `SMAppService.agent(plistName:)` for the embedded per-user helper and Swift
   XPC with `XPCPeerRequirement` matching the team and expected signing identifier.
+- Use `SMAppService.mainApp` for Open at Login. It registers the app itself,
+  separately from the helper, and macOS keeps the setting.
 - Use Foundation networking, Network framework change monitoring, typed
   `NSWorkspace` lifecycle messages, Unified Logging, and native testing tools.
 - Keep the shared core macOS-specific and independent of SwiftUI/lifecycle.
@@ -145,8 +157,9 @@ minimum are distinct settings, not a requirement for an unshipped 27.2.1 SDK.
 
 ## Architecture and ownership
 
-Bootstrap approved by Ryan's “build!” on 2026-11-30. Temporary product name:
-`DDNS`; repository `fahlman/DDNS` (private); tracked project `DDNS.xcodeproj`;
+Bootstrap approved by Ryan's “build!” on 2026-11-30. Product name: Aerostat,
+built as `Aerostat.app` by the `DDNS` target, whose module name stays `DDNS`;
+repository `fahlman/DDNS`; tracked project `DDNS.xcodeproj`;
 targets/modules `DDNS`, `DDNSCore`, `DDNSHelper`, and `DDNSCoreTests`, plus
 the test-only command-line tool `DDNSTestLockHolder`, which the lock test
 launches as a second process and which is never shipped.
@@ -161,14 +174,14 @@ Both executable targets use App Sandbox, outgoing network access, the App
 Group, and shared Keychain access. Neither requests location access: the
 designated-network match doesn't use the Wi-Fi name, which macOS shows only to
 a process with Location permission, and the helper can't get that permission.
-The public download repository remains uncreated.
+No separate download repository has been created.
 
 Module responsibilities:
 
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
 | Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, check scheduling rules shared by both executables (`CheckScheduler`, including the pending network-change rule), cross-process locking, sanitized diagnostics as typed reasons (never user-facing sentences) | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
-| Menu bar app | SwiftUI menu and Settings UI, presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, starting and stopping local-mode checks, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
+| Menu bar app | SwiftUI menu and Settings UI, presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
 | Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and starting and stopping scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
 
 Both executables use the same core update rules. Neither owns a second copy of
@@ -187,7 +200,10 @@ next check replaces them. A newer version's file is kept and not read, as the
 plan requires.
 
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
-dedicated Settings scene. Keep any necessary AppKit bridge narrow and document
+dedicated Settings scene. Aerostat is one menu-bar-only app, as SwiftGuard is
+([fahlman/DDNS#4](https://github.com/fahlman/DDNS/issues/4)): a launch shows only
+the menu bar item, and Settings opens from the panel, never by itself at launch
+or from an earlier session. Keep any necessary AppKit bridge narrow and document
 the missing SwiftUI capability. Provide keyboard operation, accessibility,
 light/dark appearance, and localization support in applicable features.
 
@@ -232,16 +248,15 @@ light/dark appearance, and localization support in applicable features.
 
 ## Remaining product and release decisions
 
-Bootstrap followed `creating-a-project.md`. The tracked project, private repository,
+Bootstrap followed `creating-a-project.md`. The tracked project, source repository,
 and signed development identities now exist. The helper is an embedded background-only
 app wrapper so it can carry the profile required for shared Keychain access; its
-LaunchAgent still uses SMAppService. The public display name need not match these
-identifiers or block development.
+LaunchAgent still uses SMAppService. The public display name, Aerostat, doesn't
+need to match these identifiers.
 
-Only two naming decisions remain in the plan: the public display name and the
-public download repository name (proposed `fahlman/DDNS-Releases`). These are
-independent of approved app identity `com.fahlsing.DDNS` and private source
-destination `fahlman/DDNS`.
+One decision remains in the plan: whether downloads need a separate public
+repository (proposed `fahlman/DDNS-Releases`). It is independent of approved
+app identity `com.fahlsing.DDNS` and source destination `fahlman/DDNS`.
 
 The plan now defines native persistence, scheduler ownership and transitions,
 runtime-health reporting, bounded retries and intervals, both network policies
@@ -257,8 +272,8 @@ Use one codebase and the same DDNS features for both distribution channels.
 Validate each channel's signing/provisioning, helper lifecycle, shared storage,
 and Keychain access, including replacement between channels. Direct downloads
 use Developer ID signing, hardened runtime, and notarization, with public GitHub
-releases hosted separately from the private source repository. Keep private
-source/history out of public release assets and repository contents. Mac App Store
+releases. Ryan will decide whether those releases live in a separate download
+repository. Mac App Store
 builds use store signing/submission and store-delivered updates. Exact release
 commands remain pending distribution acceptance and publication approval.
 
@@ -293,5 +308,6 @@ dependency resolution file to track. Shared scheme: DDNS.
 Before builds/tests, reread the shared reservation list and inspect automatic
 queues. Record every attempt and exact revision in issue #1 and/or
 `Docs/VALIDATION.md`. Each section there names the evidence home for its attempts.
-AppKit is used only for workspace lifecycle, app termination and permission
-integration that SwiftUI does not expose. No Dock icon is intentional.
+AppKit is used only for workspace lifecycle, app termination, bringing Aerostat
+forward when the panel opens Settings (`DDNS/Services/OwnBundle.swift`), and
+permission integration that SwiftUI does not expose. No Dock icon is intentional.
