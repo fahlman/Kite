@@ -544,6 +544,79 @@ repeat. Times and exit codes are in `runs-19-round3.txt`.
 
 Not covered: the same as the sections above, and no real approval change.
 
+## Network-change third review fix
+
+Work item: Codex's review 6339259806 of `daf79bc` on
+[fahlman/Kite#19](https://github.com/fahlman/Kite/pull/19), with the rest of the
+required finding Codex-F4 and the optional Codex-O3. Same owner, branch and
+evidence home as the sections above.
+
+Commit `5b21a31` holds the fix. Commit `f4359bc` then merges #10's head
+`448a37d`, so #19 merges after #6, #7 and #10. It resolves conflicts in the app
+model's wording, the module table and this file, which keeps both branches'
+sections.
+
+These attempts ran on 2026-12-14 from 21:18 to 21:19 UTC, with the same
+toolchain, SDK, minimum macOS and commands as above. The manager session granted
+the time, booked as `claude-kite-19-review-3` on AgentGuidelines#22 once the
+reservation before it was released. No token, Cloudflare request or DNS write was
+involved. Nothing was launched, installed or registered.
+
+Three new patches each put back one way the fix could fail. Each patch's first
+line names its finding:
+- N (F4): a wait that replaces another ignores the pending change's retry time.
+- O (F4): a check that finds another process has the checks keeps the retry
+  time, so asking for status and checking back wait for it.
+- P (F4): reading a saved limit doesn't hold later checks.
+
+J4, K4 and C4 carry J's, K's and C's faults onto the new code. L, M, D, E, F,
+G-new, H and I applied unchanged.
+
+`run-19-round4.sh` ran the round on clean commit `f4359bc`. It built and
+tested, applied, tested and reverted each patch to a clean tree, then ran a
+repeat. Times and exit codes are in `runs-19-round4.txt`.
+
+- Build 14 and Test 14: clean commit `f4359bc`, both exit 0. The build compiled
+  the merged app, including #7's login item. 52 tests in seven suites passed.
+  The only warnings were the two known ones: the App Intents metadata notice and
+  the unstripped signed helper. Raw: `build-14.log`, `test-14.log`,
+  `build-14-env.txt`.
+- Mutations on `f4359bc`: all fourteen exit 65, each with no compile error. Only
+  these failed:
+  - N: `retryTimeHoldsEveryAutomaticCheck`, `savedLimitIsRetriedWhenItEnds` and
+    `repeatedLimitsHoldPathChangesAndSaves` (18 issues);
+  - O: `checksThatFindAnotherOwnerAreNotHeld`, both cases (4 issues);
+  - P: `retryTimeHoldsEveryAutomaticCheck` and `savedLimitIsRetriedWhenItEnds`
+    (12 issues);
+  - J4: `retryTimeHoldsEveryAutomaticCheck` (7 issues);
+  - K4: `retryTimeHoldsEveryAutomaticCheck` (1 issue);
+  - C4: `checkWithoutAPassHereLeavesTheChangePending` (both cases),
+    `unfinishedFreshCheckRetriesFresh` (interrupted case),
+    `checksThatComeBackAreFresh` (both cases) and
+    `checksHandedBackToTheAppComeSoon` (both cases) (20 issues);
+  - L: `checksHandedBackToTheAppComeSoon`, both cases (2 issues);
+  - M: `passResultFollowsHowThePassEnded` (1 issue);
+  - D: `newerRequestPlansWhicheverCancellationEndsFirst` and
+    `stopDuringCancellationHolds` (3 issues);
+  - E: `replacedWakeStartsNoCheck` (2 issues);
+  - F: `manualCheckThatJoinsASkippedPassStillRuns`, credential-block case (3
+    issues);
+  - G-new: `repeatedLimitsBackOff`, `retryTimeHoldsEveryAutomaticCheck` and
+    `repeatedLimitsHoldPathChangesAndSaves` (14 issues);
+  - H: `repeatedLimitsBackOff` and `repeatedLimitsHoldPathChangesAndSaves` (3
+    issues);
+  - I: `cancelledCallerStartsNoPass` (3 issues).
+
+  Raw: `mutation-N-r4.log` to `mutation-I-r4.log`.
+- Repeat 15: `f4359bc`, with Repeat 13's limited command and 50 iterations.
+  Exit 0. All 50 repetitions of the 32 tests passed (1,150 parameterized cases),
+  with no issues. Raw: `repeat-15.log`.
+
+Not covered: the same as the sections above, and no real approval change. Each
+process keeps its retry time in memory. So when the checks move between the app
+and the helper, the process taking over waits for the server's saved limit, but
+not for the other process's longer back-off.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
