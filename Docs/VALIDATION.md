@@ -232,6 +232,25 @@ from `fbd16e8` fails to read, with a storage error. To run such a build here,
 remove `Status.plist` first; it holds no settings, and the next check rebuilds
 it.
 
+Codex's review of `bd9ab60` on 2026-12-08 found Codex-F1: a version 1 status
+file read as no status, so a cooldown, credential block or due date it held was
+lost. Commit `513b008` keeps those fields and drops only the file's sentences.
+These attempts ran on 2026-12-08 with the same toolchain on macOS 27.2.1.
+AgentGuidelines#22 had no active reservation; its newest entry was the 14:18
+UTC release of `claude-173-clocks-2`. No token, Cloudflare request or DNS write
+was involved: the tests use fake services.
+
+- Test F1-dev: the uncommitted fix on `bd9ab60`, exit 0, 31 tests in six
+  suites, including the new `olderStatusKeepsItsSchedulingGuards` with four
+  cases. Raw: `codex-f1-test-dev.log`.
+- Test F1-unfixed: the same tree with `SharedStore.swift` put back to
+  `bd9ab60`, exit 65. The new test failed for the cooldown, block and due-date
+  cases and passed with no guard, so it catches the bug. The fixed file was
+  restored and compared afterwards. Raw: `codex-f1-test-unfixed.log`.
+- Build and test F1: commit `513b008`, clean, the recorded build and test
+  commands, both exit 0; 31 tests in six suites passed. The only warning was the
+  unstripped signed helper. Raw: `codex-f1-build.log`, `codex-f1-test.log`.
+
 ## Aerostat rename
 
 Work item: [fahlman/DDNS#3](https://github.com/fahlman/DDNS/issues/3), the public

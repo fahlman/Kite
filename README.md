@@ -3,17 +3,16 @@
 Kite is a native macOS menu bar app that keeps existing Cloudflare A and
 AAAA records aligned with the Mac’s current public addresses. The repository,
 Xcode project, scheme and app are named Kite; the bundle identifier remains
-`com.fahlsing.DDNS` so the app keeps its existing identity and data. Source is
-private and proprietary; the app is planned to be a free download through
-GitHub. This is a development build.
+`com.fahlsing.DDNS` so the app keeps its existing identity and data. The app is
+planned to be a free download through GitHub. This is a development build. Its
+source code is licensed under the [MIT License](LICENSE).
 
 ## Build and run
 
 Requires Apple Silicon, macOS 27.2.1 and Xcode 27.2, which builds with its own
 Swift 6.4.2. Development signing uses team `PUT2KYMV2W`. Xcode fetches Kite's
-engine, the private KiteEngine package (`fahlman/KiteEngine`), at the exact
-commit the project pins, so building needs read access to that repository. No
-third-party packages are required.
+engine, the public KiteEngine package (`fahlman/KiteEngine`), at the exact
+commit the project pins. No third-party packages are required.
 
 ```sh
 ./script/build_and_run.swift --verify
