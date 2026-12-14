@@ -26,8 +26,10 @@ public final class CheckScheduler {
     /// nil if it threw.
     public typealias Delay = @MainActor (_ outcome: Outcome?) -> TimeInterval
 
-    /// The longest wait before a retry while a network change is pending, unless
-    /// the server limits checks for longer.
+    /// While a network change is pending, the longest wait before retrying a
+    /// check that was interrupted or failed. It's also the first step of the
+    /// back-off between server limits, which doubles from there up to the
+    /// host's own wait (Codex-O3 on fahlman/Kite#19).
     public static let pendingRetry: TimeInterval = 30
 
     /// A network change that no pass on the new network has completed for yet.
@@ -37,7 +39,8 @@ public final class CheckScheduler {
     private struct PendingChange {
         /// Passes the server has limited while this change is pending.
         var limits = 0
-        /// The earliest retry after the newest of those limits.
+        /// No automatic check here starts before this: the end of the server's
+        /// limit, or later after repeated limits.
         var retry: Date?
     }
     private let check: Check
@@ -91,12 +94,17 @@ public final class CheckScheduler {
         schedule(after: seconds)
     }
 
-    /// Plans a check, replacing any planned or running one.
+    /// Plans a check, replacing any planned or running one. While a pending
+    /// change has a retry time, the check comes no sooner, so a path change, a
+    /// save or a request from the other process can't start network work
+    /// before the server and the back-off allow (Codex-F4 on fahlman/Kite#19).
     public func schedule(after seconds: TimeInterval) {
         let request = replace()
+        let held = pending?.retry.map { $0.timeIntervalSince(now()) } ?? 0
+        let wait = max(seconds, held)
         planned = Task { [weak self] in
             guard let sleep = self?.sleep else { return }
-            do { try await sleep(seconds) } catch { return }
+            do { try await sleep(wait) } catch { return }
             await self?.run(manual: false, request: request)
         }
     }
@@ -163,17 +171,26 @@ public final class CheckScheduler {
             pending?.limits = limits; pending?.retry = retry
             return retry.timeIntervalSince(current)
         case .checked(.coolingDown(_, let until))?:
-            // This check read the saved limit again and sent nothing, as each
-            // fresh check a path change brings may. It neither counts as a limit
-            // nor moves the retry, which stays where the limit put it (Codex-F4
-            // on fahlman/Kite#19).
-            return max(until, pending?.retry ?? until).timeIntervalSince(now())
-        case .checked(.skipped)?, .delegated?:
-            // No pass ran here. The host's wait keeps a credential block, and the
-            // helper's checks while it doesn't own them, from being polled. The
-            // app checks back soon whenever another process had the checks
-            // (`appDelay`). Either way, if the checks come back to this process,
-            // its first check is fresh.
+            // This check read a saved limit and sent nothing, so it isn't a new
+            // limit. Checks here wait for it to end, or for the retry an earlier
+            // limit set if that's later. A newer limit the other process saved
+            // can only move the retry later (Codex-F4 on fahlman/Kite#19).
+            let retry = max(until, pending?.retry ?? until)
+            pending?.retry = retry
+            return retry.timeIntervalSince(now())
+        case .checked(.skipped(_, because: .notOwner))?, .delegated?:
+            // Another process has the checks, so this one's retry time no longer
+            // applies: asking that process for its status, or checking back for
+            // the checks' return, waits only as long as the host says. The app
+            // checks back soon (`appDelay`), and the helper hears when the
+            // checks come to it. Either way, the first check after they come
+            // back is fresh, and the coordinator still holds it for the
+            // server's saved limit.
+            pending?.retry = nil
+            return ordinary
+        case .checked(.skipped)?:
+            // No pass ran here: a credential block held this one back, and the
+            // host's wait keeps it from being polled.
             return ordinary
         case .checked(.interrupted)?, nil:
             // The pass stopped, or the check failed, before a pass completed on

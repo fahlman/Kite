@@ -225,12 +225,15 @@ struct CheckSchedulerTests {
         #expect(await harness.next() == .waiting(5))
     }
 
-    /// Codex-F4 on fahlman/Kite#19: a check that reads the server's saved limit
-    /// again sends nothing, so it neither counts as a limit nor moves the retry.
-    /// Here path changes every ten seconds read one limit five times, and the
-    /// retry still comes when it ends. Limits the server sets after that still
-    /// back off, and reading one of them keeps its retry too.
-    @Test func rereadingALimitKeepsItsRetryTime() async {
+    /// Codex-F4 on fahlman/Kite#19: while a pending change waits out a server
+    /// limit, no automatic check starts before its retry time, however the wait
+    /// is replaced. A saved limit holds checks until it ends, and reading it
+    /// isn't a new limit. After a second limit, Kite's retry comes later than
+    /// the server's: a path change once the server's limit has ended, and a
+    /// save after it, start no check, and the one retry comes when Kite's wait
+    /// ends. A newer limit the other process saved can move it later. A third
+    /// limit, even one of no seconds, still doubles the wait.
+    @Test func retryTimeHoldsEveryAutomaticCheck() async {
         let harness = SchedulerHarness(), scheduler = harness.makeScheduler()
         defer { harness.close(scheduler) }
         await scheduler.networkChanged()
@@ -238,40 +241,75 @@ struct CheckSchedulerTests {
         #expect(await harness.next() == .waiting(1))
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        var end = harness.now.addingTimeInterval(60)
-        harness.finishCheck(.checked(.rateLimited(UpdateStatus(), until: end)))
+        // The check reads a limit saved before the change, which ends in a minute.
+        let end = harness.now.addingTimeInterval(60)
+        harness.finishCheck(.checked(.coolingDown(UpdateStatus(), until: end)))
         #expect(await harness.next() == .waiting(60))
-        // Each fresh check comes a second after its path change.
-        func reread(after seconds: TimeInterval, until limit: Date) async {
-            harness.advance(by: seconds - 1)
+        // A path change, then a save that fails at once and plans its check.
+        func pathChangeAndSave(after first: TimeInterval, then second: TimeInterval, holdUntil retry: Date) async {
+            harness.advance(by: first)
             await scheduler.networkChanged()
             #expect(await harness.next() == .cancellingPass)
-            #expect(await harness.next() == .waiting(1))
-            harness.fire()
-            #expect(await harness.next() == .checking(manual: false, fresh: true))
-            harness.finishCheck(.checked(.coolingDown(UpdateStatus(), until: limit)))
+            #expect(await harness.next() == .waiting(retry.timeIntervalSince(harness.now)))
+            harness.advance(by: second)
+            scheduler.stop(); scheduler.schedule(after: 1)
+            #expect(await harness.next() == .waiting(retry.timeIntervalSince(harness.now)))
         }
-        for _ in 1...5 {
-            await reread(after: 10, until: end)
-            #expect(await harness.next() == .waiting(end.timeIntervalSince(harness.now)))
-        }
+        await pathChangeAndSave(after: 10, then: 10, holdUntil: end)
         harness.fire()
         #expect(harness.now == end)
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        // The server limits that retry for 20 seconds. As its second limit,
-        // the retry after it waits 30.
-        end = harness.now.addingTimeInterval(20)
-        harness.finishCheck(.checked(.rateLimited(UpdateStatus(), until: end)))
+        // The server limits this pass for 20 seconds. Reading the saved limit
+        // didn't count, so this first limit gets no back-off.
+        harness.finishCheck(.checked(.rateLimited(UpdateStatus(), until: harness.now.addingTimeInterval(20))))
+        #expect(await harness.next() == .waiting(20))
+        harness.fire()
+        #expect(await harness.next() == .checking(manual: false, fresh: true))
+        // Another 20-second limit, the second: Kite waits 30 seconds.
+        harness.finishCheck(.checked(.rateLimited(UpdateStatus(), until: harness.now.addingTimeInterval(20))))
         #expect(await harness.next() == .waiting(CheckScheduler.pendingRetry))
         let retry = harness.now.addingTimeInterval(CheckScheduler.pendingRetry)
-        await reread(after: 10, until: end)
-        #expect(await harness.next() == .waiting(retry.timeIntervalSince(harness.now)))
+        await pathChangeAndSave(after: 21, then: 4, holdUntil: retry)
         harness.fire()
         #expect(harness.now == retry)
         #expect(await harness.next() == .checking(manual: false, fresh: true))
-        // A third limit doubles the wait.
-        harness.finishCheck(.checked(.rateLimited(UpdateStatus(), until: harness.now.addingTimeInterval(1))))
+        // The other process saved a newer 10-second limit, which this check reads.
+        harness.finishCheck(.checked(.coolingDown(UpdateStatus(), until: harness.now.addingTimeInterval(10))))
+        #expect(await harness.next() == .waiting(10))
+        harness.fire()
+        #expect(await harness.next() == .checking(manual: false, fresh: true))
+        harness.finishCheck(.checked(.rateLimited(UpdateStatus(), until: harness.now)))
         #expect(await harness.next() == .waiting(2 * CheckScheduler.pendingRetry))
+        #expect(scheduler.changePending)
+    }
+
+    enum AnotherOwner: CaseIterable { case delegated, ownershipSkip }
+
+    /// Codex-F4 on fahlman/Kite#19: a retry time holds this process's own
+    /// checks only. Once a check finds that another process has the checks,
+    /// asking it for its status, or checking back for the checks' return, isn't
+    /// held, and neither is the check a path change brings. The change stays
+    /// pending.
+    @Test(arguments: AnotherOwner.allCases)
+    func checksThatFindAnotherOwnerAreNotHeld(_ found: AnotherOwner) async {
+        let harness = SchedulerHarness(), scheduler = harness.makeScheduler()
+        defer { harness.close(scheduler) }
+        await scheduler.networkChanged()
+        #expect(await harness.next() == .cancellingPass)
+        #expect(await harness.next() == .waiting(1))
+        harness.fire()
+        #expect(await harness.next() == .checking(manual: false, fresh: true))
+        harness.finishCheck(.checked(.coolingDown(UpdateStatus(), until: harness.now.addingTimeInterval(600))))
+        #expect(await harness.next() == .waiting(600))
+        // A manual check finds that the helper has the checks now.
+        let manual = Task { await scheduler.checkNow() }
+        #expect(await harness.next() == .checking(manual: true, fresh: true))
+        harness.finishCheck(found == .delegated ? .delegated : .checked(.skipped(UpdateStatus(), because: .notOwner)))
+        await manual.value
+        #expect(await harness.next() == .waiting(SchedulerHarness.ordinaryDelay))
+        await scheduler.networkChanged()
+        #expect(await harness.next() == .cancellingPass)
+        #expect(await harness.next() == .waiting(1))
         #expect(scheduler.changePending)
     }
 
@@ -349,7 +387,7 @@ final class SchedulerHarness {
 
     /// The time the scheduler reads. It moves only when a wait ends or the
     /// test moves it.
-    private(set) var now = Date(timeIntervalSinceReferenceDate: 1_000_000)
+    private(set) var now: Date
     private let holdsCancellations: Bool
     private var events: [Event] = []
     private var listener: CheckedContinuation<Event, Never>?
@@ -358,10 +396,16 @@ final class SchedulerHarness {
     private var checks: [CheckedContinuation<Result<CheckScheduler.Outcome, any Error>, Never>] = []
     private var cancellations: [CheckedContinuation<Void, Never>] = []
 
-    /// - Parameter holdingCancellations: whether each pass cancellation waits
-    ///   for `endCancellation`, as a real one waits for the pass to end, rather
-    ///   than ending at once.
-    init(holdingCancellations: Bool = false) { holdsCancellations = holdingCancellations }
+    /// - Parameters:
+    ///   - holdingCancellations: whether each pass cancellation waits for
+    ///     `endCancellation`, as a real one waits for the pass to end, rather
+    ///     than ending at once.
+    ///   - start: where the clock starts. A test whose passes meet a real
+    ///     server limit starts it ahead of the real clock, which the transport
+    ///     reads for the limit's end.
+    init(holdingCancellations: Bool = false, startingAt start: Date = Date(timeIntervalSinceReferenceDate: 1_000_000)) {
+        holdsCancellations = holdingCancellations; now = start
+    }
 
     /// A scheduler whose clock and waits are this harness's. So are its checks
     /// and its host's delays, unless `check`, `delay` and `cancelPass` give real

@@ -272,10 +272,11 @@ import Testing
         }
     }
 
-    /// Codex-F4 on fahlman/Kite#19: while the server's saved limit holds, path
-    /// changes bring a fresh check every ten seconds. Each reads the limit and
-    /// sends nothing, and the retry still comes when the limit ends, long before
-    /// the next check is due: no discovery until then, and one then.
+    /// Codex-F4 on fahlman/Kite#19: while the server's saved limit holds, the
+    /// network changes every ten seconds. The first change's fresh check reads
+    /// the limit and sends nothing, and the later changes wait for it to end
+    /// without a check. The retry comes when the limit ends, long before the
+    /// next check is due: no discovery until then, and one then.
     @MainActor @Test func savedLimitIsRetriedWhenItEnds() async throws {
         let pass = try PassHarness(); defer { pass.remove() }
         let timers = SchedulerHarness()
@@ -295,13 +296,16 @@ import Testing
         try pass.store.save(limited)
         let discoveries = await pass.services.discoveries
 
-        for change in 0..<6 {
-            if change > 0 { timers.advance(by: 9) }
+        await scheduler.networkChanged()
+        #expect(await timers.next() == .cancellingPass)
+        #expect(await timers.next() == .waiting(1))
+        timers.fire()
+        #expect(await timers.next() == .checking(manual: false, fresh: true))
+        #expect(await timers.next() == .waiting(end.timeIntervalSince(timers.now)))
+        for _ in 1...5 {
+            timers.advance(by: 10)
             await scheduler.networkChanged()
             #expect(await timers.next() == .cancellingPass)
-            #expect(await timers.next() == .waiting(1))
-            timers.fire()
-            #expect(await timers.next() == .checking(manual: false, fresh: true))
             #expect(await timers.next() == .waiting(end.timeIntervalSince(timers.now)))
         }
         #expect(await pass.services.discoveries == discoveries)
@@ -311,6 +315,58 @@ import Testing
         #expect(await timers.next() == .waiting(SchedulerHarness.ordinaryDelay))
         #expect(!scheduler.changePending)
         #expect(await pass.services.discoveries == discoveries + 1)
+    }
+
+    /// Codex-F4 on fahlman/Kite#19: after two server limits in a row, Kite's
+    /// retry comes 30 seconds after the second, later than the server asks.
+    /// Here the server asks for no wait at all, so its saved limit has always
+    /// ended and can't hold a check back. A path change after 21 seconds and a
+    /// failed save's restart after 25 start no pass, the one retry comes at 30
+    /// seconds, and a third limit still doubles the wait.
+    @MainActor @Test func repeatedLimitsHoldPathChangesAndSaves() async throws {
+        let pass = try PassHarness(); defer { pass.remove() }
+        // The transport dates a limit's end by the real clock, so the harness's
+        // clock runs an hour ahead of it: each saved limit has ended at once.
+        let timers = SchedulerHarness(startingAt: Date().addingTimeInterval(3600))
+        let scheduler = timers.makeScheduler(
+            check: { manual, fresh in
+                .checked(try await pass.coordinator(at: timers.now).check(manual: manual, freshContext: fresh))
+            },
+            cancelPass: {})
+        defer { timers.close(scheduler) }
+        // A completed pass makes the next check due in five minutes. Then the
+        // server limits every pass, with no wait.
+        _ = try await pass.coordinator(at: timers.now).check()
+        await pass.services.answer(one, with: HTTPResponse(data: Data(), status: 429, retryAfter: "0"))
+        let discoveries = await pass.services.discoveries
+
+        await scheduler.networkChanged()
+        #expect(await timers.next() == .cancellingPass)
+        #expect(await timers.next() == .waiting(1))
+        timers.fire()
+        #expect(await timers.next() == .checking(manual: false, fresh: true))
+        // The first limit's retry comes as soon as the host allows.
+        #expect(await timers.next() == .waiting(1))
+        timers.fire()
+        #expect(await timers.next() == .checking(manual: false, fresh: true))
+        #expect(await timers.next() == .waiting(CheckScheduler.pendingRetry))
+        let retry = timers.now.addingTimeInterval(CheckScheduler.pendingRetry)
+        #expect(await pass.services.discoveries == discoveries + 2)
+
+        timers.advance(by: 21)
+        await scheduler.networkChanged()
+        #expect(await timers.next() == .cancellingPass)
+        #expect(await timers.next() == .waiting(9))
+        timers.advance(by: 4)
+        scheduler.stop(); scheduler.schedule(after: 1)
+        #expect(await timers.next() == .waiting(5))
+        #expect(await pass.services.discoveries == discoveries + 2)
+        timers.fire()
+        #expect(timers.now == retry)
+        #expect(await timers.next() == .checking(manual: false, fresh: true))
+        #expect(await timers.next() == .waiting(2 * CheckScheduler.pendingRetry))
+        #expect(await pass.services.discoveries == discoveries + 3)
+        #expect(scheduler.changePending)
     }
 
     enum Handback: CaseIterable, Sendable { case beforeTheReply, afterAnOwnershipSkip }
