@@ -100,6 +100,8 @@ features and APIs, and rejects JSON for app configuration. Apply these choices:
   API transport; do not introduce JSON/TOML configuration or persistence files.
 - Use `SMAppService.agent(plistName:)` for the embedded per-user helper and Swift
   XPC with `XPCPeerRequirement` matching the team and expected signing identifier.
+- Use `SMAppService.mainApp` for Open at Login. It registers the app itself,
+  separately from the helper, and macOS keeps the setting.
 - Use Foundation networking, Network framework change monitoring, typed
   `NSWorkspace` lifecycle messages, Unified Logging, and native testing tools.
 - Keep the shared core macOS-specific and independent of SwiftUI/lifecycle.
@@ -182,7 +184,7 @@ Module responsibilities:
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
 | Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, cross-process locking, sanitized diagnostics as typed reasons (never user-facing sentences) | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
-| Menu bar app | SwiftUI menu and Settings UI, presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, local-mode scheduling, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
+| Menu bar app | SwiftUI menu and Settings UI, presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, local-mode scheduling, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
 | Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
 
 Both executables use the same core update rules. Neither owns a second copy of
@@ -201,7 +203,10 @@ next check replaces them. A newer version's file is kept and not read, as the
 plan requires.
 
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
-dedicated Settings scene. Keep any necessary AppKit bridge narrow and document
+dedicated Settings scene. Aerostat is one menu-bar-only app, as SwiftGuard is
+([fahlman/DDNS#4](https://github.com/fahlman/DDNS/issues/4)): a launch shows only
+the menu bar item, and Settings opens from the panel, never by itself at launch
+or from an earlier session. Keep any necessary AppKit bridge narrow and document
 the missing SwiftUI capability. Provide keyboard operation, accessibility,
 light/dark appearance, and localization support in applicable features.
 
@@ -306,5 +311,6 @@ dependency resolution file to track. Shared scheme: DDNS.
 Before builds/tests, reread the shared reservation list and inspect automatic
 queues. Record every attempt and exact revision in issue #1 and/or
 `Docs/VALIDATION.md`. Each section there names the evidence home for its attempts.
-AppKit is used only for workspace lifecycle, app termination and permission
-integration that SwiftUI does not expose. No Dock icon is intentional.
+AppKit is used only for workspace lifecycle, app termination, bringing Aerostat
+forward when the panel opens Settings (`DDNS/Services/OwnBundle.swift`), and
+permission integration that SwiftUI does not expose. No Dock icon is intentional.
