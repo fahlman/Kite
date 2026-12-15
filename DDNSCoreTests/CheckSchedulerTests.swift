@@ -97,9 +97,8 @@ struct CheckSchedulerTests {
         #expect(await harness.next() == .checking(manual: false, fresh: true))
     }
 
-    /// With no change pending, a failed check retries soon, however long its
-    /// host waits after a check (Codex-F5 on fahlman/Kite#19).
-    @Test func failedOrdinaryCheckRetriesSoon() async {
+    /// With no change pending, a failed check waits as long as its host says.
+    @Test func failedOrdinaryCheckUsesTheHostDelay() async {
         let harness = SchedulerHarness(), scheduler = harness.makeScheduler()
         defer { harness.close(scheduler) }
         scheduler.schedule(after: 1)
@@ -107,7 +106,7 @@ struct CheckSchedulerTests {
         harness.fire()
         #expect(await harness.next() == .checking(manual: false, fresh: false))
         harness.failCheck(DDNSError.busy)
-        #expect(await harness.next() == .waiting(CheckScheduler.pendingRetry))
+        #expect(await harness.next() == .waiting(SchedulerHarness.failureDelay))
     }
 
     enum Request: CaseIterable, Sendable { case networkChange, helperCancel, helperReload }
@@ -379,8 +378,8 @@ struct CheckSchedulerTests {
 final class SchedulerHarness {
     /// `wokeAfterCancel`: a wait that had ended returned in a task cancelled since.
     enum Event: Equatable { case waiting(TimeInterval), checking(manual: Bool, fresh: Bool), cancellingPass, wokeAfterCancel }
-    /// The host's wait after a check.
-    static let ordinaryDelay: TimeInterval = 300
+    /// The host's waits: after a check, and after one that threw.
+    static let ordinaryDelay: TimeInterval = 300, failureDelay: TimeInterval = 45
     /// A pass's status after its cancellation.
     static var cancelled: UpdateStatus {
         var status = UpdateStatus(); status.summary = .stopped(.cancelled); return status
@@ -420,7 +419,7 @@ final class SchedulerHarness {
                 if let check { return try await check(manual, fresh) }
                 return try await withCheckedContinuation { self.checks.append($0) }.get()
             },
-            delay: delay ?? { _ in Self.ordinaryDelay },
+            delay: delay ?? { outcome in outcome == nil ? Self.failureDelay : Self.ordinaryDelay },
             cancelPass: {
                 self.record(.cancellingPass)
                 if let cancelPass { await cancelPass() } else { await self.cancelPass() }

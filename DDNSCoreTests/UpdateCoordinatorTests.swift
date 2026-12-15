@@ -505,6 +505,125 @@ import Testing
         #expect(try pass.store.status().configurationRevision == saved.revision)
     }
 
+    enum CheckHost: CaseIterable, Sendable { case app, helper }
+
+    /// Codex-F6 on fahlman/Kite#19: settings A, checked every six hours, meet a
+    /// ten-minute server limit. Almost a minute in, without a network change, a
+    /// save replaces them with B, and the app restarts its checks, or reloads
+    /// the helper. Under that host's own delay rule, the check a second later
+    /// reads the limit and sends nothing, and the next comes when the limit
+    /// ends, 540 seconds later. B's pass runs then, and B's interval follows.
+    /// Had the settings stayed A, that check would wait for A's due date.
+    @MainActor @Test(arguments: CheckHost.allCases, [true, false])
+    func limitHeldCheckAfterASaveWaitsOnlyForTheLimit(_ host: CheckHost, saved: Bool) async throws {
+        let pass = try PassHarness(); defer { pass.remove() }
+        var a = pass.configuration
+        a.revision = UUID(); a.updateIntervalSeconds = 21_600; a.backgroundUpdatesRequested = true
+        try pass.store.save(a)
+        await pass.services.answer(one, with: HTTPResponse(data: Data(), status: 429, retryAfter: "600"))
+        #expect(try await pass.coordinator().check().kind == .rateLimited)
+        await pass.services.answer(one, with: nil)
+        let limited = try pass.store.status()
+        let limitEnds = try #require(limited.cooldownUntil), aDue = try #require(limited.nextDue)
+        #expect(aDue > limitEnds)
+        var b = a; b.revision = UUID(); b.updateIntervalSeconds = 300
+        if saved { try pass.store.save(b) }
+        let current = saved ? b : a
+        let discoveries = await pass.services.discoveries
+        let app = AppSide(); app.shown = limited
+        // The save comes 541 seconds before the limit ends.
+        let timers = SchedulerHarness(startingAt: limitEnds.addingTimeInterval(-541))
+        let scheduler = timers.makeScheduler(
+            minimumDelay: host == .app ? 1 : 5,
+            // Each host's check on the scheduler's clock; the app's runs the
+            // pass itself, as with the helper off.
+            check: { manual, fresh in
+                let result = try await pass.coordinator(role: host == .app ? .app : .helper, at: timers.now)
+                    .check(manual: manual, freshContext: fresh)
+                app.shown = result.status
+                return .checked(result)
+            },
+            delay: { outcome in
+                let configuration = try? pass.store.configuration()
+                switch host {
+                case .app:
+                    return CheckScheduler.appDelay(after: outcome, helperEnabled: false, status: app.shown,
+                                                   configuration: configuration ?? current, now: timers.now)
+                case .helper:
+                    return CheckScheduler.helperDelay(after: outcome, configuration: configuration, now: timers.now)
+                }
+            },
+            cancelPass: {})
+        defer { timers.close(scheduler) }
+
+        switch host {
+        case .app: scheduler.schedule(after: 1)  // The save ends.
+        case .helper:
+            await scheduler.interrupt(checkAfter: 1)  // The app's save reloads the helper.
+            #expect(await timers.next() == .cancellingPass)
+        }
+        #expect(await timers.next() == .waiting(1))
+        timers.fire()
+        #expect(await timers.next() == .checking(manual: false, fresh: false))
+        guard saved else {
+            #expect(await timers.next() == .waiting(aDue.timeIntervalSince(timers.now)))
+            #expect(await pass.services.discoveries == discoveries)
+            return
+        }
+        #expect(await timers.next() == .waiting(540))
+        #expect(await pass.services.discoveries == discoveries)
+        timers.fire()
+        #expect(await timers.next() == .checking(manual: false, fresh: false))
+        #expect(await timers.next() == .waiting(Double(b.updateIntervalSeconds)))
+        #expect(await pass.services.discoveries == discoveries + 1)
+        #expect(try pass.store.status().configurationRevision == b.revision)
+    }
+
+    /// Codex-F6 on fahlman/Kite#19: background updates are off, so the helper
+    /// doesn't have the checks, and the status it reads is for older settings
+    /// and overdue. Its checks come an interval apart rather than every five
+    /// seconds, and send nothing. When the app's save turns background updates
+    /// back on, its reload brings a prompt check, and the pass runs.
+    @MainActor @Test func helperWithoutTheChecksWaitsQuietlyUntilReloaded() async throws {
+        let pass = try PassHarness(); defer { pass.remove() }
+        var old = UpdateStatus()
+        old.configurationRevision = pass.configuration.revision
+        old.nextDue = pass.now.addingTimeInterval(-60)
+        try pass.store.save(old)
+        var off = pass.configuration; off.revision = UUID(); off.backgroundUpdatesRequested = false
+        try pass.store.save(off)
+        let timers = SchedulerHarness(startingAt: pass.now)
+        let scheduler = timers.makeScheduler(
+            minimumDelay: 5,
+            check: { manual, fresh in
+                .checked(try await pass.coordinator(role: .helper, at: timers.now).check(manual: manual, freshContext: fresh))
+            },
+            delay: { outcome in
+                CheckScheduler.helperDelay(after: outcome, configuration: try? pass.store.configuration(), now: timers.now)
+            },
+            cancelPass: {})
+        defer { timers.close(scheduler) }
+
+        scheduler.schedule(after: 1)  // The helper starts.
+        #expect(await timers.next() == .waiting(1))
+        for _ in 1...2 {
+            timers.fire()
+            #expect(await timers.next() == .checking(manual: false, fresh: false))
+            #expect(await timers.next() == .waiting(Double(off.updateIntervalSeconds)))
+        }
+        #expect(await pass.services.requests.isEmpty)
+
+        var on = off; on.revision = UUID(); on.backgroundUpdatesRequested = true
+        try pass.store.save(on)
+        await scheduler.interrupt(checkAfter: 1)  // The app's save reloads the helper.
+        #expect(await timers.next() == .cancellingPass)
+        #expect(await timers.next() == .waiting(1))
+        timers.fire()
+        #expect(await timers.next() == .checking(manual: false, fresh: false))
+        #expect(await timers.next() == .waiting(Double(on.updateIntervalSeconds)))
+        #expect(await pass.services.discoveries == 1)
+    }
+
     /// Codex-O2 on fahlman/Kite#19: how a pass that ran ended decides its
     /// result. One that stopped before it finished on its network, a timeout
     /// included, is interrupted, so it settles no network change.
@@ -587,8 +706,9 @@ private actor FakeServices: HTTPTransport {
     /// Requests for the address, to ipify.
     var discoveries: Int { requests.filter { $0.url?.host() != "api.cloudflare.com" }.count }
     func remove(_ name: String) { contents[name] = nil }
-    /// Answers Cloudflare's listing for `name` with `response` instead.
-    func answer(_ name: String, with response: HTTPResponse) { answers[name] = response }
+    /// Answers Cloudflare's listing for `name` with `response` instead, or as
+    /// usual again if it's nil.
+    func answer(_ name: String, with response: HTTPResponse?) { answers[name] = response }
     /// Runs `action` whenever Cloudflare is asked to list a record, before it answers.
     func whenListing(_ action: @escaping @Sendable (String) async throws -> Void) { onListing = action }
 
