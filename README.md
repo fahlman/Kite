@@ -26,7 +26,7 @@ rebuilding a changed helper. Re-enable them after launching the new build.
 ## Set up
 
 Aerostat runs in the menu bar only, with no Dock icon, and opens no window when
-it starts. Click its balloon and choose **Set Up…** to open Settings.
+it starts. Click the kite in the menu bar and choose **Set Up…** to open Settings.
 
 1. In **Cloudflare**, save a token scoped to DNS editing for your chosen zones.
    **Test Saved Token** checks validity and record access without changing DNS;
