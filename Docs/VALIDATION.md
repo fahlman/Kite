@@ -283,6 +283,58 @@ updates stayed off. AgentGuidelines#22 had no active reservation at 23:15 or
   title on screen. Login Items wasn't checked either, because background updates
   stayed off.
 
+## Kite menu bar icon
+
+Work item: [fahlman/Kite#3](https://github.com/fahlman/Kite/issues/3), the app's
+icon. Ryan chose a kite over the balloon on 2026-12-14; the question and his
+answer are recorded on
+[#6](https://github.com/fahlman/Kite/pull/6#issuecomment-7719188229) and
+[#3](https://github.com/fahlman/Kite/issues/3#issuecomment-7719188634). Owner:
+Claude. Branch `claude/aerostat-name`; #7, #10 and #19 merge it. Evidence home:
+`/Users/ryan/.claude-agent-work/evidence/Kite/6/icons/`.
+
+Every attempt below ran between 22:03 UTC on 2026-12-14 and 01:00 UTC on
+2026-12-15 with Xcode 27.2 (27B52), its bundled Swift 6.4.2, the macOS 27.2 SDK
+and minimum macOS 27.2.1, on macOS 27.2.1, arm64. Each ran in a time the manager
+gave and was reserved on fahlman/AgentGuidelines#22, with nothing else active.
+Nothing was launched, and no token, Cloudflare request or DNS write was involved.
+
+- Pictures P1 and P2: `icon_choices.swift` drew the kite as a custom symbol from
+  Apple's custom-symbol template (Template v.4.0, from SF Symbols 27.0), compiled
+  it with `actool` for a 27.2 minimum without warnings, and drew four choices in
+  light and dark menu
+  bars at the menu bar's 13 points: the kite, the balloon, and the SF Symbols
+  `wind` and `paperplane`. P1 ran 22:03:41 to 22:03:44 UTC. P2, 22:04:29 to
+  22:04:30 UTC, widened the kite and thickened its lines to match the balloon.
+  Ryan picked from P2's picture. Reservation `claude-kite-6-icons-1`. Raw:
+  `icon_choices.swift`, `kite.svg`, `kite-run-1.svg`, `icon-choices-run-1.png`,
+  `icon-choices.png`, `run-1.txt`, `run-2.txt`, `compile-1.log`,
+  `compile-2.log`, `actool.log`.
+- Test K1: the build and test commands in this profile at `58edbfe` (#6),
+  `da3696a` (#7), `4263a5a` (#10) and `9e07fb7` (#19), 00:55:03 to 00:55:27 UTC,
+  all exit 0. #6, #7 and #10 ran 31 tests in six suites, and #19 ran 52 in seven.
+  Each built app's `Assets.car` holds the kite (15 entries in `assetutil
+  --info`). The asset catalog compiler warned once in each build: "The minimum
+  deployment target is set to 27.2.1, but the platform only knows how to compile
+  for macOS 27.2." That follows from the deliberate minimum above, which is newer
+  than the SDK, and the compiled catalog is complete. Reservation
+  `claude-kite-6-icons-2`. Raw: `run-icon-heads-r1.sh`, `build-<PR>-r1.log`,
+  `test-<PR>-r1.log`, `env-heads-r1.txt`, `runs-heads.txt`.
+- Test K2: after `80c31b3` named the symbol through the asset name Xcode
+  generates, so a missing symbol fails the build, and `4066d86` trimmed two
+  comments, the same checks ran at `4066d86` (#6), `4b89eb7` (#7), `f326700`
+  (#10) and `894e042` (#19), 00:59:19 to 00:59:38 UTC, all exit 0 with the same
+  test counts and the kite in each `Assets.car`. At each head, the strings the
+  compiler extracted match the String Catalog: 137, 144, 145 and 145, none stale
+  and none missing either way. The builds were incremental, so the catalog
+  wasn't recompiled and the warning above didn't repeat. Reservation
+  `claude-kite-6-icons-3`. Raw: `run-icon-heads.sh`, `build-<PR>-r2.log`,
+  `test-<PR>-r2.log`, `extracted-<PR>-r2.txt`, `catalog-<PR>-r2.txt`,
+  `env-heads-r2.txt`, `runs-heads.txt`.
+- Not checked on screen: nobody has seen the kite in the real menu bar or
+  panel. P2's picture draws the compiled symbol at the menu bar's size, but it
+  isn't the menu bar itself.
+
 ## Launch and open at login
 
 Work item: [fahlman/DDNS#4](https://github.com/fahlman/DDNS/issues/4), Aerostat as
