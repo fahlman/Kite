@@ -61,14 +61,7 @@ final class AppModel {
                 },
                 delay: { [weak self] outcome in
                     guard let self else { return CheckScheduler.pendingRetry }
-                    // The status is judged against the saved settings, as the
-                    // coordinator and the helper judge it. This copy's own may be
-                    // older, if another copy of the app saved since, and against
-                    // them the status would look out of date, so checks would come
-                    // every second.
-                    let configuration = (try? store.configuration()) ?? self.configuration
-                    return CheckScheduler.appDelay(after: outcome, helperEnabled: self.service.status == .enabled,
-                                                   status: self.status, configuration: configuration)
+                    return CheckScheduler.appDelay(after: outcome, helperEnabled: self.service.status == .enabled)
                 },
                 cancelPass: { await coordinator.cancel() })
             try await load()

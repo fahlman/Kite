@@ -37,7 +37,7 @@ final class HelperHost {
         }
         scheduler = CheckScheduler(
             check: { manual, fresh in try await .checked(coordinator.check(manual: manual, freshContext: fresh)) },
-            delay: { outcome in CheckScheduler.helperDelay(after: outcome, configuration: try? store.configuration()) },
+            delay: { outcome in CheckScheduler.helperDelay(after: outcome) },
             cancelPass: { await coordinator.cancel() },
             // Whatever a due date or a server limit says, the helper's checks
             // come at least five seconds apart.
