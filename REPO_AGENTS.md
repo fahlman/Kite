@@ -183,9 +183,9 @@ Module responsibilities:
 
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
-| Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, cross-process locking, sanitized diagnostics as typed reasons (never user-facing sentences) | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
-| Menu bar app | SwiftUI menu and Settings UI, presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, local-mode scheduling, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
-| Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
+| Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, check scheduling rules shared by both executables (`CheckScheduler`, including the pending network-change rule), cross-process locking, sanitized diagnostics as typed reasons (never user-facing sentences) | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
+| Menu bar app | SwiftUI menu and Settings UI, presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
+| Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and starting and stopping scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
 
 Both executables use the same core update rules. Neither owns a second copy of
 those rules. The shared core must not depend on either executable. Follow the
