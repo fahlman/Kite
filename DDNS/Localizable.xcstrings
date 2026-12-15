@@ -62,6 +62,9 @@
     "Aerostat contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync." : {
 
     },
+    "Aerostat needs a token that can edit DNS records, limited to the zones you want it to update. Your token stays in this Mac’s Keychain." : {
+
+    },
     "Aerostat updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings." : {
 
     },
@@ -225,16 +228,6 @@
     },
     "Create a Cloudflare API token" : {
 
-    },
-    "Create a token with Zone → DNS → Edit permission for only the zones you want to update. Your token stays in this Mac’s Keychain." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create a token with Zone → DNS → Edit permission for only the zones you want to update. Your token stays in this Mac’s Keychain."
-          }
-        }
-      }
     },
     "Designated network" : {
       "localizations" : {
@@ -476,6 +469,9 @@
       }
     },
     "Open at Login" : {
+
+    },
+    "Open Cloudflare’s guide to creating API tokens" : {
 
     },
     "Open Login Items Settings" : {
