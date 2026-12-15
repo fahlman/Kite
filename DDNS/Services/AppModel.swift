@@ -36,7 +36,6 @@ final class AppModel {
         if isHistorical { return "Waiting for a fresh check" }
         return status.summary.message
     }
-    /// Circling arrows while a check runs, the app's own symbol otherwise.
     var menuBarIcon: Image { isChecking ? Image(systemName: "arrow.triangle.2.circlepath") : .appSymbol }
     /// No token or no record is saved yet, so checks can't run.
     var needsSetup: Bool { !tokenPresent || configuration.records.isEmpty }
