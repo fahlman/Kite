@@ -692,8 +692,10 @@ First design, commit `7d4df37`, booked as `claude-kite-19-f5-1`, from 01:14:09 t
 01:14:25 UTC. The scheduler retried any failed check after `pendingRetry`, and,
 with no network change pending, a check that a saved limit held back waited for
 the limit's end. `run-f5.sh` ran it:
-- Build T1 and Test T1: both exit 0. 53 tests in seven suites passed, with no
-  warnings. Raw: `build-t1.log`, `test-t1.log`, `env.txt`.
+- Build T1 and Test T1: both exit 0. 53 tests in seven suites passed. The only
+  warnings were the two known ones, the App Intents metadata notice and the
+  unstripped signed helper. (Corrected after Codex's review 6342780986: this line
+  first said there were none.) Raw: `build-t1.log`, `test-t1.log`, `env.txt`.
 - Mutation A, the scheduler from `894e042`: exit 65, 12 issues, in
   `failedOrdinaryCheckRetriesSoon` and all four cases of
   `checksAfterASaveDontWaitForTheOldSchedule`. Raw: `test-ma.log`,
@@ -733,6 +735,56 @@ Not covered: the same as the sections above. No test runs the app model's
 reading of the saved settings, since the app target has no tests; the shared
 rules it calls are tested with the saved settings. Two copies of the app weren't
 run at once.
+
+## Network-change fifth review fix
+
+Work item: Codex's review 6342780986 of `d24b607` on
+[fahlman/Kite#19](https://github.com/fahlman/Kite/pull/19). Codex-F7: with no
+settings saved, each read of them makes up a new revision, so a new
+installation's checks came every second until its first save. The rest of
+Codex-F6: when the app's second read of the settings failed, its fallback to its
+own older copy brought back that copy's due date. Same owner and branch as the
+sections above. Evidence: `/Users/ryan/.claude-agent-work/evidence/Kite/18/f6-f7/`.
+
+Commit `3369ab9` replaces the second read. Each check's result now carries the
+configuration the coordinator read under the lock, and both delay rules judge the
+status against it, so neither host reads the settings again for its delay.
+Test-only constructors keep `CheckSchedulerTests.swift` unchanged. Before it,
+`190ad2b` merged #7's README fix through #10, changing only `README.md`.
+
+This round ran on 2026-12-15 from 01:43:30 to 01:43:53 UTC, booked as
+`claude-kite-19-f7-1` in the manager's window for the kite round from #6 onward,
+with the same toolchain, SDK, minimum macOS and commands as above. No token,
+Cloudflare request or DNS write was involved. Nothing was launched, installed or
+registered. `run-f6f7.sh` built and tested clean commit `3369ab9`, then applied,
+tested and reverted each deliberate bug, and ended on a clean tree:
+- Build T1 and Test T1: both exit 0. 58 tests in seven suites passed, the 56 from
+  `9e60580` plus `newInstallationChecksAnIntervalApartUntilItsFirstSave` and
+  `checksJudgeTheSettingsTheyRead`. The only warnings were the two known ones.
+  Raw: `build-t1.log`, `test-t1.log`, `env.txt`.
+- Mutation a, the due-date rule from `c5d68cb`: exit 65, 8 issues:
+  `dueDateCountsOnlyForItsOwnSettings` (4); both saved cases of
+  `limitHeldCheckAfterASaveWaitsOnlyForTheLimit` (2); the cooling-down case of
+  `checksAfterASaveDontWaitForTheOldSchedule` (1); and
+  `checksJudgeTheSettingsTheyRead`, whose first wait wasn't the limit's end (1).
+  Raw: `test-ma.log`, `mutation-a.diff`.
+- Mutation b, a failed app check retries every second: exit 65, 10 issues: all
+  four cases of `checksAfterASaveDontWaitForTheOldSchedule` (8), and
+  `checksJudgeTheSettingsTheyRead` while the settings couldn't be read (2). Raw:
+  `test-mb.log`, `mutation-b.diff`.
+- Mutation c, no interval wait while the helper doesn't have the checks: exit 65,
+  2 issues, in `helperWithoutTheChecksWaitsQuietlyUntilReloaded`. Raw:
+  `test-mc.log`, `mutation-c.diff`.
+- Mutation d, a new installation's check judged by a second read of the
+  settings: exit 65, 2 issues, in
+  `newInstallationChecksAnIntervalApartUntilItsFirstSave`, whose checks didn't
+  come an interval apart. Raw: `test-md.log`, `mutation-d.diff`.
+
+Neither this round nor the one before ran repeats. The 14 fault runs and 50
+repetitions in the third review fix's section belong to `f4359bc`.
+
+Not covered: the same as the sections above. The app's and the helper's calls to
+the shared rules were compiled, not run.
 
 ## Open acceptance
 
