@@ -10,7 +10,7 @@ struct UpdateSettings: View {
             Section("Schedule") {
                 TextField("Check interval (seconds)", value: $draft.updateIntervalSeconds, format: .number)
                 Text("Between 60 seconds and 24 hours. Missed checks are combined when your Mac wakes.").font(.caption).foregroundStyle(.secondary)
-                Toggle("Keep updating when DDNS is closed", isOn: $draft.backgroundUpdatesRequested)
+                Toggle("Keep updating when Aerostat is closed", isOn: $draft.backgroundUpdatesRequested)
                 Text(model.helperMessage).font(.callout).foregroundStyle(.secondary)
                 if model.registration == .requiresApproval {
                     Button("Open Login Items Settings") { model.openLoginItems() }

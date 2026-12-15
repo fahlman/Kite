@@ -12,7 +12,7 @@ struct SettingsView: View {
         }
         .padding(16).frame(width: 640, height: 520)
         .disabled(model.isSaving)
-        .alert("DDNS", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+        .alert("Aerostat", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: { if let message = model.errorMessage { Text(message) } }
     }
@@ -47,7 +47,7 @@ private struct CloudflareSettings: View {
                 Text("Testing checks token validity and access to your records. It does not change DNS or prove editing permission.")
             }.font(.callout)
             Section("Privacy") {
-                Text("DDNS contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync.")
+                Text("Aerostat contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         }.formStyle(.grouped)

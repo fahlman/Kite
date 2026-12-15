@@ -9,9 +9,11 @@ struct DDNSApp: App {
         Task { await model.start() }
     }
     var body: some Scene {
-        MenuBarExtra("DDNS", systemImage: model.symbol) {
+        MenuBarExtra {
             MenuContent(model: model)
                 .task { await model.start(); await model.refresh() }
+        } label: {
+            Label { Text("Aerostat") } icon: { model.menuBarIcon }
         }
         .menuBarExtraStyle(.window)
         Settings {
@@ -22,8 +24,8 @@ struct DDNSApp: App {
         .commands {
             CommandGroup(replacing: .appTermination) {
                 Button { NSApplication.shared.terminate(nil) } label: {
-                    if model.registration == .enabled { Text("Quit DDNS; Keep Background On") }
-                    else { Text("Quit DDNS and Stop Updates") }
+                    if model.registration == .enabled { Text("Quit Aerostat; Keep Background On") }
+                    else { Text("Quit Aerostat and Stop Updates") }
                 }.keyboardShortcut("q")
             }
         }

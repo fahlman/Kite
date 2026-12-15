@@ -239,7 +239,7 @@
 "0DD5FC82DA0EF2C1C75BB008" = {
 "isa" = "PBXFileReference";
 "explicitFileType" = "wrapper.application";
-"path" = "DDNS.app";
+"path" = "Aerostat.app";
 "sourceTree" = "BUILT_PRODUCTS_DIR";
 };
 "70A8ED09676839E85E1767FD" = {
@@ -327,7 +327,8 @@
 "isa" = "XCBuildConfiguration";
 "name" = "Debug";
 "buildSettings" = {
-"PRODUCT_NAME" = "DDNS";
+"PRODUCT_NAME" = "Aerostat";
+"PRODUCT_MODULE_NAME" = "DDNS";
 "PRODUCT_BUNDLE_IDENTIFIER" = "com.fahlsing.DDNS";
 "GENERATE_INFOPLIST_FILE" = "NO";
 "CODE_SIGN_ENTITLEMENTS" = "Config/DDNS.entitlements";
@@ -346,7 +347,8 @@
 "isa" = "XCBuildConfiguration";
 "name" = "Release";
 "buildSettings" = {
-"PRODUCT_NAME" = "DDNS";
+"PRODUCT_NAME" = "Aerostat";
+"PRODUCT_MODULE_NAME" = "DDNS";
 "PRODUCT_BUNDLE_IDENTIFIER" = "com.fahlsing.DDNS";
 "GENERATE_INFOPLIST_FILE" = "NO";
 "CODE_SIGN_ENTITLEMENTS" = "Config/DDNS.entitlements";

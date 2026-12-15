@@ -56,10 +56,19 @@
         }
       }
     },
+    "Aerostat" : {
+
+    },
+    "Aerostat contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync." : {
+
+    },
+    "Aerostat updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings." : {
+
+    },
     "All enabled records match this connection." : {
 
     },
-    "Allow DDNS in Login Items. Updates currently run only while this app is open." : {
+    "Allow Aerostat in Login Items. Updates currently run only while this app is open." : {
 
     },
     "Already matches" : {
@@ -224,36 +233,6 @@
         }
       }
     },
-    "DDNS" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DDNS"
-          }
-        }
-      }
-    },
-    "DDNS contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DDNS contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync."
-          }
-        }
-      }
-    },
-    "DDNS updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DDNS updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings."
-          }
-        }
-      }
-    },
     "Designated network" : {
       "localizations" : {
         "en" : {
@@ -399,15 +378,8 @@
     "IPv4 and IPv6 use different or unidentified connections." : {
 
     },
-    "Keep updating when DDNS is closed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep updating when DDNS is closed"
-          }
-        }
-      }
+    "Keep updating when Aerostat is closed" : {
+
     },
     "Last actual update" : {
       "localizations" : {
@@ -540,37 +512,16 @@
         }
       }
     },
-    "Quit DDNS" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit DDNS"
-          }
-        }
-      }
+    "Quit Aerostat" : {
+
     },
-    "Quit DDNS and Stop Updates" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit DDNS and Stop Updates"
-          }
-        }
-      }
+    "Quit Aerostat and Stop Updates" : {
+
     },
-    "Quit DDNS; Keep Background On" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit DDNS; Keep Background On"
-          }
-        }
-      }
+    "Quit Aerostat; Keep Background On" : {
+
     },
-    "Quit DDNS?" : {
+    "Quit Aerostat?" : {
 
     },
     "Ready to set up" : {
@@ -612,7 +563,7 @@
     "Remove the saved token?" : {
 
     },
-    "Remove this record from DDNS?" : {
+    "Remove this record from Aerostat?" : {
 
     },
     "Remove Token" : {
@@ -748,15 +699,8 @@
     "The operation could not be completed. Try again or review your settings." : {
 
     },
-    "The record stays in Cloudflare. DDNS will stop updating it." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The record stays in Cloudflare. DDNS will stop updating it."
-          }
-        }
-      }
+    "The record stays in Cloudflare. Aerostat will stop updating it." : {
+
     },
     "The router could not be identified. Restricted updates remain paused; try again after using this connection." : {
 
@@ -834,10 +778,10 @@
         }
       }
     },
-    "Updates run while DDNS is open." : {
+    "Updates run while Aerostat is open." : {
 
     },
-    "Updates stop until you open DDNS again." : {
+    "Updates stop until you open Aerostat again." : {
 
     },
     "Updates stop until you save another token. Your DNS records stay unchanged." : {

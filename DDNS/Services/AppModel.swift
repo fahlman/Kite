@@ -12,7 +12,7 @@ final class AppModel {
     var isSaving = false
     var errorMessage: LocalizedStringResource?
     var tokenTestMessage: LocalizedStringResource?
-    var helperMessage: LocalizedStringResource = "Updates run while DDNS is open."
+    var helperMessage: LocalizedStringResource = "Updates run while Aerostat is open."
     var registration: SMAppService.Status = .notRegistered
     private(set) var helperResponding = false
     var currentNetwork: NetworkBinding?
@@ -36,7 +36,7 @@ final class AppModel {
         if isHistorical { return "Waiting for a fresh check" }
         return status.summary.message
     }
-    var symbol: String { isChecking ? "arrow.triangle.2.circlepath" : "network" }
+    var menuBarIcon: Image { isChecking ? Image(systemName: "arrow.triangle.2.circlepath") : .appSymbol }
 
     func start() async {
         guard !ready, !starting else { return }
@@ -81,8 +81,8 @@ final class AppModel {
                 helperMessage = response.credentialAvailable ? "Background helper is responding and can read the saved token." : "Background helper is responding. Its token is unavailable."
                 if response.revision == configuration.revision, let status = response.status { self.status = status }
             } else if registration == .requiresApproval {
-                helperMessage = "Allow DDNS in Login Items. Updates currently run only while this app is open."
-            } else { helperMessage = "Updates run while DDNS is open." }
+                helperMessage = "Allow Aerostat in Login Items. Updates currently run only while this app is open."
+            } else { helperMessage = "Updates run while Aerostat is open." }
         } catch { helperResponding = false; helperMessage = DDNSError(error).message }
     }
     func check(manual: Bool = true, freshContext: Bool = false) async {
@@ -99,7 +99,7 @@ final class AppModel {
                 if let saved = reply.status { status = saved }
             } else if let coordinator {
                 helperResponding = false
-                helperMessage = registration == .requiresApproval ? "Allow DDNS in Login Items. Updates currently run only while this app is open." : "Updates run while DDNS is open."
+                helperMessage = registration == .requiresApproval ? "Allow Aerostat in Login Items. Updates currently run only while this app is open." : "Updates run while Aerostat is open."
                 status = try await coordinator.check(manual: manual, freshContext: freshContext)
             }
         } catch is CancellationError {
