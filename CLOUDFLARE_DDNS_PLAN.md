@@ -51,8 +51,9 @@ Cloudflare DNS records and automates DDNS updates. **DynaLink** was also rejecte
 as too common. On 2026-12-04 Ryan chose **Aerostat**
 ([fahlman/DDNS#3](https://github.com/fahlman/DDNS/issues/3)). An aerostat is a
 balloon or blimp held to the ground by a tether, the way the app keeps a hostname
-attached to the Mac while the Mac's address moves. The menu bar shows the SF
-Symbol `balloon`. Informal checks of app stores, GitHub, trademarks and domains
+attached to the Mac while the Mac's address moves. The menu bar first showed the
+SF Symbol `balloon`. On 2026-12-14 Ryan chose a kite instead, a custom symbol
+(fahlman/Kite#6). Informal checks of app stores, GitHub, trademarks and domains
 on 2026-12-01 are recorded in that issue; they are not legal clearance. Before
 public release, run the official USPTO search and reserve the name in App Store
 Connect.
