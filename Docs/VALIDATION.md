@@ -669,6 +669,71 @@ process keeps its retry time in memory. So when the checks move between the app
 and the helper, the process taking over waits for the server's saved limit, but
 not for the other process's longer back-off.
 
+## Network-change fourth review fix
+
+Work item: Codex's reviews 6342503685 (Codex-F5) and 6342529928 (Codex-F6) of
+`83c5e28` on [fahlman/Kite#19](https://github.com/fahlman/Kite/pull/19).
+Codex-F5: a check that failed went by the status the app showed, so after a save
+it could wait for the old settings' due date or retry every second. Codex-F6: a
+check that a saved server limit held back after a save waited for the old
+settings' due date instead of the limit's end, and the helper could wake every
+five seconds while it didn't have the checks. Same owner and branch as the
+sections above. Evidence: `/Users/ryan/.claude-agent-work/evidence/Kite/18/f5/`
+for the first design and `/Users/ryan/.claude-agent-work/evidence/Kite/18/f5-f6/`
+for the second.
+
+Both rounds ran on 2026-12-15 in the manager's window for the kite round from #6
+onward, with the same toolchain, SDK, minimum macOS and commands as above. No
+token, Cloudflare request or DNS write was involved. Nothing was launched,
+installed or registered. Each run script built and tested a clean commit, then
+applied, tested and reverted each deliberate bug, and ended on a clean tree.
+
+First design, commit `7d4df37`, booked as `claude-kite-19-f5-1`, from 01:14:09 to
+01:14:25 UTC. The scheduler retried any failed check after `pendingRetry`, and,
+with no network change pending, a check that a saved limit held back waited for
+the limit's end. `run-f5.sh` ran it:
+- Build T1 and Test T1: both exit 0. 53 tests in seven suites passed, with no
+  warnings. Raw: `build-t1.log`, `test-t1.log`, `env.txt`.
+- Mutation A, the scheduler from `894e042`: exit 65, 12 issues, in
+  `failedOrdinaryCheckRetriesSoon` and all four cases of
+  `checksAfterASaveDontWaitForTheOldSchedule`. Raw: `test-ma.log`,
+  `mutation-a.diff`.
+- Mutation B, no wait for a saved limit's end: exit 65, 1 issue, in the
+  cooling-down case. Raw: `test-mb.log`, `mutation-b.diff`.
+
+Codex's F6 review asked for another design: a status's due date counts only for
+the settings it was checked against, and each host's delay rule, not the
+scheduler, decides what a failed check waits. Commit `9e60580` replaces the first
+design with it and puts the scheduler and its tests back as they were at
+`894e042`. The helper's rule moves into `CheckScheduler.helperDelay`, so the tests
+run both hosts' real rules. The app judges the status against the saved settings,
+as the helper does, since another copy of the app may have saved newer ones than
+this copy shows.
+
+Second design, commit `9e60580`, booked as `claude-kite-19-f5f6-1`, from 01:25:56
+to 01:26:14 UTC. `run-f5f6.sh` ran it:
+- Build T1 and Test T1: both exit 0. 56 tests in seven suites passed. The only
+  warnings were the two known ones: the App Intents metadata notice and the
+  unstripped signed helper. Raw: `build-t1.log`, `test-t1.log`, `env.txt`.
+- Mutation a, the due-date rule from `c5d68cb`: exit 65, 7 issues:
+  `dueDateCountsOnlyForItsOwnSettings` (4); both saved cases of
+  `limitHeldCheckAfterASaveWaitsOnlyForTheLimit`, whose wait after the
+  limit-held check wasn't 540 seconds (2); and the cooling-down case of
+  `checksAfterASaveDontWaitForTheOldSchedule` (1). Raw: `test-ma.log`,
+  `mutation-a.diff`.
+- Mutation b, no retry rule for the app's failed check: exit 65, 11 issues, all
+  in `checksAfterASaveDontWaitForTheOldSchedule`, whose failed checks didn't
+  retry after 30 seconds in any of the four cases. Raw: `test-mb.log`,
+  `mutation-b.diff`.
+- Mutation c, no interval wait while the helper doesn't have the checks: exit 65,
+  2 issues, both in `helperWithoutTheChecksWaitsQuietlyUntilReloaded`, whose
+  checks didn't come an interval apart. Raw: `test-mc.log`, `mutation-c.diff`.
+
+Not covered: the same as the sections above. No test runs the app model's
+reading of the saved settings, since the app target has no tests; the shared
+rules it calls are tested with the saved settings. Two copies of the app weren't
+run at once.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
