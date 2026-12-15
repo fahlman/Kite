@@ -22,14 +22,15 @@ public final class CheckScheduler {
     /// scheduler cancels the check's task when a newer request replaces it; by
     /// then the check's result is out of date, so it shouldn't show it.
     public typealias Check = @MainActor (_ manual: Bool, _ fresh: Bool) async throws -> Outcome
-    /// The host's wait before its next check, given what the last one did, or
-    /// nil if it threw.
-    public typealias Delay = @MainActor (_ outcome: Outcome?) -> TimeInterval
+    /// The host's wait before its next check, given what the last one did. A
+    /// check that threw doesn't ask: it retries after `pendingRetry`, whatever
+    /// the host's rule.
+    public typealias Delay = @MainActor (_ outcome: Outcome) -> TimeInterval
 
-    /// While a network change is pending, the longest wait before retrying a
-    /// check that was interrupted or failed. It's also the first step of the
-    /// back-off between server limits, which doubles from there up to the
-    /// host's own wait (Codex-O3 on fahlman/Kite#19).
+    /// The wait before retrying a check that failed and, while a network change
+    /// is pending, the longest wait before retrying one that was interrupted.
+    /// It's also the first step of the back-off between server limits, which
+    /// doubles from there up to the host's own wait (Codex-O3 on fahlman/Kite#19).
     public static let pendingRetry: TimeInterval = 30
 
     /// A network change that no pass on the new network has completed for yet.
@@ -147,20 +148,40 @@ public final class CheckScheduler {
         // a request; one heard later marks itself pending again. So settling
         // below loses nothing.
         guard request == newest else { return }
-        let ordinary = delay(outcome)
-        let next = changePending ? pendingWait(after: outcome, ordinary: ordinary) : ordinary
+        let next: TimeInterval
+        if let outcome {
+            let ordinary = delay(outcome)
+            next = changePending ? pendingWait(after: outcome, ordinary: ordinary) : settledWait(after: outcome, ordinary: ordinary)
+        } else {
+            // A failure is usually brief, such as the other process holding the
+            // lock, and the status a host's rule would go by may be overdue or
+            // older than a save. So a failed check retries soon, whatever that
+            // rule says, and a pending change stays pending (Codex-F5 on
+            // fahlman/Kite#19).
+            next = Self.pendingRetry
+        }
         schedule(after: max(minimumDelay, next))
+    }
+
+    /// The wait before the next check when no network change is pending.
+    private func settledWait(after outcome: Outcome, ordinary: TimeInterval) -> TimeInterval {
+        // A server limit saved earlier held this check back, and the status it
+        // read can be older than a save, with that configuration's due date. So
+        // the next check comes when the limit ends, or sooner if the host says,
+        // and the coordinator then decides whether a pass is due.
+        guard case .checked(.coolingDown(_, let until)) = outcome else { return ordinary }
+        return min(ordinary, until.timeIntervalSince(now()))
     }
 
     /// The wait before the next check while a network change is pending. Only a
     /// pass on the new network that completed settles the change; until then,
     /// each check here is fresh.
-    private func pendingWait(after outcome: Outcome?, ordinary: TimeInterval) -> TimeInterval {
+    private func pendingWait(after outcome: Outcome, ordinary: TimeInterval) -> TimeInterval {
         switch outcome {
-        case .checked(.completed)?:
+        case .checked(.completed):
             pending = nil
             return ordinary
-        case .checked(.rateLimited(_, let until))?:
+        case .checked(.rateLimited(_, let until)):
             // Each pass the server limits counts once. The first retry comes as
             // soon as the server allows. Each limit after that doubles the wait,
             // up to the host's own, so short limits can't make a loop. No retry
@@ -170,7 +191,7 @@ public final class CheckScheduler {
             let retry = max(until, current.addingTimeInterval(backoff))
             pending?.limits = limits; pending?.retry = retry
             return retry.timeIntervalSince(current)
-        case .checked(.coolingDown(_, let until))?:
+        case .checked(.coolingDown(_, let until)):
             // This check read a saved limit and sent nothing, so it isn't a new
             // limit. Checks here wait for it to end, or for the retry an earlier
             // limit set if that's later. A newer limit the other process saved
@@ -178,7 +199,7 @@ public final class CheckScheduler {
             let retry = max(until, pending?.retry ?? until)
             pending?.retry = retry
             return retry.timeIntervalSince(now())
-        case .checked(.skipped(_, because: .notOwner))?, .delegated?:
+        case .checked(.skipped(_, because: .notOwner)), .delegated:
             // Another process has the checks, so this one's retry time no longer
             // applies: asking that process for its status, or checking back for
             // the checks' return, waits only as long as the host says. The app
@@ -188,13 +209,12 @@ public final class CheckScheduler {
             // server's saved limit.
             pending?.retry = nil
             return ordinary
-        case .checked(.skipped)?:
+        case .checked(.skipped):
             // No pass ran here: a credential block held this one back, and the
             // host's wait keeps it from being polled.
             return ordinary
-        case .checked(.interrupted)?, nil:
-            // The pass stopped, or the check failed, before a pass completed on
-            // the new network.
+        case .checked(.interrupted):
+            // The pass stopped before it completed on the new network.
             return min(ordinary, Self.pendingRetry)
         }
     }
@@ -215,10 +235,10 @@ extension CheckScheduler {
     /// the checks come back, between the two (Codex-F1 on fahlman/Kite#19).
     /// Otherwise it waits for the status's due date, which keeps credential
     /// blocks and server cooldowns.
-    public static func appDelay(after outcome: Outcome?, helperEnabled: Bool, status: UpdateStatus,
+    public static func appDelay(after outcome: Outcome, helperEnabled: Bool, status: UpdateStatus,
                                 configuration: Configuration, now: Date = Date()) -> TimeInterval {
         switch outcome {
-        case .delegated?, .checked(.skipped(_, because: .notOwner))?: handbackWindow
+        case .delegated, .checked(.skipped(_, because: .notOwner)): handbackWindow
         default: helperEnabled ? handbackWindow : status.scheduledDelay(configuration: configuration, now: now)
         }
     }

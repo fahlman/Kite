@@ -38,8 +38,11 @@ final class HelperHost {
         scheduler = CheckScheduler(
             check: { manual, fresh in try await .checked(coordinator.check(manual: manual, freshContext: fresh)) },
             delay: { outcome in
-                // A check waits for its due date; a failed one retries in 30 seconds.
-                guard case .checked(let result)? = outcome, let configuration = try? store.configuration() else { return 30 }
+                // A check waits for its due date. One whose configuration can't be
+                // read retries soon, as a failed check does.
+                guard case .checked(let result) = outcome, let configuration = try? store.configuration() else {
+                    return CheckScheduler.pendingRetry
+                }
                 return result.status.scheduledDelay(configuration: configuration)
             },
             cancelPass: { await coordinator.cancel() },

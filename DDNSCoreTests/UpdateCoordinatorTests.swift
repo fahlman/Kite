@@ -431,6 +431,80 @@ import Testing
         #expect(await pass.services.discoveries == discoveries + 1)
     }
 
+    /// What stood in the way of the new configuration's first pass, besides the
+    /// lock: the old configuration's next check was due in six hours, or was
+    /// overdue, or a server limit the old configuration met holds checks for ten
+    /// minutes, or the helper has the checks for a moment.
+    enum AfterASave: CaseIterable, Sendable { case dueLater, overdue, coolingDown, helperHasTheChecks }
+
+    /// Codex-F5 on fahlman/Kite#19: a save replaced configuration A with B, and
+    /// the app still shows A's status. While another process holds the lock,
+    /// each of the app's checks fails, sends nothing and retries in 30 seconds,
+    /// rather than at A's due date or every second. Once the lock is free, B's
+    /// pass runs as soon as the coordinator allows: at once, when the server's
+    /// limit ends rather than at A's due date, or once the checks are back.
+    /// Then B's own interval follows.
+    @MainActor @Test(arguments: AfterASave.allCases)
+    func checksAfterASaveDontWaitForTheOldSchedule(_ path: AfterASave) async throws {
+        let pass = try PassHarness(); defer { pass.remove() }
+        var old = UpdateStatus()
+        old.configurationRevision = pass.configuration.revision
+        old.nextDue = pass.now.addingTimeInterval(path == .overdue ? -60 : 6 * 3_600)
+        let limitEnds = pass.now.addingTimeInterval(600)
+        if path == .coolingDown { old.cooldownUntil = limitEnds }
+        try pass.store.save(old)
+        var edited = pass.configuration; edited.revision = UUID()
+        try pass.store.save(edited)
+        let saved = try pass.store.configuration()
+        let app = AppSide(); app.shown = old
+        let timers = SchedulerHarness(startingAt: pass.now)
+        let scheduler = timers.makeScheduler(
+            // As the app's check does with the helper off, on the scheduler's clock.
+            check: { manual, fresh in
+                let coordinator = pass.coordinator(ownership: { await app.ownsChecks() }, at: timers.now)
+                let result = try await coordinator.check(manual: manual, freshContext: fresh)
+                app.shown = result.status
+                return .checked(result)
+            },
+            delay: { outcome in
+                CheckScheduler.appDelay(after: outcome, helperEnabled: false, status: app.shown,
+                                        configuration: saved, now: timers.now)
+            },
+            cancelPass: {})
+        defer { timers.close(scheduler) }
+
+        do {
+            // The helper, or another copy of the app, holds the lock.
+            let held = try pass.store.lock()
+            defer { withExtendedLifetime(held) {} }
+            scheduler.schedule(after: 1)  // The save ends.
+            #expect(await timers.next() == .waiting(1))
+            for _ in 1...2 {
+                timers.fire()
+                #expect(await timers.next() == .checking(manual: false, fresh: false))
+                #expect(await timers.next() == .waiting(CheckScheduler.pendingRetry))
+            }
+        }
+        #expect(await pass.services.requests.isEmpty)
+
+        if path == .helperHasTheChecks { app.helperHasNextQuestion = true }
+        timers.fire()
+        #expect(await timers.next() == .checking(manual: false, fresh: false))
+        switch path {
+        case .dueLater, .overdue: break
+        case .coolingDown, .helperHasTheChecks:
+            // No request during the limit, and none while the helper has the checks.
+            let wait = path == .coolingDown ? limitEnds.timeIntervalSince(timers.now) : CheckScheduler.handbackWindow
+            #expect(await timers.next() == .waiting(wait))
+            #expect(await pass.services.requests.isEmpty)
+            timers.fire()
+            #expect(await timers.next() == .checking(manual: false, fresh: false))
+        }
+        #expect(await timers.next() == .waiting(Double(saved.updateIntervalSeconds)))
+        #expect(await pass.services.discoveries == 1)
+        #expect(try pass.store.status().configurationRevision == saved.revision)
+    }
+
     /// Codex-O2 on fahlman/Kite#19: how a pass that ran ended decides its
     /// result. One that stopped before it finished on its network, a timeout
     /// included, is interrupted, so it settles no network change.
