@@ -786,6 +786,53 @@ repetitions in the third review fix's section belong to `f4359bc`.
 Not covered: the same as the sections above. The app's and the helper's calls to
 the shared rules were compiled, not run.
 
+## Network-change helper failure test
+
+Work item: a gap in the fifth review fix's tests that KiteEngine developer
+found while porting it, relayed by the coordinator on 2026-12-15. No test
+reached the helper's rule after a failed check, so its retry after
+`pendingRetry` was untested: a helper that waited an interval after a failure
+would have passed every test. Same owner and branch as the sections above.
+Evidence: `/Users/ryan/.claude-agent-work/evidence/Kite/18/helper-failure/`.
+
+Commit `e4287e5` changes only the tests. `checksJudgeTheSettingsTheyRead` now
+runs under the app's and the helper's rules, as
+`limitHeldCheckAfterASaveWaitsOnlyForTheLimit` does. Under the helper, settings
+B ask for background updates, the app's request to reload brings each prompt
+check, and the scheduler's minimum is 5 seconds. The waits are the app's: the
+limit's end, 30 seconds twice while B can't be read, with no request, then B's
+interval after its pass, and B's due date on a later prompt check.
+
+The new-installation test stays under the app's rule. A helper with no saved
+settings never has the checks: default settings ask for no background updates,
+and the coordinator turns such a helper away before any pass or write, so it
+waits an interval, as `helperWithoutTheChecksWaitsQuietlyUntilReloaded`
+covers. The held-lock test also stays under the app's rule, since a held lock
+reaches the same branch, a check that threw, that unreadable settings now reach
+under the helper's.
+
+This round ran on 2026-12-15 from 01:52:25 to 01:52:52 UTC, booked as
+`claude-kite-19-helper-1` in the same window as the fifth fix's round, with the
+same toolchain, SDK, minimum macOS and commands. No token, Cloudflare request or
+DNS write was involved. Nothing was launched, installed or registered.
+`run-helper.sh`, `run-f6f7.sh` with a fifth deliberate bug, built and tested
+clean commit `e4287e5`, then applied, tested and reverted each deliberate bug,
+and ended on a clean tree:
+- Build T1 and Test T1: both exit 0. 58 tests in seven suites passed. The only
+  warnings were the two known ones. Raw: `build-t1.log`, `test-t1.log`,
+  `env.txt`.
+- Mutations a to d, as in the fifth fix's round: each exit 65, with 9, 10, 2
+  and 2 issues. Each failed the same tests as before, and a also failed the
+  helper's case of `checksJudgeTheSettingsTheyRead`, whose first wait wasn't
+  the limit's end. Raw: `test-ma.log` to `test-md.log` and their
+  `mutation-*.diff` files.
+- Mutation e, a helper check that failed waits an interval instead of
+  `pendingRetry`: exit 65, 2 issues, both in the helper's case of
+  `checksJudgeTheSettingsTheyRead`, while B couldn't be read. Raw:
+  `test-me.log`, `mutation-e.diff`.
+
+No repeats ran. Not covered: the same as the sections above.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
