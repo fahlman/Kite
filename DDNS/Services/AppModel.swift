@@ -36,7 +36,8 @@ final class AppModel {
         if isHistorical { return "Waiting for a fresh check" }
         return status.summary.message
     }
-    var symbol: String { isChecking ? "arrow.triangle.2.circlepath" : "balloon" }
+    /// Circling arrows while a check runs, the app's own symbol otherwise.
+    var menuBarIcon: Image { isChecking ? Image(systemName: "arrow.triangle.2.circlepath") : .appSymbol }
 
     func start() async {
         guard !ready, !starting else { return }

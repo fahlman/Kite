@@ -9,9 +9,11 @@ struct DDNSApp: App {
         Task { await model.start() }
     }
     var body: some Scene {
-        MenuBarExtra("Aerostat", systemImage: model.symbol) {
+        MenuBarExtra {
             MenuContent(model: model)
                 .task { await model.start(); await model.refresh() }
+        } label: {
+            Label { Text("Aerostat") } icon: { model.menuBarIcon }
         }
         .menuBarExtraStyle(.window)
         Settings {

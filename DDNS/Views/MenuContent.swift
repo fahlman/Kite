@@ -6,7 +6,7 @@ struct MenuContent: View {
     @State private var showQuit = false
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label("Aerostat", systemImage: "balloon").font(.headline)
+            Label { Text("Aerostat") } icon: { Image.appSymbol }.font(.headline)
             Text(model.summary).font(.subheadline).fixedSize(horizontal: false, vertical: true)
             if let date = model.status.lastCheck {
                 LabeledContent("Last check") { Text(date, style: .relative) }
