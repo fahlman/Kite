@@ -70,7 +70,7 @@ helper performs scheduled updates while the UI app is closed.
 The plan records the naming review, the rejected names, and supporting sources.
 Aerostat is an independent product name: describe Cloudflare compatibility
 factually, with appropriate attribution, and give the app an original icon. The
-menu bar and the panel's header show a kite: a custom symbol in
+menu bar shows a kite: a custom symbol in
 `DDNS/Assets.xcassets`, made from Apple's custom-symbol template, which Ryan chose
 on 2026-12-14 (fahlman/Kite#6). While a check runs, the menu bar shows circling
 arrows instead.
