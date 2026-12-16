@@ -280,6 +280,55 @@ repository. Mac App Store
 builds use store signing/submission and store-delivered updates. Exact release
 commands remain pending distribution acceptance and publication approval.
 
+## Choosing checks
+
+Checks match the change (Ryan, 2026-12-16, applying `AGENTS.md` section 4).
+For each change, run the smallest check that would catch a mistake in it, once,
+on the clean committed head. Reuse a valid result for the same commit, settings
+and dependencies; a later commit that changes only `Docs/VALIDATION.md` or other
+documents outside the app keeps it. Codex reviews statically. Each report says
+what ran, and what was left out that would otherwise have run.
+
+- **Documents only** (this file, the plan, the README, `Docs/VALIDATION.md`):
+  read the changed text and check its links. No build.
+- **The fast check**, for a change that alters no UI or behavior, such as build
+  settings, the toolchain, the minimum macOS or a refactor: one clean build and
+  the unit tests, with the **Build** and **Tests** commands below, in a new
+  derived-data folder. Nothing else: no launch, repeats, fault patches or
+  on-screen checks. Until [fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22)
+  lands, add `-sdk macosx27.3` to both commands: the project names the macOS
+  27.2 SDK, which Xcode 27.3 doesn't include. Record `xcodebuild -version`,
+  `swift --version` and `sw_vers` with the result.
+- **More than the fast check**, only where the change touches what a check
+  guards:
+  - *A Help page's text:* the fast check, then read the page inside the built
+    app.
+  - *How Help opens* (a Help button, the book's identity or its registration):
+    the fast check, then one Help click from each place the change touches, on
+    a build whose book macOS hasn't indexed yet, so the first click is a real
+    first click.
+  - *The panel, Settings, windows, shortcuts, appearance or VoiceOver:* the
+    fast check, then one look at what changed in the app from **Build and
+    launch**, and Ryan's on-screen check where the look or behavior is his to
+    accept.
+  - *The helper, XPC, Service Management, the Keychain or shared storage:* the
+    fast check, then the native scenario the change affects, recorded in
+    `Docs/VALIDATION.md`, following the helper note below.
+  - *Fault patches* (a temporary break that shows a test catches it): only for
+    a change to a test or to the behavior it guards. One run per guard, never
+    committed.
+  - *Repeats:* only for a timing-sensitive change, to show a race is gone. Say
+    how many and why.
+  - *The String Catalog export:* only after user-visible text changes.
+
+**Light and hands-off.** A light check shows nothing on screen and times
+nothing: builds, unit tests, the String Catalog export, and reading files in a
+built app. A hands-off check needs the Mac to itself: anything that launches
+Kite or uses the screen, including Help clicks and Ryan's on-screen checks, and
+anything timed or repeated. Check the shared reservation list before either
+kind (see below). A hands-off check also needs its own reservation, and one that
+needs Ryan is booked with him.
+
 ## Build, test, and release commands
 
 Run from the task checkout with Xcode 27.2 selected (`xcode-select`), using its
