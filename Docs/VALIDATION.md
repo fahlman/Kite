@@ -619,3 +619,43 @@ signed helper not being stripped. There were no Swift compiler warnings.
 - No Release-configuration build ran.
 - Merging needs Codex's approval and Ryan's, after KiteEngine#2 merges and the
   pin moves to its merged commit.
+
+## Xcode 27.3 upgrade — 2026-12-16
+
+Work item: [fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22), in
+[fahlman/Kite#23](https://github.com/fahlman/Kite/pull/23). Owner: Claude.
+Branch: `claude/xcode-27-3`, on #17's `claude/github-only`. Evidence:
+`~/.claude-agent-work/evidence/Kite/22/`.
+
+`e7b7725` sets `SDKROOT = macosx` and a macOS 27.3 minimum in both
+project-level configurations, and records the new baseline. The release check
+on 2026-12-16: Apple's release list shows Xcode 27.3 (`27C47`) and macOS 27.3
+(`26C62`), both from 2026-12-14, as the newest final releases. Swift.org's
+newest release is 6.4.4, the Swift that Xcode 27.3 bundles.
+
+Run `claude-kite-22-build-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7759066062),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7759075007))
+on `e7b7725f8de39d6e84f846ca96f0d70afc5755e0`, clean and committed, by
+`run-22.sh` on 2026-12-16. It used Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`). Both commands are the
+recorded ones, with no `-sdk` override, in the new worktree's first
+derived-data folder:
+
+- **Build 1:** 04:19:23–04:19:36 UTC, exit 0. It ran 48 Swift compile steps
+  against `MacOSX27.3.sdk`. Kite, KiteCore and KiteHelper built for macOS
+  27.3, and the pinned KiteEngine (`cb41916`) for its own minimum, 27.2.1.
+  The built `Kite.app` names macOS 27.3 as its minimum. Warnings: only the
+  known App Intents notices and the helper's "not stripping binary because it
+  is signed". Raw: `build-1.log`, `env.txt`, `resolved.txt`.
+- **Test 1:** 04:19:36–04:19:40 UTC, exit 0: 2 tests in 1 suite passed. Raw:
+  `test-1.log`.
+
+Following Ryan's rule that testing matches the change, nothing else ran: no
+launch, no on-screen check and no repeats. Nothing was installed, and no
+token, Cloudflare request or DNS write was involved. Both commands' Launch
+Services step registered the built apps, as every Xcode build does.
+
+Not covered: the window behavior `OwnBundle.swift` works around, seen on
+macOS 27.2.1 and not rechecked on 27.3. Also not covered: the KiteEngine pin's
+move to its own 27.3 upgrade, which waits for fahlman/KiteEngine#10.
