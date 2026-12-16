@@ -1,12 +1,75 @@
-# DDNS
+# Aerostat
 
-A native macOS menu bar app for updating existing Cloudflare A and AAAA records.
-DDNS is a temporary display name. The application will be free through direct
-downloads and the Mac App Store. Its source code is licensed under the
+Aerostat is a native macOS menu bar app that keeps existing Cloudflare A and
+AAAA records aligned with the Mac’s current public addresses. The repository,
+Xcode project, targets and bundle identifier keep the name DDNS. The app is
+planned to be free through both direct downloads and the Mac App Store. This is
+a development build. Its source code is licensed under the
 [MIT License](LICENSE).
 
-The approved requirements are in [CLOUDFLARE_DDNS_PLAN.md](CLOUDFLARE_DDNS_PLAN.md).
-Build commands and implementation status are maintained in
-[REPO_AGENTS.md](REPO_AGENTS.md).
+## Build and run
 
-Requires Apple Silicon and macOS 27.2.1. Project bootstrap is in progress.
+Requires Apple Silicon, macOS 27.2.1 and Xcode 27.2, which builds with its own
+Swift 6.4.2. Development signing uses team `PUT2KYMV2W`. No third-party packages
+are required.
+
+```sh
+./script/build_and_run.swift --verify
+xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test
+```
+
+The Codex Run action uses the same Swift build-and-run script. You can also open
+`DDNS.xcodeproj` and select the shared DDNS scheme.
+If background updates are enabled, turn them off and save in Settings before
+rebuilding a changed helper. Re-enable them after launching the new build.
+
+## Set up
+
+Aerostat runs in the menu bar only, with no Dock icon, and opens no window when
+it starts. Click the kite in the menu bar and choose **Set Up…** to open Settings.
+
+1. In **Cloudflare**, save a token scoped to DNS editing for your chosen zones.
+   The tab's Help button opens Cloudflare's own guide to creating API tokens.
+   **Test Saved Token** checks validity and record access without changing DNS;
+   it does not prove editing permission.
+2. In **DNS Records**, add the zone ID, exact name and A or AAAA type of each
+   existing record you want Aerostat to update.
+3. In **Updates**, choose an interval (five minutes by default). Enable **Dry run**
+   to preview first. Saving an enabled record with a valid token and dry run off
+   permits actual updates.
+4. Optionally enable **Keep updating when Aerostat is closed**. macOS may require
+   approval in Login Items; Settings reports registration and helper health.
+5. Optionally turn on **Open at Login** in **Updates**, so Aerostat appears in the
+   menu bar whenever you log in. It takes effect at once, without saving.
+
+Closing Settings leaves Aerostat in the menu bar. Quit explains
+whether background updates stay enabled. Updates require an awake Mac and a
+logged-in user. Disabling background updates unregisters the helper.
+
+**Follow current connection** is the default and uses normal macOS routing,
+including a VPN or proxy. **Designated network only** pauses unless the saved
+connection and its router match. It doesn't use the Wi-Fi name, so it needs no
+Location permission. Unknown or ambiguous connections fail closed. This Mac’s
+observed IPv6 address does not identify another LAN device. Aerostat never creates
+or deletes DNS records or changes TTL, proxy state, comments or tags.
+
+## Storage and privacy
+
+Tokens stay in the shared macOS Data Protection Keychain. Configuration and the
+latest sanitized results use binary property lists in the native App Group;
+UI preferences use UserDefaults. JSON is limited to Cloudflare’s HTTP protocol.
+The Apple String Catalog uses Xcode’s native source format. The app contacts
+Cloudflare and ipify; there is no analytics or iCloud sync.
+
+## Validation and remaining work
+
+See [Docs/VALIDATION.md](Docs/VALIDATION.md) for exact revisions, checks and limits.
+The development helper has been observed running with the UI closed and reading
+the shared test credential; an unrelated signing identity was rejected. No live
+DNS write has been used as a check. Wi-Fi/Ethernet restriction transitions,
+locked-Keychain recovery, sleep/login, upgrades, both distribution signatures,
+notarization and Store acceptance still require validation. No release is published.
+
+Requirements: [CLOUDFLARE_DDNS_PLAN.md](CLOUDFLARE_DDNS_PLAN.md).
+Development profile and commands: [REPO_AGENTS.md](REPO_AGENTS.md).
+Work item: [fahlman/DDNS#1](https://github.com/fahlman/DDNS/issues/1).

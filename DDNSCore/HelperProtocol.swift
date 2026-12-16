@@ -1,0 +1,78 @@
+import Foundation
+import XPC
+import Synchronization
+
+public struct HelperRequest: Codable, Sendable {
+    public enum Command: String, Codable, Sendable { case status, check, cancel, reload }
+    public var id: UUID
+    public var command: Command
+    public var revision: UUID?
+    public init(_ command: Command, revision: UUID? = nil) { id = UUID(); self.command = command; self.revision = revision }
+}
+
+public struct HelperReply: Codable, Sendable {
+    public var id: UUID
+    public var accepted: Bool
+    public var revision: UUID?
+    public var status: UpdateStatus?
+    public var credentialAvailable: Bool
+    public init(id: UUID, accepted: Bool, revision: UUID?, status: UpdateStatus?, credentialAvailable: Bool) {
+        self.id = id; self.accepted = accepted; self.revision = revision; self.status = status
+        self.credentialAvailable = credentialAvailable
+    }
+}
+
+public enum HelperClient {
+    public static func send(_ request: HelperRequest) async throws -> HelperReply {
+        let session = try XPCSession(machService: AppIdentity.service, options: .inactive,
+                                    requirement: .isFromSameTeam(andMatchesSigningIdentifier: AppIdentity.helper))
+        try session.activate()
+        defer { session.cancel(reason: "Request finished") }
+        let waiter = ReplyWaiter()
+        let timeout = Task {
+            do { try await Task.sleep(for: .seconds(5)) } catch { return }
+            waiter.finish(.failure(DDNSError.helperUnavailable))
+            session.cancel(reason: "Request timed out")
+        }
+        defer { timeout.cancel() }
+        let reply = try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                waiter.install(continuation)
+                do { try session.send(request) { (result: Result<HelperReply, any Error>) in waiter.finish(result) } }
+                catch { waiter.finish(.failure(error)) }
+            }
+        } onCancel: {
+            waiter.finish(.failure(CancellationError()))
+            session.cancel(reason: "Request cancelled")
+        }
+        guard reply.id == request.id else { throw DDNSError.helperUnavailable }
+        return reply
+    }
+}
+
+// XPC cancellation does not promise to invoke a pending reply handler. Resolve
+// the waiter ourselves, exactly once, rather than awaiting an unbounded child.
+private final class ReplyWaiter: Sendable {
+    private struct State {
+        var continuation: CheckedContinuation<HelperReply, any Error>?
+        var result: Result<HelperReply, any Error>?
+    }
+    private let state = Mutex(State())
+    func install(_ continuation: CheckedContinuation<HelperReply, any Error>) {
+        let ready: Result<HelperReply, any Error>? = state.withLock { state in
+            if let result = state.result { return result }
+            state.continuation = continuation
+            return nil
+        }
+        if let ready { continuation.resume(with: ready) }
+    }
+    func finish(_ result: Result<HelperReply, any Error>) {
+        let continuation = state.withLock { state in
+            guard state.result == nil else { return nil as CheckedContinuation<HelperReply, any Error>? }
+            state.result = result
+            let continuation = state.continuation; state.continuation = nil
+            return continuation
+        }
+        continuation?.resume(with: result)
+    }
+}

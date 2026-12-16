@@ -1,4 +1,4 @@
-# macOS DDNS Client — Implementation Plan (product name pending)
+# Aerostat (macOS DDNS client) — Implementation Plan
 
 ## Goal and scope
 
@@ -21,16 +21,18 @@ is the default; **Designated network only** is optional. Both track changing
 public addresses. The optional restriction controls where updates may run,
 without pinning a network to its current public IP address.
 
-This is the implementation plan, not evidence of an implemented or tested app.
+This plan owns the requirements. Implementation and signed development checks
+are in progress; [Docs/VALIDATION.md](Docs/VALIDATION.md) records actual evidence
+and separates it from remaining release acceptance.
 The approved app bundle identifier is **`com.fahlsing.DDNS`**. The product's
-display name is still undecided and does not need to match that identifier.
-Keep the bundle identifier stable when the display name is chosen or changed.
-Ryan has rejected **Tether** and **DynaLink**. The approved source repository is
+display name is **Aerostat**, which doesn't match that identifier. Keep the
+bundle identifier stable if the display name ever changes. Ryan rejected
+**Tether** and **DynaLink** before choosing Aerostat. The approved source repository is
 **`fahlman/DDNS`**. A separate public repository for downloads and public
 release information was proposed to keep them reachable while source access
 was restricted; Ryan will decide whether downloads need one and, if so, its
-name. Repository
-bootstrap has not started. Distribution will include both GitHub Releases and
+name. Repository bootstrap is complete. A tracked Xcode project and
+first development build now exist. Distribution will include both GitHub Releases and
 the Mac App Store. The approved signing team is
 **Ryan Fahlsing (`PUT2KYMV2W`)**.
 Remaining decisions are listed at the end. See `REPO_AGENTS.md`
@@ -46,15 +48,24 @@ an independent product name and original icon, with Cloudflare compatibility
 described factually. Ryan rejected **Tether** because the existing
 [TetherDNS](https://github.com/riiixch/TetherDNS) project already manages
 Cloudflare DNS records and automates DDNS updates. **DynaLink** was also rejected
-as too common. Neither is the working name. No replacement has been selected.
+as too common. On 2026-12-04 Ryan chose **Aerostat**
+([fahlman/DDNS#3](https://github.com/fahlman/DDNS/issues/3)). An aerostat is a
+balloon or blimp held to the ground by a tether, the way the app keeps a hostname
+attached to the Mac while the Mac's address moves. The menu bar first showed the
+SF Symbol `balloon`. On 2026-12-14 Ryan chose a kite instead, a custom symbol
+(fahlman/Kite#6). Informal checks of app stores, GitHub, trademarks and domains
+on 2026-12-01 are recorded in that issue; they are not legal clearance. Before
+public release, run the official USPTO search and reserve the name in App Store
+Connect.
 
 The display name, repository name, internal project/target names, and bundle
-identifier are independent choices. The unresolved product name does not block
-technical identifier derivation or a local prototype. Use the approved
+identifier are independent choices. The app is built as `Aerostat.app`; the
+repository, project, targets, modules, scheme and bundle identifier keep the
+name `DDNS`. Use the approved
 `com.fahlsing.DDNS` identity for the app and derive related helper, App Group,
 Keychain, and Mach-service identifiers from that stable identity under team
-`PUT2KYMV2W`; verify them in the signed prototype. Apple identifier registration
-and availability have not been checked. The local folder and document filenames
+`PUT2KYMV2W`; verify them in the signed prototype. Development profiles for the app and embedded helper are now registered and
+verified. Both release signing configurations still need acceptance. The local folder and document filenames
 are unchanged. The source destination is settled. If Ryan chooses a separate
 download repository, confirm its name before creating it.
 
@@ -100,6 +111,7 @@ for native UI.
 | Shared files | An App Group container located through `FileManager` |
 | Credentials | Security framework and macOS Keychain |
 | Background execution | Embedded LaunchAgent registered with `SMAppService.agent(plistName:)` |
+| Open at login | The app itself registered with `SMAppService.mainApp` |
 | Local app/helper messages | Swift `XPCSession`, `XPCListener`, and `XPCPeerRequirement` |
 | HTTPS requests | Foundation `URLSession`, async APIs, system TLS and trust evaluation |
 | Network changes and address parsing | Network framework, including `NWPathMonitor` and IP address types |
@@ -172,6 +184,10 @@ frameworks. Both executables use identical update, validation, and retry rules.
 Keep interfaces small. Inject HTTP transport, credentials, a clock, discovery,
 and logging where needed for meaningful tests. Do not build a general scheduler,
 service framework, or duplicate updater implementation for the helper.
+
+Implementation mapping: `SharedStore` owns configuration/status persistence,
+`CloudflareClient` owns exact matching and content updates, and `AppModel` owns
+the app coordinator. These responsibilities do not need separate wrapper types.
 
 ## Native persistence
 
@@ -253,6 +269,23 @@ Use a compact window-style `MenuBarExtra` and a separate SwiftUI `Settings`
 scene. Menu-bar-only/no-Dock behavior is deliberate. Keep the popover focused on
 status and actions; put complete record details and diagnostics in Settings.
 
+Aerostat is one menu-bar-only app, as SwiftGuard is
+([fahlman/DDNS#4](https://github.com/fahlman/DDNS/issues/4)). A launch shows only
+the menu bar item: Settings never opens by itself, at launch or from an earlier
+session's windows. The panel opens it, and until a token and a record are saved
+its main button is **Set Up…** in place of **Check now**. A window opened from
+the panel comes to the front. SwiftUI can't bring an app with no Dock icon in
+front of the app being used, so after opening Settings the panel asks macOS to
+open Aerostat's own bundle, as SwiftGuard does. If someone hides the menu bar
+item in System Settings ▸ Menu Bar, opening Aerostat again shows no window, so
+that setting is the way back; fahlman/DDNS#4 records this known cost of the
+design.
+
+**Open at Login** registers the app itself with `SMAppService.mainApp`,
+separately from the background helper. macOS keeps the setting: the switch shows
+what macOS reports, including a registration waiting for approval in Login
+Items, and takes effect at once.
+
 Show unconfigured, checking, up-to-date, preview, partial failure, paused, and
 error states as appropriate. Include last check and actual update times,
 configured names/types, current observed addresses with freshness, **Check now**,
@@ -263,13 +296,17 @@ Settings contains:
 
 - **Cloudflare:** add, replace, test, and explicitly confirm removal of a token;
   explain zone-scoped DNS editing permissions and separate validation outcomes.
+  Say what the token needs in Aerostat's own words and link to Cloudflare's guide
+  for the steps, instead of repeating Cloudflare's screens, which change
+  ([fahlman/DDNS#8](https://github.com/fahlman/DDNS/issues/8)).
 - **DNS records:** zone ID, exact name, A/AAAA, and enabled state; validate before
   saving and confirm removal of a configuration. This never deletes DNS.
-- **Updates:** interval, background updates, registration/approval state, runtime
-  health, and the effective execution mode. Include **Follow current connection**
-  (default) and **Designated network only**, with network selection when the
-  latter is chosen. Show why updates are paused and when they can resume. Offer
-  native System Settings routing when macOS approval is required.
+- **Updates:** Open at Login, interval, background updates, registration/approval
+  state, runtime health, and the effective execution mode. Include **Follow
+  current connection** (default) and **Designated network only**, with network
+  selection when the latter is chosen. Show why updates are paused and when they
+  can resume. Offer native System Settings routing when macOS approval is
+  required.
 - **Diagnostics:** bounded recent sanitized outcomes and errors, last successful
   check, last actual update, and retry/cooldown state.
 - **Advanced:** dry-run and explanation of address discovery and routing limits.
@@ -286,7 +323,9 @@ introduce extra OS integrations unless a defined feature needs them.
 Use an embedded per-user LaunchAgent registered by
 `SMAppService.agent(plistName:)`; bundle its property list in
 `Contents/Library/LaunchAgents` and use the supported bundle-relative executable
-reference. Do not copy jobs into Library manually, shell out to `launchctl`,
+reference. The executable is in the embedded background-only
+`Contents/Library/Helpers/DDNSHelper.app` wrapper, with its own provisioning
+profile for shared Keychain access. Do not copy jobs into Library manually, shell out to `launchctl`,
 install a root daemon, or require Terminal commands from the user.
 
 Registration is subject to system approval. The helper starts when permitted,
@@ -574,8 +613,9 @@ Keep source, source history, Xcode project files, and implementation work in
 repository under `fahlman`, for approved release binaries, release notes, and
 user documentation, was proposed to keep downloads reachable while source
 access was restricted. Ryan will decide whether downloads need a separate
-repository and, if so, its name; the proposal was `fahlman/DDNS-Releases`. No
-repository is created or published by this planning work.
+repository and, if so, its name; the proposal was `fahlman/DDNS-Releases`. The
+source repository was created during approved bootstrap; no separate download
+repository has been created. No release has been published.
 
 GitHub releases inherit repository read access and automatically offer archives
 of the tagged repository contents. A separate download repository would keep
@@ -595,7 +635,7 @@ Ryan selected both channels, with the app and all planned features free in each:
   build are delivered through the Mac App Store.
 
 Use **Ryan Fahlsing, team `PUT2KYMV2W`**, for both channels and development.
-Set `DEVELOPMENT_TEAM = PUT2KYMV2W` consistently when the Xcode project is created.
+The Xcode project sets `DEVELOPMENT_TEAM = PUT2KYMV2W` for both executables.
 
 Use one codebase with the same DDNS behavior and native UI for both channels.
 Keep channel-specific signing and distribution settings explicit. Validate
@@ -624,6 +664,25 @@ approval of a particular release.
 | 3. Native UI and lifecycle | Integrate menu bar, Settings, effective scheduling modes, wake/network events, confirmations, and diagnostics; validate real user workflows |
 | 4. Distribution acceptance | Validate both signed release configurations, upgrades/removal and channel replacement, documented requirements and setup, and approved live test records; verify public download contents contain only release material; complete direct-download and Mac App Store checks |
 
+Current implementation status (2026-11-30): stages 0–3 have a working development
+implementation, with limits recorded in `Docs/VALIDATION.md`. Native checks prove
+helper registration/unregister, same-team and signing-ID authentication, shared
+plists and Keychain access with the UI closed. The network restriction uses the
+primary interface and its IPv4 router's MAC address; IPv6 must use the same
+identified interface. It doesn't use the Wi-Fi SSID, because CoreWLAN reveals the
+SSID only to a process with Location permission and the background helper can't
+get it (fahlman/DDNS#2, Claude-F1), so no Wi-Fi observations or Location access
+are needed. IPv6-only, unknown and ambiguous contexts pause
+restricted mode. This Mac demonstrated the ambiguous-path pause; successful
+Wi-Fi/Ethernet binding and the full transition matrix remain unaccepted.
+
+The stable build baseline is Xcode 27.2 with its bundled Swift 6.4.2, SDK 27.2,
+Swift 6 language mode, minimum macOS 27.2.1 and arm64 only. No CI runner for this
+exact baseline/signing setup is configured yet. Focused Swift Testing and manual
+native UI checks exist; automated XCTest UI acceptance, the remaining lifecycle
+matrix and stage 4 are still pending. These are open acceptance items, not waived
+requirements. No production token or live DNS write was used for validation.
+
 A successful build is not evidence of helper execution, credential sharing, or
 correct DNS updates. Record exact revisions, settings, commands, and outcomes.
 Release only through the subsequently approved process with the required review
@@ -633,7 +692,6 @@ and release approval. No archive/notarization/release commands exist yet.
 
 | Decision | Input needed | Proposed starting point |
 | --- | --- | --- |
-| Public app name | Choose the public display name independently of the technical identifiers and repository names | Tether and DynaLink are rejected. App identity `com.fahlsing.DDNS` and source destination `fahlman/DDNS` are already approved |
 | Public download repository | Decide whether packaged apps and public release material need a separate repository under `fahlman`, and if so confirm its name | Proposed: `fahlman/DDNS-Releases` |
 
 Property lists, native preferences, modern macOS APIs, the five-minute default,

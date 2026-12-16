@@ -1,18 +1,19 @@
-# macOS DDNS Client — Project Profile (product name pending)
+# Aerostat (macOS DDNS client) — Project Profile
 
 ## Status and owning documents
 
-This is a planning-stage native Mac app. The folder currently contains the
-product plan and agent guidance; it has no application source, Xcode project,
-Git repository or remote, automated checks, or release process.
+Implementation is in progress on `codex/native-app` in the isolated Codex
+checkout. Repository: https://github.com/fahlman/DDNS; work item #1.
+A tracked Xcode project now contains the app, static shared core, helper, and
+Swift Testing target. Distribution and independent review remain pending.
 
 - Read `AGENTS.md` for the installed shared development rules and their linked
   workflow guides. `CLAUDE.md` points to that same entry point.
 - Read `CLOUDFLARE_DDNS_PLAN.md` for the product scope and requirements.
 - This profile records the current plan and shared requirements. Unresolved
   design choices below are pending decisions, not approved implementation.
-- Ryan's requests in this chat are the record for the guidance setup and plan
-  revision. No GitHub work item exists for this folder yet.
+- Ryan's requests approved bootstrap and implementation. Current ownership,
+  evidence and handoff are recorded in [fahlman/DDNS#1](https://github.com/fahlman/DDNS/issues/1).
 
 ## Purpose, scope, and identity
 
@@ -20,9 +21,13 @@ Build an MIT-licensed Cloudflare Dynamic DNS updater in Swift,
 presented as a native SwiftUI menu bar app. An optional per-user background
 helper performs scheduled updates while the UI app is closed.
 
-- The public product name is pending. Ryan rejected **Tether** because of the
-  existing TetherDNS Cloudflare DDNS project and **DynaLink** as too common.
-  Neither is the working name; the current project folder is unchanged.
+- Public product name: **Aerostat**, chosen by Ryan on 2026-12-04
+  ([fahlman/DDNS#3](https://github.com/fahlman/DDNS/issues/3)). The app is built
+  as `Aerostat.app` and shows that name everywhere users see it. The private
+  repository, Xcode project, targets, modules, scheme, bundle identifier and the
+  identifiers derived from it keep the name `DDNS`. Ryan earlier rejected
+  **Tether** because of the existing TetherDNS Cloudflare DDNS project, and
+  **DynaLink** as too common.
 - Product type: Mac app with shared business logic and a non-UI helper.
 - Support Cloudflare only and explicitly configured, existing A/AAAA records.
 - Approved network modes: **Follow current connection** is the default;
@@ -31,7 +36,7 @@ helper performs scheduled updates while the UI app is closed.
 - Record creation, record deletion, a CLI, other providers, Intel builds, and
   support for macOS versions below the recorded minimum are outside the
   first-release scope.
-- Approved source repository: **`fahlman/DDNS`**. It has not been created.
+- Approved source repository: **`fahlman/DDNS`**, created during bootstrap.
   Keep source/history there. A separate public download repository for packaged
   apps and public release material was proposed to keep downloads reachable
   while source access was restricted. Ryan will decide whether downloads need a
@@ -50,7 +55,8 @@ helper performs scheduled updates while the UI app is closed.
 - Derive helper, App Group, Keychain, and Mach-service identifiers from the
   approved app identity and team during bootstrap. The plan selects an App Group
   container and shared Keychain access; verify exact entitlements and access in
-  the signed prototype. Apple identifier registration/availability is unchecked.
+  the signed prototype. Development profiles for both executable identities are registered and verified.
+  Both distribution signing configurations still require acceptance.
   Use App Sandbox with minimal capabilities in both builds. The Mac App Store
   build cannot resolve a capability problem by disabling its sandbox; bring any
   demonstrated design constraint back to Ryan.
@@ -62,12 +68,17 @@ helper performs scheduled updates while the UI app is closed.
 - No third-party dependencies have been selected.
 
 The plan records the naming review, the rejected names, and supporting sources.
-Recommend an independent product name and original icon, with factual Cloudflare
-compatibility wording and appropriate attribution. Product naming does not block
-technical identifier derivation or a local prototype. It must not reopen the
-approved `com.fahlsing.DDNS` bundle identifier or `fahlman/DDNS` source
-destination. If Ryan chooses a separate download repository, confirm its name
-before creating it; public-name availability has not been cleared.
+Aerostat is an independent product name: describe Cloudflare compatibility
+factually, with appropriate attribution, and give the app an original icon. The
+menu bar and the panel's header show a kite: a custom symbol in
+`DDNS/Assets.xcassets`, made from Apple's custom-symbol template, which Ryan chose
+on 2026-12-14 (fahlman/Kite#6). While a check runs, the menu bar shows circling
+arrows instead.
+The name does not reopen the approved `com.fahlsing.DDNS` bundle identifier or
+`fahlman/DDNS` source destination. If Ryan chooses a separate download
+repository, confirm its name before creating it. The name's informal checks are in
+fahlman/DDNS#3; it is not cleared until the official USPTO search is run and the
+name is reserved in App Store Connect, both before public release.
 
 ## Native macOS requirements
 
@@ -89,6 +100,8 @@ features and APIs, and rejects JSON for app configuration. Apply these choices:
   API transport; do not introduce JSON/TOML configuration or persistence files.
 - Use `SMAppService.agent(plistName:)` for the embedded per-user helper and Swift
   XPC with `XPCPeerRequirement` matching the team and expected signing identifier.
+- Use `SMAppService.mainApp` for Open at Login. It registers the app itself,
+  separately from the helper, and macOS keeps the setting.
 - Use Foundation networking, Network framework change monitoring, typed
   `NSWorkspace` lifecycle messages, Unified Logging, and native testing tools.
 - Keep the shared core macOS-specific and independent of SwiftUI/lifecycle.
@@ -103,8 +116,9 @@ Use the latest stable macOS release, including point and patch updates, as the
 minimum deployment target. The current minimum is macOS 27.2.1, on Apple Silicon
 (`arm64`) only. Apply it to the app, helper, shared core, and test targets. Build
 the app with a tracked `.xcodeproj`; a standalone Swift package may hold shared
-logic and tests, but must not replace the app's Xcode project. Use the latest
-stable toolchain and Swift 6 language mode. Use APIs available at the recorded
+logic and tests, but must not replace the app's Xcode project. Build with the
+Swift compiler that comes with the recorded Xcode (see the compiler exception
+below) in Swift 6 language mode. Use APIs available at the recorded
 minimum directly; do not add older-OS compatibility branches, availability
 fallbacks, or back-deployment shims. Do not use beta APIs.
 
@@ -113,21 +127,30 @@ Baseline verified on 2026-11-30:
 | Setting | Required baseline / observed value |
 | --- | --- |
 | Xcode | 27.2, build `27B52` installed |
-| Swift compiler | Apple Swift 6.4.2, `swiftlang-6.4.2.1.9`, `clang-2100.4.1.1` installed |
-| Swift language mode | Swift 6; pending enforcement in project build settings |
+| Swift compiler | Apple Swift 6.4.2 (`swiftlang-6.4.2.1.9`), the compiler bundled with Xcode 27.2; no separate toolchain is selected |
+| Swift language mode | Swift 6; enforced in project settings |
 | macOS SDK | 27.2 installed |
-| Minimum deployment target | macOS 27.2.1, the latest stable release verified on 2026-11-30; pending enforcement in project build settings |
-| Architectures | `arm64` only; pending enforcement in project build settings |
+| Minimum deployment target | macOS 27.2.1, the latest stable release verified on 2026-11-30; enforced in project settings |
+| Architectures | `arm64` only; enforced in project settings |
 
 The inspection host runs macOS 27.2.1 (`26B131`) on `arm64`. Installed software
-is not proof that the app builds or works. There is no project to inspect yet.
+is not proof that the app builds or works. Read `Docs/VALIDATION.md` for the
+exact committed builds, tests and native checks that actually ran.
 
 Apple's [Xcode requirements](https://developer.apple.com/xcode/system-requirements)
 list Xcode 27.2 with the macOS 27.2 SDK; the newer listed 27.3 release is a beta.
-The official [Swift 6.4.2 release announcement](https://forums.swift.org/t/announcing-swift-6-4-2/90337)
-identifies that compiler as included in Xcode 27.2. Apple's
-[release list](https://support.apple.com/en-us/100100) identifies macOS 27.2.1
-as the current stable macOS release at this inspection.
+Apple's [release list](https://support.apple.com/en-us/100100) identifies macOS
+27.2.1 as the current stable macOS release at this inspection.
+
+**Compiler exception.** DDNS builds with the Swift compiler that comes with the
+recorded Xcode, Apple Swift 6.4.2 with Xcode 27.2, and not with a newer Swift.org
+toolchain, even though the shared rules ask for the newest Swift release.
+Swift.org's [package installer page](https://www.swift.org/install/macos/package_installer/)
+says App Store submissions must be built with the Swift that ships inside Xcode,
+and the Mac App Store is an approved channel. Ryan decided this on 2026-12-05
+([fahlman/DDNS#2](https://github.com/fahlman/DDNS/pull/2#issuecomment-7433981067)).
+Don't select a toolchain with `-toolchain` or `TOOLCHAINS`; a compiler upgrade
+comes with a newer stable Xcode.
 
 Recheck the latest stable releases when implementation begins and during planned
 toolchain upgrades. Update the minimum to that verified stable macOS release;
@@ -137,26 +160,32 @@ minimum are distinct settings, not a requirement for an unshipped 27.2.1 SDK.
 
 ## Architecture and ownership
 
-Bootstrap approved by Ryan's “build!” on 2026-11-30. Temporary product name:
-`DDNS`; repository `fahlman/DDNS`; tracked project `DDNS.xcodeproj`;
-targets/modules `DDNS`, `DDNSCore`, `DDNSHelper`, and `DDNSCoreTests`.
+Bootstrap approved by Ryan's “build!” on 2026-11-30. Product name: Aerostat,
+built as `Aerostat.app` by the `DDNS` target, whose module name stays `DDNS`;
+repository `fahlman/DDNS`; tracked project `DDNS.xcodeproj`;
+targets/modules `DDNS`, `DDNSCore`, `DDNSHelper`, and `DDNSCoreTests`, plus
+the test-only command-line tool `DDNSTestLockHolder`, which the lock test
+launches as a second process and which is never shipped.
 No third-party runtime or build dependencies are selected. Shared data lives
 in the FileManager-resolved App Group's Application Support directory. Derive
 the Mac App Group as `PUT2KYMV2W.com.fahlsing.DDNS.shared`, shared Keychain
 group `PUT2KYMV2W.com.fahlsing.DDNS`, helper identifier
 `com.fahlsing.DDNS.Helper`, and Mach service
-`PUT2KYMV2W.com.fahlsing.DDNS.shared.helper`. These require signed validation.
+`PUT2KYMV2W.com.fahlsing.DDNS.shared.helper`. Development-signed shared access and authenticated IPC were verified; release
+signing and cross-channel replacement remain pending.
 Both executable targets use App Sandbox, outgoing network access, the App
-Group, and shared Keychain access. Only the optional Wi-Fi restriction requests
-location access. No separate download repository has been created.
+Group, and shared Keychain access. Neither requests location access: the
+designated-network match doesn't use the Wi-Fi name, which macOS shows only to
+a process with Location permission, and the helper can't get that permission.
+No separate download repository has been created.
 
-The following are planned responsibilities, not existing modules:
+Module responsibilities:
 
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
-| Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, cross-process locking, sanitized diagnostics | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
-| Menu bar app | SwiftUI menu and Settings UI, presentation state, user actions, configuration/credential edits, app lifecycle, local-mode scheduling, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
-| Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
+| Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, check scheduling rules shared by both executables (`CheckScheduler`, including the pending network-change rule), cross-process locking, sanitized diagnostics as typed reasons (never user-facing sentences) | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
+| Menu bar app | SwiftUI menu and Settings UI, presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
+| Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and starting and stopping scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
 
 Both executables use the same core update rules. Neither owns a second copy of
 those rules. The shared core must not depend on either executable. Follow the
@@ -165,8 +194,19 @@ contract. A Darwin file lock protects passes and configuration/credential edits
 across both processes. Registration, runtime health, and DNS outcomes are
 separate state; an enabled service alone is not evidence that it is running.
 
+`Status.plist` is schema version 2, which saves typed reasons; version 1, from
+development builds before fahlman/DDNS#2's fixes, saved English sentences.
+A file from an older version keeps only its scheduling guards: a server
+cooldown, a credential or settings block, and the due date of the settings it
+last checked, which every check must honor. Its sentences aren't read, and the
+next check replaces them. A newer version's file is kept and not read, as the
+plan requires.
+
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
-dedicated Settings scene. Keep any necessary AppKit bridge narrow and document
+dedicated Settings scene. Aerostat is one menu-bar-only app, as SwiftGuard is
+([fahlman/DDNS#4](https://github.com/fahlman/DDNS/issues/4)): a launch shows only
+the menu bar item, and Settings opens from the panel, never by itself at launch
+or from an earlier session. Keep any necessary AppKit bridge narrow and document
 the missing SwiftUI capability. Provide keyboard operation, accessibility,
 light/dark appearance, and localization support in applicable features.
 
@@ -209,21 +249,17 @@ light/dark appearance, and localization support in applicable features.
   behavior on the recorded minimum macOS release before release. Earlier OS
   releases are outside the acceptance matrix.
 
-## Pending bootstrap and design decisions
+## Remaining product and release decisions
 
-Before creating the application project, follow the shared
-`creating-a-project.md` workflow. The approved native storage design is in the
-plan; derive related technical identifiers from app identity `com.fahlsing.DDNS`
-under signing team `PUT2KYMV2W` and verify them in the signed prototype.
-The public display name need not match those identifiers or block this work.
-This documentation work does not create a Git repository or select the remaining
-product/identity decisions.
+Bootstrap followed `creating-a-project.md`. The tracked project, source repository,
+and signed development identities now exist. The helper is an embedded background-only
+app wrapper so it can carry the profile required for shared Keychain access; its
+LaunchAgent still uses SMAppService. The public display name, Aerostat, doesn't
+need to match these identifiers.
 
-Only two decisions remain in the plan: the public display name, and whether
-downloads need a separate public repository (proposed
-`fahlman/DDNS-Releases`). These are
-independent of approved app identity `com.fahlsing.DDNS` and source
-destination `fahlman/DDNS`.
+One decision remains in the plan: whether downloads need a separate public
+repository (proposed `fahlman/DDNS-Releases`). It is independent of approved
+app identity `com.fahlsing.DDNS` and source destination `fahlman/DDNS`.
 
 The plan now defines native persistence, scheduler ownership and transitions,
 runtime-health reporting, bounded retries and intervals, both network policies
@@ -242,22 +278,132 @@ use Developer ID signing, hardened runtime, and notarization, with public GitHub
 releases. Ryan will decide whether those releases live in a separate download
 repository. Mac App Store
 builds use store signing/submission and store-delivered updates. Exact release
-commands are still pending bootstrap.
+commands remain pending distribution acceptance and publication approval.
+
+## Choosing the checks
+
+Ryan asked on 2026-12-16 for testing in proportion to each change
+([fahlman/AgentGuidelines#45](https://github.com/fahlman/AgentGuidelines/issues/45)).
+That's section 4 of `AGENTS.md` applied here, in three steps:
+
+1. Run every check that this file or another maintained document requires for
+   the change or its stage, including checks required only in certain cases,
+   such as an issue's acceptance steps or a release's checks.
+2. Then add only the checks that could catch what the change might break,
+   directly or indirectly. A build setting can stop Kite from launching, or the
+   helper from reaching its App Group or Keychain item, while every unit test
+   passes.
+3. Choose the smallest set of the checks below that covers those risks, and run
+   each once, on the clean committed head.
+
+A change to the app's, the engine's or the helper's behavior comes with tests
+that check the new behavior and would fail without it, even when none of the
+extra checks below fits. The author names the checks in the PR, with what was
+left out and why. The reviewer reads the change and its recorded results rather
+than rerunning them, and can require more with a finding that names what the
+change could break that those checks miss.
+
+| Change | Checks |
+| --- | --- |
+| Documents only, such as this file, the plan, the README or `Docs/VALIDATION.md` | The documentation check |
+| A new Xcode, SDK or minimum macOS, with no other change | The fast check |
+| Settings that reach how Kite is signed, identified or launched, or what the helper can reach, such as entitlements, identifiers, the App Group or `Info.plist` keys | The fast check, plus the native scenario the setting could break |
+| App, engine or helper code | The fast check, plus each extra check below that guards what the change touches |
+
+**The documentation check** builds and runs nothing. Read the change as GitHub
+renders it, and check that each command, path, name, version and link it gives
+exists and matches the code.
+
+**The fast check** is one clean build and the unit tests: the **Build** and
+**Tests** commands below, in a fresh worktree or with a new `-derivedDataPath`
+folder, so nothing comes from an earlier build. Give both commands the same
+folder, and open any app for that change from it too, or an older build can
+answer instead. Record `xcodebuild -version`, `swift --version` and `sw_vers`
+with the result.
+
+**Extra checks.** Run each one only when the change touches what it guards.
+
+- *A Help page's text:* read the page inside the built app.
+- *How Help opens* (a Help button, the book's identity or its registration):
+  one Help click from each place the change touches, on a build whose book
+  macOS hasn't indexed yet, so the first click is a real first click.
+- *The panel, Settings, windows, shortcuts, appearance or VoiceOver:* one look
+  at what changed in the app from **Build and launch**, and Ryan's on-screen
+  check where the look or behavior is his to accept.
+- *The helper, XPC, Service Management, the Keychain or shared storage:* the
+  native scenario the change affects, recorded in `Docs/VALIDATION.md`,
+  following the helper notes under the commands below.
+- *Fault patches:* for a change that fixes a bug or adds or changes a rule the
+  tests guard. For each such rule, apply a temporary patch that breaks it, run
+  the tests, and confirm from the log that the guarding tests fail on their
+  assertions because of the fault. Then revert the patch, confirm the tree is
+  clean, and never commit it.
+- *Repeats:* for a change to timing or concurrency, to show a race is gone. Say
+  how many runs and why.
+- *The String Catalog export:* after user-visible text changes.
+
+**Reusing a result.** Keep each result under the commit it ran on, and reuse it
+for the same commit, settings and dependencies instead of running it again. A
+later head that only adds validation records needs no new run. For a later head
+that changes other documents, check its diff and links, cite the earlier run,
+and say why its commands, settings and coverage still apply. When those
+documents require a check that the earlier run didn't cover, that check stays
+unverified until it runs.
+
+**Light and hands-off.** A light check shows nothing on screen and times
+nothing: builds, unit tests, the String Catalog export, and reading files in a
+built app. A hands-off check needs the Mac to itself: anything that launches
+Kite or uses the screen, including Help clicks and Ryan's on-screen checks, and
+anything timed or repeated. Check the
+[shared reservation list](https://github.com/fahlman/AgentGuidelines/issues/22)
+before either kind. A light check waits until no reservation there is active. A
+hands-off check also needs its own reservation, and one that needs Ryan is
+booked with him.
+
+**Until fahlman/Kite#23 lands.** This Mac has only Xcode 27.3 and its macOS 27.3
+SDK, while the project still names the 27.2 SDK. Select Xcode 27.3 where this
+file says 27.2, add `-sdk macosx27.3` to the **Build** and **Tests** commands,
+and record that override with the result. **Build and launch** can't pass the
+SDK, so for a screen check in a reservation, do its steps by hand: quit this
+checkout's running copy, build with the overridden **Build** command, and open
+the app from the same derived-data folder that build used. With the commands'
+default folder, that's
+`open -n .build/DerivedData/Build/Products/Debug/Aerostat.app`. With another
+folder, such as `.build/DerivedData-27.3`, put it in place of
+`.build/DerivedData`. From fahlman/Kite#13's rename on, the app is `Kite.app`.
+Remove this paragraph when #23 lands.
 
 ## Build, test, and release commands
 
-| Operation | Current status |
-| --- | --- |
-| Build | Pending bootstrap: no `.xcodeproj`, targets, or shared schemes exist |
-| Run / launch smoke check | Pending bootstrap: no executable exists |
-| Unit and integration tests | Pending bootstrap: no test target or test commands exist |
-| Native UI/helper acceptance | Pending bootstrap: no app/helper exists |
-| Automated GitHub checks | None: no Git repository, remote, or workflow exists |
-| Archive, signing, notarization, distribution | Both channels selected; exact commands and release procedure pending bootstrap |
+Run from the task checkout with Xcode 27.2 selected (`xcode-select`), using its
+bundled Swift. No packages or third-party dependencies are used; there is no
+dependency resolution file to track. Shared scheme: DDNS.
 
-Do not guess commands or report these checks as passed. Bootstrap must add the
-test target, track shared schemes and required configuration, record exact
-commands, and prove them from a clean checkout. Use the shared workflow for
-initial Git/README/ignore-file setup and for subsequent worktrees and review.
-Before builds or tests that could disturb shared-Mac measurements, follow the
-shared reservation guide. Keep generated build output out of tracked source.
+- Build: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
+- Build and launch: `./script/build_and_run.swift --verify` (Codex Run uses the
+  same Swift script without `--verify`; `--debug`, `--logs` and `--telemetry`
+  are described at the top of the script).
+- Tests: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test`
+  (Swift Testing, hostless test bundle; the test target also builds
+  `DDNSTestLockHolder`).
+- String Catalog sync: `xcodebuild -exportLocalizations -project DDNS.xcodeproj -scheme DDNS -localizationPath <scratch folder> -exportLanguage en -derivedDataPath .build/DerivedData`.
+  Command-line builds don't add new strings to `DDNS/Localizable.xcstrings`;
+  this export does, in Xcode's format. Run it after changing user-visible text,
+  commit the catalog, and discard the exported `.xcloc`.
+- Before rebuilding a changed helper, turn background updates off in Settings and
+  save, so Service Management unregisters the old embedded service. Re-enable it
+  after launching the new build. Release upgrade/relocation behavior is not yet accepted.
+- Native helper/UI acceptance: inspect the signed running app and use its Settings;
+  record each actual scenario in `Docs/VALIDATION.md` and issue #1.
+- Automated GitHub checks: none yet. No runner with the required macOS 27.2.1,
+  Xcode 27.2 and its Swift 6.4.2, and development signing has been configured. Local
+  commands are required; do not pretend an older hosted image covers this baseline.
+- Release: no publication process or release is approved. Signing for both
+  distribution channels, notarization and Store submission still require acceptance.
+
+Before builds/tests, reread the shared reservation list and inspect automatic
+queues. Record every attempt and exact revision in issue #1 and/or
+`Docs/VALIDATION.md`. Each section there names the evidence home for its attempts.
+AppKit is used only for workspace lifecycle, app termination, bringing Aerostat
+forward when the panel opens Settings (`DDNS/Services/OwnBundle.swift`), and
+permission integration that SwiftUI does not expose. No Dock icon is intentional.
