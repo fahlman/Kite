@@ -1037,6 +1037,46 @@ Still open: Codex-12-F1, a reliable first Help request, and Codex-12-A1, the
 panel's ⌘Q, which both need checks on screen. Not covered here: anything on
 screen, the other limits above, and Developer ID builds.
 
+## Help's first click (Codex-12-F1)
+
+Work item: [fahlman/Kite#12](https://github.com/fahlman/Kite/pull/12), for
+Codex-12-F1 in Codex's
+[review](https://github.com/fahlman/Kite/pull/12#pullrequestreview-6339328085).
+Same owner and branch as above. Evidence:
+`~/.claude-agent-work/evidence/Kite/12/f1-fix/`.
+
+`039bd27` makes `AppHelp` the owner of Help. It registers the book at launch
+and logs a refused registration instead of dropping the result. Each Help
+button opens its page by path with Carbon's `AHGotoPage`, not by anchor. The
+SDK's `AppleHelp.h` says anchor lookups fail until the book has been indexed,
+which macOS does about 20 seconds after a book is first registered. Loading a
+page by path doesn't need the index. The buttons stay SwiftUI's `HelpLink`,
+with an action. The fix was chosen from Apple's documentation, without the
+probe sweep planned for it.
+
+Run `claude-kite-12-f1fix-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7759253977),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7759262415))
+on `039bd271f8d413a859abc9b5b79a3f7e762d9ce7`, clean and committed, by
+`run-f1-fix.sh` on 2026-12-16. It used Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+and macOS 27.3 (`26C62`). Both commands are the recorded ones with
+`-sdk macosx27.3` added and a new derived-data folder, `.build/DerivedData-f1`:
+
+- **Build 1:** 04:29:35–04:29:45 UTC, exit 0, 49 Swift compile steps,
+  including `AppHelp.swift`. The built app's code links `Carbon.framework` and
+  imports `AHGotoPage`. Warnings: only the known App Intents notices and the
+  helper's "not stripping binary because it is signed". Raw: `build-1.log`,
+  `env.txt`, `linked.txt`.
+- **Test 1:** 04:29:45–04:29:51 UTC, exit 0: 58 tests in 7 suites passed. No
+  test opens Help. Raw: `test-1.log`.
+
+Nothing was launched or installed, no Help opened, and nothing was on screen.
+Both commands' Launch Services step registered the built apps.
+
+Not covered here: whether a first click now lands on its page. That needs the
+on-screen check booked with Ryan for 2026-12-16 at 7 PM Eastern, on a build
+whose book macOS hasn't indexed yet.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
