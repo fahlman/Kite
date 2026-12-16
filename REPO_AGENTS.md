@@ -280,54 +280,93 @@ repository. Mac App Store
 builds use store signing/submission and store-delivered updates. Exact release
 commands remain pending distribution acceptance and publication approval.
 
-## Choosing checks
+## Choosing the checks
 
-Checks match the change (Ryan, 2026-12-16, applying `AGENTS.md` section 4).
-For each change, run the smallest check that would catch a mistake in it, once,
-on the clean committed head. Reuse a valid result for the same commit, settings
-and dependencies; a later commit that changes only `Docs/VALIDATION.md` or other
-documents outside the app keeps it. Codex reviews statically. Each report says
-what ran, and what was left out that would otherwise have run.
+Ryan asked on 2026-12-16 for testing in proportion to each change
+([fahlman/AgentGuidelines#45](https://github.com/fahlman/AgentGuidelines/issues/45)).
+That's section 4 of `AGENTS.md` applied here, in three steps:
 
-- **Documents only** (this file, the plan, the README, `Docs/VALIDATION.md`):
-  read the changed text and check its links. No build.
-- **The fast check**, for a change that alters no UI or behavior, such as build
-  settings, the toolchain, the minimum macOS or a refactor: one clean build and
-  the unit tests, with the **Build** and **Tests** commands below, in a new
-  derived-data folder. Nothing else: no launch, repeats, fault patches or
-  on-screen checks. Until [fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22)
-  lands, add `-sdk macosx27.3` to both commands: the project names the macOS
-  27.2 SDK, which Xcode 27.3 doesn't include. Record `xcodebuild -version`,
-  `swift --version` and `sw_vers` with the result.
-- **More than the fast check**, only where the change touches what a check
-  guards:
-  - *A Help page's text:* the fast check, then read the page inside the built
-    app.
-  - *How Help opens* (a Help button, the book's identity or its registration):
-    the fast check, then one Help click from each place the change touches, on
-    a build whose book macOS hasn't indexed yet, so the first click is a real
-    first click.
-  - *The panel, Settings, windows, shortcuts, appearance or VoiceOver:* the
-    fast check, then one look at what changed in the app from **Build and
-    launch**, and Ryan's on-screen check where the look or behavior is his to
-    accept.
-  - *The helper, XPC, Service Management, the Keychain or shared storage:* the
-    fast check, then the native scenario the change affects, recorded in
-    `Docs/VALIDATION.md`, following the helper note below.
-  - *Fault patches* (a temporary break that shows a test catches it): only for
-    a change to a test or to the behavior it guards. One run per guard, never
-    committed.
-  - *Repeats:* only for a timing-sensitive change, to show a race is gone. Say
-    how many and why.
-  - *The String Catalog export:* only after user-visible text changes.
+1. Run every check that this file or another maintained document requires for
+   the change or its stage, including checks required only in certain cases,
+   such as an issue's acceptance steps or a release's checks.
+2. Then add only the checks that could catch what the change might break,
+   directly or indirectly. A build setting can stop Kite from launching, or the
+   helper from reaching its App Group or Keychain item, while every unit test
+   passes.
+3. Choose the smallest set of the checks below that covers those risks, and run
+   each once, on the clean committed head.
+
+A change to the app's, the engine's or the helper's behavior comes with tests
+that check the new behavior and would fail without it, even when none of the
+extra checks below fits. The author names the checks in the PR, with what was
+left out and why. The reviewer reads the change and its recorded results rather
+than rerunning them, and can require more with a finding that names what the
+change could break that those checks miss.
+
+| Change | Checks |
+| --- | --- |
+| Documents only, such as this file, the plan, the README or `Docs/VALIDATION.md` | The documentation check |
+| A new Xcode, SDK or minimum macOS, with no other change | The fast check |
+| Settings that reach how Kite is signed, identified or launched, or what the helper can reach, such as entitlements, identifiers, the App Group or `Info.plist` keys | The fast check, plus the native scenario the setting could break |
+| App, engine or helper code | The fast check, plus each extra check below that guards what the change touches |
+
+**The documentation check** builds and runs nothing. Read the change as GitHub
+renders it, and check that each command, path, name, version and link it gives
+exists and matches the code.
+
+**The fast check** is one clean build and the unit tests: the **Build** and
+**Tests** commands below, in a fresh worktree or with a new `-derivedDataPath`
+folder, so nothing comes from an earlier build. Record `xcodebuild -version`,
+`swift --version` and `sw_vers` with the result.
+
+**Extra checks.** Run each one only when the change touches what it guards.
+
+- *A Help page's text:* read the page inside the built app.
+- *How Help opens* (a Help button, the book's identity or its registration):
+  one Help click from each place the change touches, on a build whose book
+  macOS hasn't indexed yet, so the first click is a real first click.
+- *The panel, Settings, windows, shortcuts, appearance or VoiceOver:* one look
+  at what changed in the app from **Build and launch**, and Ryan's on-screen
+  check where the look or behavior is his to accept.
+- *The helper, XPC, Service Management, the Keychain or shared storage:* the
+  native scenario the change affects, recorded in `Docs/VALIDATION.md`,
+  following the helper notes under the commands below.
+- *Fault patches:* for a change that fixes a bug or adds or changes a rule the
+  tests guard. For each such rule, apply a temporary patch that breaks it, run
+  the tests, and confirm from the log that the guarding tests fail on their
+  assertions because of the fault. Then revert the patch, confirm the tree is
+  clean, and never commit it.
+- *Repeats:* for a change to timing or concurrency, to show a race is gone. Say
+  how many runs and why.
+- *The String Catalog export:* after user-visible text changes.
+
+**Reusing a result.** Keep each result under the commit it ran on, and reuse it
+for the same commit, settings and dependencies instead of running it again. A
+later head that only adds validation records needs no new run. For a later head
+that changes other documents, check its diff and links, cite the earlier run,
+and say why its commands, settings and coverage still apply. When those
+documents require a check that the earlier run didn't cover, that check stays
+unverified until it runs.
 
 **Light and hands-off.** A light check shows nothing on screen and times
 nothing: builds, unit tests, the String Catalog export, and reading files in a
 built app. A hands-off check needs the Mac to itself: anything that launches
 Kite or uses the screen, including Help clicks and Ryan's on-screen checks, and
-anything timed or repeated. Check the shared reservation list before either
-kind (see below). A hands-off check also needs its own reservation, and one that
-needs Ryan is booked with him.
+anything timed or repeated. Check the
+[shared reservation list](https://github.com/fahlman/AgentGuidelines/issues/22)
+before either kind. A light check waits until no reservation there is active. A
+hands-off check also needs its own reservation, and one that needs Ryan is
+booked with him.
+
+**Until fahlman/Kite#23 lands.** This Mac has only Xcode 27.3 and its macOS 27.3
+SDK, while the project still names the 27.2 SDK. Select Xcode 27.3 where this
+file says 27.2, add `-sdk macosx27.3` to the **Build** and **Tests** commands,
+and record that override with the result. **Build and launch** can't pass the
+SDK, so for a screen check in a reservation, do its steps by hand: quit this
+checkout's running copy, build with the overridden **Build** command, and open
+that build with `open -n .build/DerivedData/Build/Products/Debug/Aerostat.app`
+(`Kite.app` from fahlman/Kite#13's rename on). Remove this paragraph when #23
+lands.
 
 ## Build, test, and release commands
 
