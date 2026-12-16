@@ -975,6 +975,68 @@ as written:
   Settings opened from the panel came forward
   ([record](https://github.com/fahlman/Kite/issues/1#issuecomment-7662146691)).
 
+## Panel and Help after the kite merge
+
+Work item: [fahlman/Kite#12](https://github.com/fahlman/Kite/pull/12), after
+Codex's [review](https://github.com/fahlman/Kite/pull/12#pullrequestreview-6339328085)
+of `b39080c`. Same owner and branch as Panel and Help above. Evidence:
+`~/.claude-agent-work/evidence/Kite/12/kite-merge/`.
+
+- `c3bed85`, for Codex-12-F2: the Updates page says Aerostat publishes the
+  addresses that internet services see when this Mac connects to them, that a
+  VPN or proxy can own them, and that Aerostat can't tell whether anyone can
+  reach this Mac at them.
+- `63e269b` adds the corrections Codex asked for to the section above.
+- `6096fb0` merges `codex/native-app` at `0de57b7`: #6 (the kite), #7, #10 and
+  #19. Three files conflicted. The panel keeps this work's header, since the
+  base's only change there swapped the balloon in the header this work had
+  replaced. `REPO_AGENTS.md` keeps both sides' module rows, and this file keeps
+  every section of both.
+- `3d31948`: Help's start page says to click the kite in the menu bar, as the
+  README does, and `REPO_AGENTS.md` says only the menu bar shows the kite. The
+  book's version goes from 7 to 8, since pages changed.
+
+Toolchain: since 2026-12-15 02:05 UTC this Mac has Xcode 27.3 (`27C47`) with
+Apple Swift 6.4.4 (`swiftlang-6.4.4.3.6`) and only the macOS 27.3 SDK, and it
+runs macOS 27.3 (`26C62`). The project still names the `macosx27.2` SDK and a
+macOS 27.2.1 minimum, unchanged until
+[fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22).
+
+Run `claude-kite-12-kite-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7758859971),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7758868348))
+on `3d3194859c60496fe73f36248fd6c4af883fc2d5`, clean and committed, by
+`run-kite-merge.sh` on 2026-12-16. Both commands are the recorded ones with
+`-sdk macosx27.3` added and a new derived-data folder,
+`.build/DerivedData-27.3`:
+
+- **Build 1:** 04:08:30–04:08:39 UTC, exit 0. It compiled every source (47
+  Swift compile steps) against `MacOSX27.3.sdk` for macOS 27.2.1. Warnings: only
+  the known App Intents notices and the helper's "not stripping binary because
+  it is signed". Raw: `build-1.log`, `env.txt`.
+- **Test 1:** 04:08:39–04:08:44 UTC, exit 0: 58 tests in 7 suites passed. Raw:
+  `test-1.log`.
+- **Packaged Help:** in the built `Aerostat.app`, the book's version is 8 and
+  the app's minimum is macOS 27.2.1. The Updates page has `c3bed85`'s wording,
+  the start page says to click the kite, no page mentions a balloon, and
+  `codesign --verify --deep --strict` passed. Raw: `packaged.txt`.
+- **Index:** `hiutil -I corespotlight -Caf` over the built book's `en.lproj`
+  wrote a 4,725-byte index into the evidence folder, exit 0, with no warnings
+  at `-vv`. This shows only that the pages index cleanly, for Codex-12-F1's
+  probe. Raw: `hiutil.log`, `Aerostat.cshelpindex`.
+
+Nothing was launched or installed, nothing was on screen, and no token,
+Cloudflare request or DNS write was involved. Both commands' Launch Services
+step registered the built `Aerostat.app` and `DDNSHelper.app`, as every Xcode
+build of the app does. A correction to the network-change sections: their
+"Nothing was launched, installed or registered" means nothing was registered
+with Service Management. Their builds registered the built apps with Launch
+Services in the same way.
+
+Still open: Codex-12-F1, a reliable first Help request, and Codex-12-A1, the
+panel's ⌘Q, which both need checks on screen. Not covered here: anything on
+screen, the other limits above, and Developer ID builds.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
