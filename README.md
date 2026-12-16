@@ -9,8 +9,8 @@ source code is licensed under the [MIT License](LICENSE).
 
 ## Build and run
 
-Requires Apple Silicon, macOS 27.2.1 and Xcode 27.2, which builds with its own
-Swift 6.4.2. Development signing uses team `PUT2KYMV2W`. Xcode fetches Kite's
+Requires Apple Silicon, macOS 27.3 and Xcode 27.3, which builds with its own
+Swift 6.4.4. Development signing uses team `PUT2KYMV2W`. Xcode fetches Kite's
 engine, the public KiteEngine package (`fahlman/KiteEngine`), at the exact
 commit the project pins. No third-party packages are required.
 

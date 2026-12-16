@@ -9,8 +9,8 @@
 "isa" = "XCBuildConfiguration";
 "name" = "Debug";
 "buildSettings" = {
-"SDKROOT" = "macosx27.2";
-"MACOSX_DEPLOYMENT_TARGET" = "27.2.1";
+"SDKROOT" = "macosx";
+"MACOSX_DEPLOYMENT_TARGET" = "27.3";
 "ARCHS" = "arm64";
 "SWIFT_VERSION" = "6.0";
 "CLANG_ENABLE_MODULES" = "YES";
@@ -30,8 +30,8 @@
 "isa" = "XCBuildConfiguration";
 "name" = "Release";
 "buildSettings" = {
-"SDKROOT" = "macosx27.2";
-"MACOSX_DEPLOYMENT_TARGET" = "27.2.1";
+"SDKROOT" = "macosx";
+"MACOSX_DEPLOYMENT_TARGET" = "27.3";
 "ARCHS" = "arm64";
 "SWIFT_VERSION" = "6.0";
 "CLANG_ENABLE_MODULES" = "YES";

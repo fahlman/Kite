@@ -126,7 +126,7 @@ update it and this profile together when a scoped decision changes them.
 ## Platform and toolchain
 
 Use the latest stable macOS release, including point and patch updates, as the
-minimum deployment target. The current minimum is macOS 27.2.1, on Apple Silicon
+minimum deployment target. The current minimum is macOS 27.3, on Apple Silicon
 (`arm64`) only. Apply it to the app, helper, `KiteCore`, and test targets, and to
 the KiteEngine package. Build the app with a tracked `.xcodeproj`; the standalone
 KiteEngine package holds the shared engine and its tests, but must not replace
@@ -136,37 +136,47 @@ Swift 6 language mode. Use APIs available at the recorded
 minimum directly; do not add older-OS compatibility branches, availability
 fallbacks, or back-deployment shims. Do not use beta APIs.
 
-Baseline verified on 2026-11-30:
+Baseline verified on 2026-12-16:
 
 | Setting | Required baseline / observed value |
 | --- | --- |
-| Xcode | 27.2, build `27B52` installed |
-| Swift compiler | Apple Swift 6.4.2 (`swiftlang-6.4.2.1.9`), the compiler bundled with Xcode 27.2; no separate toolchain is selected |
+| Xcode | 27.3, build `27C47` installed |
+| Swift compiler | Apple Swift 6.4.4 (`swiftlang-6.4.4.3.6`), the compiler bundled with Xcode 27.3; no separate toolchain is selected |
 | Swift language mode | Swift 6; enforced in project settings |
-| macOS SDK | 27.2 installed |
-| Minimum deployment target | macOS 27.2.1, the latest stable release verified on 2026-11-30; enforced in project settings |
+| macOS SDK | 27.3, the one in Xcode 27.3; the project names no SDK version (see **SDK** below) |
+| Minimum deployment target | macOS 27.3, the latest stable release verified on 2026-12-16; enforced in project settings |
 | Architectures | `arm64` only; enforced in project settings |
 
-The inspection host runs macOS 27.2.1 (`26B131`) on `arm64`. Installed software
+The inspection host runs macOS 27.3 (`26C62`) on `arm64`. Installed software
 is not proof that the app builds or works. Read `Docs/VALIDATION.md` for the
 exact committed builds, tests and native checks that actually ran.
 
-Apple's [Xcode requirements](https://developer.apple.com/xcode/system-requirements)
-list Xcode 27.2 with the macOS 27.2 SDK; the newer listed 27.3 release is a beta.
-Apple's [release list](https://support.apple.com/en-us/100100) identifies macOS
-27.2.1 as the current stable macOS release at this inspection.
+Apple's [release list](https://developer.apple.com/news/releases/) shows Xcode
+27.3 (`27C47`) and macOS 27.3 (`26C62`), both released on 2026-12-14, as the
+newest final releases; the newer macOS 27.4 is a beta. Apple's
+[Xcode requirements](https://developer.apple.com/xcode/system-requirements) list
+Xcode 27.3 with the macOS 27.3 SDK, and Apple's
+[security releases](https://support.apple.com/en-us/100100) name macOS 27.3 as
+the latest macOS. Swift.org's [install page](https://www.swift.org/install/macos/)
+offers Swift 6.4.4, the release Xcode 27.3 bundles.
 
 **Compiler.** Kite builds with the Swift compiler that comes with the recorded
-Xcode, Apple Swift 6.4.2 with Xcode 27.2, as the shared rules in `AGENTS.md`
+Xcode, Apple Swift 6.4.4 with Xcode 27.3, as the shared rules in `AGENTS.md`
 (section 1) require for a project that builds a Mac app. Don't select a
 toolchain with `-toolchain` or `TOOLCHAINS`; a compiler upgrade comes with a
 newer stable Xcode.
 
+**SDK.** The project sets `SDKROOT = macosx`, Xcode's default, which names no
+version: each Xcode includes one macOS SDK, so the recorded Xcode decides it. A
+versioned setting stopped every build on 2026-12-15, when Xcode 27.3 replaced
+the 27.2 SDK ([fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22)).
+
 Recheck the latest stable releases when implementation begins and during planned
 toolchain upgrades. Update the minimum to that verified stable macOS release;
 do not retain an older support floor. Record the compiler, language mode, SDK,
-and minimum deployment target separately. The macOS 27.2 SDK and macOS 27.2.1
-minimum are distinct settings, not a requirement for an unshipped 27.2.1 SDK.
+and minimum deployment target separately. The SDK and the minimum are distinct
+settings: a point release such as macOS 27.2.1 can be the minimum without an SDK
+of its own.
 
 ## Architecture and ownership
 
@@ -337,7 +347,7 @@ commands remain pending distribution acceptance and publication approval.
 
 ## Build, test, and release commands
 
-Run from the task checkout with Xcode 27.2 selected (`xcode-select`), using its
+Run from the task checkout with Xcode 27.3 selected (`xcode-select`), using its
 bundled Swift. Shared scheme: Kite.
 
 Kite's one package, KiteEngine, is pinned in `Kite.xcodeproj` to an exact
@@ -364,8 +374,8 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
   after launching the new build. Release upgrade/relocation behavior is not yet accepted.
 - Native helper/UI acceptance: inspect the signed running app and use its Settings;
   record each actual scenario in `Docs/VALIDATION.md` and issue #1.
-- Automated GitHub checks: none yet. No runner with the required macOS 27.2.1,
-  Xcode 27.2 and its Swift 6.4.2, and development signing has been configured. Local
+- Automated GitHub checks: none yet. No runner with the required macOS 27.3,
+  Xcode 27.3 and its Swift 6.4.4, and development signing has been configured. Local
   commands are required; do not pretend an older hosted image covers this baseline.
 - Release: no publication process or release is approved. Developer ID signing
   and notarization still require acceptance.
