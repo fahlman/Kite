@@ -10,7 +10,8 @@ struct MenuContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Aerostat").font(.headline)
+                Label { Text("Aerostat") } icon: { Image.appSymbol.accessibilityHidden(true) }
+                    .font(.headline)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 HelpLink { AppHelp.open(.start) }
