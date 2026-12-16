@@ -316,8 +316,10 @@ exists and matches the code.
 
 **The fast check** is one clean build and the unit tests: the **Build** and
 **Tests** commands below, in a fresh worktree or with a new `-derivedDataPath`
-folder, so nothing comes from an earlier build. Record `xcodebuild -version`,
-`swift --version` and `sw_vers` with the result.
+folder, so nothing comes from an earlier build. Give both commands the same
+folder, and open any app for that change from it too, or an older build can
+answer instead. Record `xcodebuild -version`, `swift --version` and `sw_vers`
+with the result.
 
 **Extra checks.** Run each one only when the change touches what it guards.
 
@@ -364,9 +366,12 @@ file says 27.2, add `-sdk macosx27.3` to the **Build** and **Tests** commands,
 and record that override with the result. **Build and launch** can't pass the
 SDK, so for a screen check in a reservation, do its steps by hand: quit this
 checkout's running copy, build with the overridden **Build** command, and open
-that build with `open -n .build/DerivedData/Build/Products/Debug/Aerostat.app`
-(`Kite.app` from fahlman/Kite#13's rename on). Remove this paragraph when #23
-lands.
+the app from the same derived-data folder that build used. With the commands'
+default folder, that's
+`open -n .build/DerivedData/Build/Products/Debug/Aerostat.app`. With another
+folder, such as `.build/DerivedData-27.3`, put it in place of
+`.build/DerivedData`. From fahlman/Kite#13's rename on, the app is `Kite.app`.
+Remove this paragraph when #23 lands.
 
 ## Build, test, and release commands
 
