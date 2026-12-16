@@ -215,11 +215,11 @@ localization support in applicable features.
 
 Settings holds settings and status. Explanations, including privacy, belong in
 Aerostat Help, an Apple Help Book that Tips shows. The panel, each Settings tab
-and the record sheet have a Help button that opens the matching page by anchor:
-`aerostat-help`, `aerostat-cloudflare`, `aerostat-records`, `aerostat-updates`,
-`aerostat-diagnostics` (and `aerostat-privacy`, linked from the pages). Link to
-Cloudflare's guides instead of repeating their steps, which change with
-Cloudflare's screens (fahlman/DDNS#8).
+and the record sheet have a Help button that opens the matching page, through
+`AppHelp` in `DDNS/Services/AppHelp.swift`: `index.html`, `cloudflare.html`,
+`records.html`, `updates.html` or `diagnostics.html`. The pages link to
+`privacy.html`. Link to Cloudflare's guides instead of repeating their steps,
+which change with Cloudflare's screens (fahlman/DDNS#8).
 
 - The book lives in `DDNS/Aerostat.help`. Xcode copies it whole into the app's
   Resources, and `CFBundleHelpBookFolder` and `CFBundleHelpBookName` in
@@ -227,9 +227,11 @@ Cloudflare's screens (fahlman/DDNS#8).
   there is no bundled index or build phase. Pages share `Shared/help.css`.
 - When pages change, raise `CFBundleVersion` and `CFBundleShortVersionString` in
   `DDNS/Aerostat.help/Contents/Info.plist`.
-- The app registers the book at launch, because helpd indexes a newly
-  registered book in the background (about 20 seconds in fahlman/DDNS#11's
-  runs). A Help click before that finds nothing.
+- The app registers the book at launch. helpd then indexes it in the background
+  (about 20 seconds in fahlman/DDNS#11's runs), and until then an anchor lookup
+  finds nothing. So Help buttons open pages by path with `AHGotoPage`, from
+  Carbon's Help framework, rather than by anchor with SwiftUI's
+  `HelpLink(anchor:)` (Codex-12-F1 on fahlman/Kite#12).
 - helpd copies the book into Tips' cache, one copy per app ID, book ID and
   app version, and Tips keeps showing that copy. Users get a fresh copy with
   each new app version. On a development Mac, edited pages won't appear under
@@ -344,6 +346,7 @@ queues. Record every attempt and exact revision in issue #1 and/or
 `Docs/VALIDATION.md`. Each section there names the evidence home for its attempts.
 AppKit is used only for workspace lifecycle, app termination, bringing Aerostat
 forward when the panel opens Settings (`DDNS/Services/OwnBundle.swift`),
-registering Aerostat Help at launch (`NSHelpManager`; SwiftUI's `HelpLink` opens
-a book but can't register one), and permission integration that SwiftUI does
-not expose. No Dock icon is intentional.
+registering Aerostat Help at launch (`NSHelpManager`; SwiftUI can't register a
+book), and permission integration that SwiftUI does not expose. Help pages open
+by path with Carbon's `AHGotoPage` (`DDNS/Services/AppHelp.swift`), since
+SwiftUI and AppKit open Help only by anchor. No Dock icon is intentional.

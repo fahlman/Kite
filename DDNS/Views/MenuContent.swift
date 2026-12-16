@@ -13,7 +13,7 @@ struct MenuContent: View {
                 Text("Aerostat").font(.headline)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                HelpLink(anchor: "aerostat-help")
+                HelpLink { AppHelp.open(.start) }
                     .accessibilityLabel("Aerostat Help")
                     .help("Aerostat Help")
             }

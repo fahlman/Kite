@@ -34,7 +34,7 @@ struct RecordsSettings: View {
                 }
             }
         }.padding(12)
-        .settingsHelp("aerostat-records")
+        .settingsHelp(.records)
         .sheet(item: $editing) { record in
             RecordEditor(record: record) { saved in
                 var config = model.configuration
@@ -70,7 +70,7 @@ private struct RecordEditor: View {
             if let error { Text(error).foregroundStyle(.red).font(.callout) }
             HStack {
                 // At the bottom left, where a dialog's Help button goes.
-                HelpLink(anchor: "aerostat-records")
+                HelpLink { AppHelp.open(.records) }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save") {
