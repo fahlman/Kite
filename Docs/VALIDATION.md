@@ -975,6 +975,32 @@ as written:
   Settings opened from the panel came forward
   ([record](https://github.com/fahlman/Kite/issues/1#issuecomment-7662146691)).
 
+## Codex's Help clicks on 2026-12-12
+
+Work item: [fahlman/Kite#12](https://github.com/fahlman/Kite/pull/12), recorded
+here on 2026-12-16 from Codex's
+[record on fahlman/Kite#1](https://github.com/fahlman/Kite/issues/1#issuecomment-7662146691).
+Codex used Install 1's copy at `6a84a24`, built with Xcode 27.2, Swift 6.4.2 and
+the 27.2 SDK on macOS 27.2.1, from 18:28 to 18:39 Eastern, after macOS had
+indexed the book. Aerostat had no records and background updates were off.
+Evidence: Codex's `~/.codex-agent-work/evidence/Kite/7/foreground-20261212.md`
+and `postcheck.txt`.
+
+- In dark appearance, the Cloudflare tab's Help button showed **Connect
+  Cloudflare** in Tips. Its link opened Cloudflare's guide to creating an API
+  token in Safari.
+- The DNS Records and Updates tabs' buttons showed **Choose DNS records** and
+  **How updates work**. The blank record sheet's button showed **Choose DNS
+  records** again.
+- Not verified: the Diagnostics tab's button, after a Computer Use session
+  error; the panel's Help button; keyboard shortcuts; light appearance; and
+  VoiceOver. Codex's first attempt to reach the menu bar item through Computer
+  Use was inconclusive.
+- Nothing was saved, registered or purged, no token was tested, and no DNS
+  record changed.
+
+These clicks used the anchor-based Help buttons that `039bd27` later replaced.
+
 ## Panel and Help after the kite merge
 
 Work item: [fahlman/Kite#12](https://github.com/fahlman/Kite/pull/12), after
@@ -1076,6 +1102,57 @@ Both commands' Launch Services step registered the built apps.
 Not covered here: whether a first click now lands on its page. That needs the
 on-screen check booked with Ryan for 2026-12-16 at 7 PM Eastern, on a build
 whose book macOS hasn't indexed yet.
+
+## The panel header's kite (Codex-12-F3)
+
+Work item: [fahlman/Kite#12](https://github.com/fahlman/Kite/pull/12), for
+Codex-12-F3 and the optional wording in Codex's
+[re-review](https://github.com/fahlman/Kite/pull/12#pullrequestreview-6364799000)
+of `944de50`. Same owner and branch as above. Evidence:
+`~/.claude-agent-work/evidence/Kite/12/f3/`.
+
+- `054b06d` puts the kite back beside "Aerostat" in the panel's header, hidden
+  from VoiceOver, which reads the name. It restores `REPO_AGENTS.md`'s "The menu
+  bar and the panel's header show a kite". Ryan chose the kite on 2026-12-14,
+  answering which icon Kite should show "in the menu bar and at the top of its
+  panel" (fahlman/Kite#6).
+- Correction to "Panel and Help after the kite merge" above: `6096fb0` didn't
+  only keep this work's header. It dropped the kite that Ryan's choice put
+  there, and `3d31948` then narrowed `REPO_AGENTS.md` to the menu bar. Both went
+  against his choice until `054b06d`.
+- `980a852` takes Codex's suggested wording on the Updates page: each device
+  usually has its own IPv6 address, "and Aerostat can't identify another
+  device's". The old sentence said the published address "isn't another
+  device's", which a proxy on the network can make untrue. The book's version
+  goes from 8 to 9.
+
+Run `claude-kite-12-f3-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7759395204),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7759403171))
+on `980a85243ce3fa61ad426401209ad71a9f5ab69f`, clean and committed, by
+`run-f3.sh` on 2026-12-16. It used the same toolchain, commands and override as
+the run above, with a new derived-data folder, `.build/DerivedData-f3`:
+
+- **Build 1:** 04:37:09–04:37:18 UTC, exit 0, 49 Swift compile steps. Warnings:
+  only the known App Intents notices and the helper's "not stripping binary
+  because it is signed". Raw: `build-1.log`, `env.txt`.
+- **Test 1:** 04:37:18–04:37:23 UTC, exit 0: 58 tests in 7 suites passed. Raw:
+  `test-1.log`.
+- **Packaged Help:** inside the built app the book's version is 9, and the
+  Updates page has the new sentence and not the old one. All six pages match the
+  source, none mentions a balloon, and the signature verifies. Raw:
+  `packaged.txt`.
+
+Nothing was launched or installed, and nothing was on screen. Both commands'
+Launch Services step registered the built apps.
+
+Not covered here: how the header looks, with the kite beside the name in light
+and dark, and how VoiceOver reads it. The on-screen check on 2026-12-16 opens
+the panel. That only the menu bar switches to arrows during a check rests on
+the code: the header always shows `Image.appSymbol`, and only the menu bar's
+`menuBarIcon` changes while a check runs. Seeing it needs a check with the panel
+open, which needs a saved token and record and could change live DNS, so the
+on-screen check won't start one.
 
 ## Open acceptance
 
