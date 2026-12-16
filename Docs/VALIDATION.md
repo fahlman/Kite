@@ -283,6 +283,58 @@ updates stayed off. AgentGuidelines#22 had no active reservation at 23:15 or
   title on screen. Login Items wasn't checked either, because background updates
   stayed off.
 
+## Kite menu bar icon
+
+Work item: [fahlman/Kite#3](https://github.com/fahlman/Kite/issues/3), the app's
+icon. Ryan chose a kite over the balloon on 2026-12-14; the question and his
+answer are recorded on
+[#6](https://github.com/fahlman/Kite/pull/6#issuecomment-7719188229) and
+[#3](https://github.com/fahlman/Kite/issues/3#issuecomment-7719188634). Owner:
+Claude. Branch `claude/aerostat-name`; #7, #10 and #19 merge it. Evidence home:
+`/Users/ryan/.claude-agent-work/evidence/Kite/6/icons/`.
+
+Every attempt below ran between 22:03 UTC on 2026-12-14 and 01:00 UTC on
+2026-12-15 with Xcode 27.2 (27B52), its bundled Swift 6.4.2, the macOS 27.2 SDK
+and minimum macOS 27.2.1, on macOS 27.2.1, arm64. Each ran in a time the manager
+gave and was reserved on fahlman/AgentGuidelines#22, with nothing else active.
+Nothing was launched, and no token, Cloudflare request or DNS write was involved.
+
+- Pictures P1 and P2: `icon_choices.swift` drew the kite as a custom symbol from
+  Apple's custom-symbol template (Template v.4.0, from SF Symbols 27.0), compiled
+  it with `actool` for a 27.2 minimum without warnings, and drew four choices in
+  light and dark menu
+  bars at the menu bar's 13 points: the kite, the balloon, and the SF Symbols
+  `wind` and `paperplane`. P1 ran 22:03:41 to 22:03:44 UTC. P2, 22:04:29 to
+  22:04:30 UTC, widened the kite and thickened its lines to match the balloon.
+  Ryan picked from P2's picture. Reservation `claude-kite-6-icons-1`. Raw:
+  `icon_choices.swift`, `kite.svg`, `kite-run-1.svg`, `icon-choices-run-1.png`,
+  `icon-choices.png`, `run-1.txt`, `run-2.txt`, `compile-1.log`,
+  `compile-2.log`, `actool.log`.
+- Test K1: the build and test commands in this profile at `58edbfe` (#6),
+  `da3696a` (#7), `4263a5a` (#10) and `9e07fb7` (#19), 00:55:03 to 00:55:27 UTC,
+  all exit 0. #6, #7 and #10 ran 31 tests in six suites, and #19 ran 52 in seven.
+  Each built app's `Assets.car` holds the kite (15 entries in `assetutil
+  --info`). The asset catalog compiler warned once in each build: "The minimum
+  deployment target is set to 27.2.1, but the platform only knows how to compile
+  for macOS 27.2." That follows from the deliberate minimum above, which is newer
+  than the SDK, and the compiled catalog is complete. Reservation
+  `claude-kite-6-icons-2`. Raw: `run-icon-heads-r1.sh`, `build-<PR>-r1.log`,
+  `test-<PR>-r1.log`, `env-heads-r1.txt`, `runs-heads.txt`.
+- Test K2: after `80c31b3` named the symbol through the asset name Xcode
+  generates, so a missing symbol fails the build, and `4066d86` trimmed two
+  comments, the same checks ran at `4066d86` (#6), `4b89eb7` (#7), `f326700`
+  (#10) and `894e042` (#19), 00:59:19 to 00:59:38 UTC, all exit 0 with the same
+  test counts and the kite in each `Assets.car`. At each head, the strings the
+  compiler extracted match the String Catalog: 137, 144, 145 and 145, none stale
+  and none missing either way. The builds were incremental, so the catalog
+  wasn't recompiled and the warning above didn't repeat. Reservation
+  `claude-kite-6-icons-3`. Raw: `run-icon-heads.sh`, `build-<PR>-r2.log`,
+  `test-<PR>-r2.log`, `extracted-<PR>-r2.txt`, `catalog-<PR>-r2.txt`,
+  `env-heads-r2.txt`, `runs-heads.txt`.
+- Not checked on screen: nobody has seen the kite in the real menu bar or
+  panel. P2's picture draws the compiled symbol at the menu bar's size, but it
+  isn't the menu bar itself.
+
 ## Launch and open at login
 
 Work item: [fahlman/DDNS#4](https://github.com/fahlman/DDNS/issues/4), Aerostat as
@@ -358,6 +410,428 @@ request or DNS write was involved, and Open at Login stayed off.
   Claude's four from 14:29:06 UTC and the two in Codex's worktrees from
   14:31:48 UTC, didn't help. All six were registered again at 14:32:17 UTC, and
   no file in any worktree changed. Raw: `screen-s2.md`, `lsregister-s2.txt`.
+
+## Network-change fix
+
+Work item: [fahlman/Kite#18](https://github.com/fahlman/Kite/issues/18), a
+network change whose fresh check could be dropped or replaced by an ordinary
+one. Owner: Claude, "Kite developer" session. Branch `claude/network-change`,
+from `66674ac`. Evidence home: `/Users/ryan/.claude-agent-work/evidence/Kite/18/`.
+
+These attempts ran on 2026-12-13 from 21:08 to 21:12 UTC, using:
+- Xcode 27.2 (27B52) with its own Apple Swift 6.4.2, in Swift 6 language mode;
+- the macOS 27.2 SDK, with a minimum of macOS 27.2.1, arm64, on macOS 27.2.1;
+- the build and test commands in `REPO_AGENTS.md`.
+
+The manager session granted the time, booked as `claude-kite-18-build-1` on
+AgentGuidelines#22, which had no other active reservation. No token, Cloudflare
+request or DNS write was involved. Nothing was launched, installed or registered.
+
+- Build 01: commit `91f4193`, exit 65. At `CheckScheduler.swift:82`, the manual
+  check's task produced `Void?` through optional chaining. Raw: `build-01.log`.
+- Build 02-dev: the fix, uncommitted, on `91f4193`. Exit 0. Raw:
+  `build-02-dev.log`.
+- Build 03 and Test 03: clean commit `78e927a`, both exit 0. 40 tests in seven
+  suites passed, including the 9 new `CheckSchedulerTests` (12 cases). The only
+  warnings were the known App Intents notice and the unstripped signed helper.
+  Raw: `build-03.log`, `test-03.log`.
+- Mutation A: `78e927a` with `mutation-A.patch`, which lets a cancelled check
+  plan what comes next. Exit 65. Only these failed:
+  - `cancelledCheckDoesNotReplaceTheNewerPlan`, all three cases;
+  - `manualCheckReplacesTheRunningOne`.
+
+  The patch was reverted. Raw: `mutation-A.log`.
+- Mutation B: `78e927a` with `mutation-B.patch`, which settles the change after
+  any result, as the app and helper effectively did before the fix. Exit 65.
+  These failed:
+  - `changeDuringSaveIsCheckedFreshAfterIt`;
+  - `failedFreshCheckRetriesFresh`, both cases;
+  - `manualCheckReplacesTheRunningOne`;
+  - `cooldownKeepsTheChangePendingUntilItEnds`;
+  - `delegatedCheckLeavesTheChangePending`.
+
+  The patch was reverted. Raw: `mutation-B.log`.
+- Mutation A's failure showed the stray wait one step later than a test comment
+  said. Commit `456c75e` corrects only that comment.
+- Build 04 and Test 04: clean commit `456c75e`, both exit 0. 40 tests in seven
+  suites passed, with the same two known warnings. Raw: `build-04.log`,
+  `test-04.log`.
+- Repeat 05: the same commit, with the test command limited to
+  `-only-testing:DDNSCoreTests/CheckSchedulerTests` and run with
+  `-test-iterations 50`. Exit 0. All 50 repetitions passed (250 parameterized
+  cases), with no issues. Raw: `repeat-05.log`.
+
+Not covered: a real network change, sleep or wake, a running app or helper, and
+the app's and helper's own wiring, which have no unit tests.
+
+## Network-change review fixes
+
+Work item: Codex's review 6322323263 of `35a3da5` on
+[fahlman/Kite#19](https://github.com/fahlman/Kite/pull/19), with required
+findings Codex-F1 to F4 and the optional Codex-O1. Same owner, branch and
+evidence home as the section above.
+
+These attempts ran on 2026-12-14 from 06:41 to 06:48 UTC, with the same
+toolchain, SDK, minimum macOS and commands as above. The manager session granted
+the time, booked as `claude-kite-19-review-1` on AgentGuidelines#22, which had no
+other active reservation. No token, Cloudflare request or DNS write was involved.
+Nothing was launched, installed or registered.
+
+Seven patches each put back one fault the review found. Each patch's first line
+names its finding:
+- C (F1): a skipped or interrupted check settles the pending change.
+- D (F2): an interruption plans its check even after a newer request.
+- E (F2): a replaced wake or queued check still starts its check.
+- F (F3): a joined request always shares the joined pass's result.
+- G (F4): no back-off between server limits.
+- H (F4): the host's minimum wait isn't applied.
+- I (F2): the coordinator starts a pass for an already-cancelled caller.
+
+`run-19-checks.sh` ran each clean-commit round: build, test, each patch applied,
+tested and reverted to a clean tree, then a repeat. Times and exit codes are in
+`runs-19-review.txt`.
+
+- Build 06-dev and Test 06-dev: the fixes, uncommitted, on `35a3da5`. Both exit
+  0. 46 tests in seven suites passed. Raw: `build-06-dev.log`, `test-06-dev.log`.
+- Build 07 and Test 07: clean commit `3ddbaaf`, both exit 0. 46 tests in seven
+  suites passed. The only warning was the unstripped signed helper. Raw:
+  `build-07.log`, `test-07.log`, `build-07-env.txt`.
+- Mutations on `3ddbaaf`: C, D, F, G, H and I exit 65, failing the same tests as
+  in the second round below. E exit 0: every test passed, so
+  `replacedWakeStartsNoCheck` missed the check a replaced wake started. The woken
+  task ran on after the newer plan's wait began, where its stray check looked like
+  the planned one. Raw: `mutation-C.log` to `mutation-I.log`.
+- Repeat 08: `3ddbaaf`, with the test command limited to
+  `-only-testing:DDNSCoreTests/CheckSchedulerTests` and
+  `-only-testing:DDNSCoreTests/UpdateCoordinatorTests`, and run with
+  `-test-iterations 50`. Exit 0. All 50 repetitions of the 26 tests passed (950
+  parameterized cases), with no issues. Raw: `repeat-08.log`.
+- Test 08-dev: the test harness's wait resumes through a checked continuation,
+  uncommitted on `3ddbaaf`. Exit 0. With patch E it still passed. Raw:
+  `test-08-dev.log`, `mutation-E-dev.log`.
+- Test 08b-dev: the harness also records when a wait that had ended returns in a
+  task cancelled since, and the test waits for that before the save ends. Exit 0.
+  With patch E, exit 65, and only `replacedWakeStartsNoCheck` failed. Raw:
+  `test-08b-dev.log`, `mutation-E-dev-2.log`.
+- Commit `43ae7c7` holds that test change.
+- Build 09 and Test 09: clean commit `43ae7c7`, both exit 0. 46 tests in seven
+  suites passed, with the same two known warnings. Raw: `build-09.log`,
+  `test-09.log`, `build-09-env.txt`.
+- Mutations on `43ae7c7`: all seven exit 65. Only these failed:
+  - C: `checkWithoutAPassHereLeavesTheChangePending` (skipped case),
+    `unfinishedFreshCheckRetriesFresh` (interrupted case) and
+    `checksThatComeBackAreFresh` (both cases);
+  - D: `newerRequestPlansWhicheverCancellationEndsFirst` and
+    `stopDuringCancellationHolds`;
+  - E: `replacedWakeStartsNoCheck`;
+  - F: `manualCheckThatJoinsASkippedPassStillRuns` (credential-block case);
+  - G and H: `repeatedLimitsBackOff`;
+  - I: `cancelledCallerStartsNoPass`.
+
+  Raw: `mutation-C-2.log` to `mutation-I-2.log`.
+- Repeat 10: `43ae7c7`, with the same limited command and 50 iterations. Exit 0.
+  All 50 repetitions of the 26 tests passed (950 parameterized cases), with no
+  issues. Raw: `repeat-10.log`.
+
+Not covered: the same as the section above.
+
+## Network-change second review fixes
+
+Work item: Codex's review 6325964233 of `31a234e` on
+[fahlman/Kite#19](https://github.com/fahlman/Kite/pull/19), with the required
+findings Codex-F4 and Codex-F1 and the optional Codex-O2. Same owner, branch and
+evidence home as the sections above.
+
+These attempts ran on 2026-12-14 from 07:22 to 07:23 UTC, with the same
+toolchain, SDK, minimum macOS and commands as above. The manager session granted
+the time, booked as `claude-kite-19-review-2` on AgentGuidelines#22, which had
+no other active reservation. No token, Cloudflare request or DNS write was
+involved. Nothing was launched, installed or registered.
+
+Four new patches each put back one fault this review found. Each patch's first
+line names its finding:
+- J (F4): reading a saved limit again counts as a new limit.
+- K (F4): reading a saved limit again restarts its retry delay.
+- L (F1): the app's wait follows only the registration it reads after its
+  check, as before this fix.
+- M (O2): a pass that ran out of time counts as completed.
+
+The first round's patches ran again on this code. D, E, F, H and I applied
+unchanged. C-new and G-new carry C's and G's faults onto the new scheduler
+code.
+
+`run-19-round3.sh` ran the round on clean commit `ef20fc2`. It built and
+tested, applied, tested and reverted each patch to a clean tree, then ran a
+repeat. Times and exit codes are in `runs-19-round3.txt`.
+
+- Build 12 and Test 12: clean commit `ef20fc2`, both exit 0. 50 tests in seven
+  suites passed. The only warnings were the two known ones: the App Intents
+  metadata notice and the unstripped signed helper. Raw: `build-12.log`,
+  `test-12.log`, `build-12-env.txt`.
+- Mutations on `ef20fc2`: all eleven exit 65, each with no compile error. Only
+  these failed:
+  - J: `rereadingALimitKeepsItsRetryTime` and `savedLimitIsRetriedWhenItEnds`
+    (14 issues);
+  - K: `rereadingALimitKeepsItsRetryTime` (2 issues);
+  - L: `checksHandedBackToTheAppComeSoon`, both cases (2 issues);
+  - M: `passResultFollowsHowThePassEnded` (1 issue);
+  - C-new: `checkWithoutAPassHereLeavesTheChangePending` (both cases),
+    `unfinishedFreshCheckRetriesFresh` (interrupted case),
+    `checksThatComeBackAreFresh` (both cases) and
+    `checksHandedBackToTheAppComeSoon` (both cases) (20 issues);
+  - D: `newerRequestPlansWhicheverCancellationEndsFirst` and
+    `stopDuringCancellationHolds` (3 issues);
+  - E: `replacedWakeStartsNoCheck` (2 issues);
+  - F: `manualCheckThatJoinsASkippedPassStillRuns`, credential-block case (3
+    issues);
+  - G-new: `repeatedLimitsBackOff` and `rereadingALimitKeepsItsRetryTime` (8
+    issues);
+  - H: `repeatedLimitsBackOff` (2 issues);
+  - I: `cancelledCallerStartsNoPass` (3 issues).
+
+  Raw: `mutation-J-r3.log` to `mutation-I-r3.log`.
+- Repeat 13: `ef20fc2`, with Repeat 10's limited command and 50 iterations.
+  Exit 0. All 50 repetitions of the 30 tests passed (1,050 parameterized cases),
+  with no issues. Raw: `repeat-13.log`.
+
+Not covered: the same as the sections above, and no real approval change.
+
+## Network-change third review fix
+
+Work item: Codex's review 6339259806 of `daf79bc` on
+[fahlman/Kite#19](https://github.com/fahlman/Kite/pull/19), with the rest of the
+required finding Codex-F4 and the optional Codex-O3. Same owner, branch and
+evidence home as the sections above.
+
+Commit `5b21a31` holds the fix. Commit `f4359bc` then merges #10's head
+`448a37d`, so #19 merges after #6, #7 and #10. It resolves conflicts in the app
+model's wording, the module table and this file, which keeps both branches'
+sections.
+
+These attempts ran on 2026-12-14 from 21:18 to 21:19 UTC, with the same
+toolchain, SDK, minimum macOS and commands as above. The manager session granted
+the time, booked as `claude-kite-19-review-3` on AgentGuidelines#22 once the
+reservation before it was released. No token, Cloudflare request or DNS write was
+involved. Nothing was launched, installed or registered.
+
+Three new patches each put back one way the fix could fail. Each patch's first
+line names its finding:
+- N (F4): a wait that replaces another ignores the pending change's retry time.
+- O (F4): a check that finds another process has the checks keeps the retry
+  time, so asking for status and checking back wait for it.
+- P (F4): reading a saved limit doesn't hold later checks.
+
+J4, K4 and C4 carry J's, K's and C's faults onto the new code. L, M, D, E, F,
+G-new, H and I applied unchanged.
+
+`run-19-round4.sh` ran the round on clean commit `f4359bc`. It built and
+tested, applied, tested and reverted each patch to a clean tree, then ran a
+repeat. Times and exit codes are in `runs-19-round4.txt`.
+
+- Build 14 and Test 14: clean commit `f4359bc`, both exit 0. The build compiled
+  the merged app, including #7's login item. 52 tests in seven suites passed.
+  The only warnings were the two known ones: the App Intents metadata notice and
+  the unstripped signed helper. Raw: `build-14.log`, `test-14.log`,
+  `build-14-env.txt`.
+- Mutations on `f4359bc`: all fourteen exit 65, each with no compile error. Only
+  these failed:
+  - N: `retryTimeHoldsEveryAutomaticCheck`, `savedLimitIsRetriedWhenItEnds` and
+    `repeatedLimitsHoldPathChangesAndSaves` (18 issues);
+  - O: `checksThatFindAnotherOwnerAreNotHeld`, both cases (4 issues);
+  - P: `retryTimeHoldsEveryAutomaticCheck` and `savedLimitIsRetriedWhenItEnds`
+    (12 issues);
+  - J4: `retryTimeHoldsEveryAutomaticCheck` (7 issues);
+  - K4: `retryTimeHoldsEveryAutomaticCheck` (1 issue);
+  - C4: `checkWithoutAPassHereLeavesTheChangePending` (both cases),
+    `unfinishedFreshCheckRetriesFresh` (interrupted case),
+    `checksThatComeBackAreFresh` (both cases) and
+    `checksHandedBackToTheAppComeSoon` (both cases) (20 issues);
+  - L: `checksHandedBackToTheAppComeSoon`, both cases (2 issues);
+  - M: `passResultFollowsHowThePassEnded` (1 issue);
+  - D: `newerRequestPlansWhicheverCancellationEndsFirst` and
+    `stopDuringCancellationHolds` (3 issues);
+  - E: `replacedWakeStartsNoCheck` (2 issues);
+  - F: `manualCheckThatJoinsASkippedPassStillRuns`, credential-block case (3
+    issues);
+  - G-new: `repeatedLimitsBackOff`, `retryTimeHoldsEveryAutomaticCheck` and
+    `repeatedLimitsHoldPathChangesAndSaves` (14 issues);
+  - H: `repeatedLimitsBackOff` and `repeatedLimitsHoldPathChangesAndSaves` (3
+    issues);
+  - I: `cancelledCallerStartsNoPass` (3 issues).
+
+  Raw: `mutation-N-r4.log` to `mutation-I-r4.log`.
+- Repeat 15: `f4359bc`, with Repeat 13's limited command and 50 iterations.
+  Exit 0. All 50 repetitions of the 32 tests passed (1,150 parameterized cases),
+  with no issues. Raw: `repeat-15.log`.
+
+Not covered: the same as the sections above, and no real approval change. Each
+process keeps its retry time in memory. So when the checks move between the app
+and the helper, the process taking over waits for the server's saved limit, but
+not for the other process's longer back-off.
+
+## Network-change fourth review fix
+
+Work item: Codex's reviews 6342503685 (Codex-F5) and 6342529928 (Codex-F6) of
+`83c5e28` on [fahlman/Kite#19](https://github.com/fahlman/Kite/pull/19).
+Codex-F5: a check that failed went by the status the app showed, so after a save
+it could wait for the old settings' due date or retry every second. Codex-F6: a
+check that a saved server limit held back after a save waited for the old
+settings' due date instead of the limit's end, and the helper could wake every
+five seconds while it didn't have the checks. Same owner and branch as the
+sections above. Evidence: `/Users/ryan/.claude-agent-work/evidence/Kite/18/f5/`
+for the first design and `/Users/ryan/.claude-agent-work/evidence/Kite/18/f5-f6/`
+for the second.
+
+Both rounds ran on 2026-12-15 in the manager's window for the kite round from #6
+onward, with the same toolchain, SDK, minimum macOS and commands as above. No
+token, Cloudflare request or DNS write was involved. Nothing was launched,
+installed or registered. Each run script built and tested a clean commit, then
+applied, tested and reverted each deliberate bug, and ended on a clean tree.
+
+First design, commit `7d4df37`, booked as `claude-kite-19-f5-1`, from 01:14:09 to
+01:14:25 UTC. The scheduler retried any failed check after `pendingRetry`, and,
+with no network change pending, a check that a saved limit held back waited for
+the limit's end. `run-f5.sh` ran it:
+- Build T1 and Test T1: both exit 0. 53 tests in seven suites passed. The only
+  warnings were the two known ones, the App Intents metadata notice and the
+  unstripped signed helper. (Corrected after Codex's review 6342780986: this line
+  first said there were none.) Raw: `build-t1.log`, `test-t1.log`, `env.txt`.
+- Mutation A, the scheduler from `894e042`: exit 65, 12 issues, in
+  `failedOrdinaryCheckRetriesSoon` and all four cases of
+  `checksAfterASaveDontWaitForTheOldSchedule`. Raw: `test-ma.log`,
+  `mutation-a.diff`.
+- Mutation B, no wait for a saved limit's end: exit 65, 1 issue, in the
+  cooling-down case. Raw: `test-mb.log`, `mutation-b.diff`.
+
+Codex's F6 review asked for another design: a status's due date counts only for
+the settings it was checked against, and each host's delay rule, not the
+scheduler, decides what a failed check waits. Commit `9e60580` replaces the first
+design with it and puts the scheduler and its tests back as they were at
+`894e042`. The helper's rule moves into `CheckScheduler.helperDelay`, so the tests
+run both hosts' real rules. The app judges the status against the saved settings,
+as the helper does, since another copy of the app may have saved newer ones than
+this copy shows.
+
+Second design, commit `9e60580`, booked as `claude-kite-19-f5f6-1`, from 01:25:56
+to 01:26:14 UTC. `run-f5f6.sh` ran it:
+- Build T1 and Test T1: both exit 0. 56 tests in seven suites passed. The only
+  warnings were the two known ones: the App Intents metadata notice and the
+  unstripped signed helper. Raw: `build-t1.log`, `test-t1.log`, `env.txt`.
+- Mutation a, the due-date rule from `c5d68cb`: exit 65, 7 issues:
+  `dueDateCountsOnlyForItsOwnSettings` (4); both saved cases of
+  `limitHeldCheckAfterASaveWaitsOnlyForTheLimit`, whose wait after the
+  limit-held check wasn't 540 seconds (2); and the cooling-down case of
+  `checksAfterASaveDontWaitForTheOldSchedule` (1). Raw: `test-ma.log`,
+  `mutation-a.diff`.
+- Mutation b, no retry rule for the app's failed check: exit 65, 11 issues, all
+  in `checksAfterASaveDontWaitForTheOldSchedule`, whose failed checks didn't
+  retry after 30 seconds in any of the four cases. Raw: `test-mb.log`,
+  `mutation-b.diff`.
+- Mutation c, no interval wait while the helper doesn't have the checks: exit 65,
+  2 issues, both in `helperWithoutTheChecksWaitsQuietlyUntilReloaded`, whose
+  checks didn't come an interval apart. Raw: `test-mc.log`, `mutation-c.diff`.
+
+Not covered: the same as the sections above. No test runs the app model's
+reading of the saved settings, since the app target has no tests; the shared
+rules it calls are tested with the saved settings. Two copies of the app weren't
+run at once.
+
+## Network-change fifth review fix
+
+Work item: Codex's review 6342780986 of `d24b607` on
+[fahlman/Kite#19](https://github.com/fahlman/Kite/pull/19). Codex-F7: with no
+settings saved, each read of them makes up a new revision, so a new
+installation's checks came every second until its first save. The rest of
+Codex-F6: when the app's second read of the settings failed, its fallback to its
+own older copy brought back that copy's due date. Same owner and branch as the
+sections above. Evidence: `/Users/ryan/.claude-agent-work/evidence/Kite/18/f6-f7/`.
+
+Commit `3369ab9` replaces the second read. Each check's result now carries the
+configuration the coordinator read under the lock, and both delay rules judge the
+status against it, so neither host reads the settings again for its delay.
+Test-only constructors keep `CheckSchedulerTests.swift` unchanged. Before it,
+`190ad2b` merged #7's README fix through #10, changing only `README.md`.
+
+This round ran on 2026-12-15 from 01:43:30 to 01:43:53 UTC, booked as
+`claude-kite-19-f7-1` in the manager's window for the kite round from #6 onward,
+with the same toolchain, SDK, minimum macOS and commands as above. No token,
+Cloudflare request or DNS write was involved. Nothing was launched, installed or
+registered. `run-f6f7.sh` built and tested clean commit `3369ab9`, then applied,
+tested and reverted each deliberate bug, and ended on a clean tree:
+- Build T1 and Test T1: both exit 0. 58 tests in seven suites passed, the 56 from
+  `9e60580` plus `newInstallationChecksAnIntervalApartUntilItsFirstSave` and
+  `checksJudgeTheSettingsTheyRead`. The only warnings were the two known ones.
+  Raw: `build-t1.log`, `test-t1.log`, `env.txt`.
+- Mutation a, the due-date rule from `c5d68cb`: exit 65, 8 issues:
+  `dueDateCountsOnlyForItsOwnSettings` (4); both saved cases of
+  `limitHeldCheckAfterASaveWaitsOnlyForTheLimit` (2); the cooling-down case of
+  `checksAfterASaveDontWaitForTheOldSchedule` (1); and
+  `checksJudgeTheSettingsTheyRead`, whose first wait wasn't the limit's end (1).
+  Raw: `test-ma.log`, `mutation-a.diff`.
+- Mutation b, a failed app check retries every second: exit 65, 10 issues: all
+  four cases of `checksAfterASaveDontWaitForTheOldSchedule` (8), and
+  `checksJudgeTheSettingsTheyRead` while the settings couldn't be read (2). Raw:
+  `test-mb.log`, `mutation-b.diff`.
+- Mutation c, no interval wait while the helper doesn't have the checks: exit 65,
+  2 issues, in `helperWithoutTheChecksWaitsQuietlyUntilReloaded`. Raw:
+  `test-mc.log`, `mutation-c.diff`.
+- Mutation d, a new installation's check judged by a second read of the
+  settings: exit 65, 2 issues, in
+  `newInstallationChecksAnIntervalApartUntilItsFirstSave`, whose checks didn't
+  come an interval apart. Raw: `test-md.log`, `mutation-d.diff`.
+
+Neither this round nor the one before ran repeats. The 14 fault runs and 50
+repetitions in the third review fix's section belong to `f4359bc`.
+
+Not covered: the same as the sections above. The app's and the helper's calls to
+the shared rules were compiled, not run.
+
+## Network-change helper failure test
+
+Work item: a gap in the fifth review fix's tests that KiteEngine developer
+found while porting it, relayed by the coordinator on 2026-12-15. No test
+reached the helper's rule after a failed check, so its retry after
+`pendingRetry` was untested: a helper that waited an interval after a failure
+would have passed every test. Same owner and branch as the sections above.
+Evidence: `/Users/ryan/.claude-agent-work/evidence/Kite/18/helper-failure/`.
+
+Commit `e4287e5` changes only the tests. `checksJudgeTheSettingsTheyRead` now
+runs under the app's and the helper's rules, as
+`limitHeldCheckAfterASaveWaitsOnlyForTheLimit` does. Under the helper, settings
+B ask for background updates, the app's request to reload brings each prompt
+check, and the scheduler's minimum is 5 seconds. The waits are the app's: the
+limit's end, 30 seconds twice while B can't be read, with no request, then B's
+interval after its pass, and B's due date on a later prompt check.
+
+The new-installation test stays under the app's rule. A helper with no saved
+settings never has the checks: default settings ask for no background updates,
+and the coordinator turns such a helper away before any pass or write, so it
+waits an interval, as `helperWithoutTheChecksWaitsQuietlyUntilReloaded`
+covers. The held-lock test also stays under the app's rule, since a held lock
+reaches the same branch, a check that threw, that unreadable settings now reach
+under the helper's.
+
+This round ran on 2026-12-15 from 01:52:25 to 01:52:52 UTC, booked as
+`claude-kite-19-helper-1` in the same window as the fifth fix's round, with the
+same toolchain, SDK, minimum macOS and commands. No token, Cloudflare request or
+DNS write was involved. Nothing was launched, installed or registered.
+`run-helper.sh`, `run-f6f7.sh` with a fifth deliberate bug, built and tested
+clean commit `e4287e5`, then applied, tested and reverted each deliberate bug,
+and ended on a clean tree:
+- Build T1 and Test T1: both exit 0. 58 tests in seven suites passed. The only
+  warnings were the two known ones. Raw: `build-t1.log`, `test-t1.log`,
+  `env.txt`.
+- Mutations a to d, as in the fifth fix's round: each exit 65, with 9, 10, 2
+  and 2 issues. Each failed the same tests as before, and a also failed the
+  helper's case of `checksJudgeTheSettingsTheyRead`, whose first wait wasn't
+  the limit's end. Raw: `test-ma.log` to `test-md.log` and their
+  `mutation-*.diff` files.
+- Mutation e, a helper check that failed waits an interval instead of
+  `pendingRetry`: exit 65, 2 issues, both in the helper's case of
+  `checksJudgeTheSettingsTheyRead`, while B couldn't be read. Raw:
+  `test-me.log`, `mutation-e.diff`.
+
+No repeats ran. Not covered: the same as the sections above.
 
 ## Panel and Help
 

@@ -26,7 +26,7 @@ rebuilding a changed helper. Re-enable them after launching the new build.
 ## Set up
 
 Aerostat runs in the menu bar only, with no Dock icon, and opens no window when
-it starts. Click its balloon and choose **Set Up…** to open Settings.
+it starts. Click the kite in the menu bar and choose **Set Up…** to open Settings.
 
 Settings holds settings and status. Aerostat Help, which opens in Tips, explains
 each part, including what Aerostat sends and where. The Help button in the panel,

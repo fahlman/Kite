@@ -70,7 +70,10 @@ helper performs scheduled updates while the UI app is closed.
 The plan records the naming review, the rejected names, and supporting sources.
 Aerostat is an independent product name: describe Cloudflare compatibility
 factually, with appropriate attribution, and give the app an original icon. The
-menu bar shows the SF Symbol `balloon`, and a distinct symbol while a check runs.
+menu bar and the panel's header show a kite: a custom symbol in
+`DDNS/Assets.xcassets`, made from Apple's custom-symbol template, which Ryan chose
+on 2026-12-14 (fahlman/Kite#6). While a check runs, the menu bar shows circling
+arrows instead.
 The name does not reopen the approved `com.fahlsing.DDNS` bundle identifier or
 `fahlman/DDNS` source destination. If Ryan chooses a separate download
 repository, confirm its name before creating it. The name's informal checks are in
@@ -180,9 +183,9 @@ Module responsibilities:
 
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
-| Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, cross-process locking, sanitized diagnostics as typed reasons (never user-facing sentences) | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
-| Menu bar app | SwiftUI menu and Settings UI, Aerostat Help (`DDNS/Aerostat.help`), presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, local-mode scheduling, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
-| Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
+| Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, check scheduling rules shared by both executables (`CheckScheduler`, including the pending network-change rule), cross-process locking, sanitized diagnostics as typed reasons (never user-facing sentences) | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
+| Menu bar app | SwiftUI menu and Settings UI, Aerostat Help (`DDNS/Aerostat.help`), presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
+| Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and starting and stopping scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
 
 Both executables use the same core update rules. Neither owns a second copy of
 those rules. The shared core must not depend on either executable. Follow the
