@@ -33,7 +33,6 @@ struct UpdateSettings: View {
             }
             Section("Schedule") {
                 TextField("Check interval (seconds)", value: $draft.updateIntervalSeconds, format: .number)
-                Text("Between 60 seconds and 24 hours. Missed checks are combined when your Mac wakes.").font(.caption).foregroundStyle(.secondary)
                 Toggle("Keep updating when Aerostat is closed", isOn: $draft.backgroundUpdatesRequested)
                 Text(model.helperMessage).font(.callout).foregroundStyle(.secondary)
                 if model.registration == .requiresApproval {
@@ -55,11 +54,7 @@ struct UpdateSettings: View {
                         }
                     } else { Text("Choose your current network before saving.").foregroundStyle(.secondary) }
                     Button("Use Current Network") { Task { await model.identifyNetwork(); if let binding = model.currentNetwork { draft.networkPolicy = .designated(binding) } } }
-                    Text("Updates run only on the connection and router you chose. Unknown or ambiguous connections pause updates. If you replace your router, choose the network again.")
-                        .font(.caption).foregroundStyle(.secondary)
                 }
-                Text("Addresses follow macOS routing, including a VPN or proxy. This Mac’s observed IPv6 address does not identify another device on your network.")
-                    .font(.callout).foregroundStyle(.secondary)
             }
             Section("Preview") {
                 Toggle("Dry run — preview changes without updating DNS", isOn: $draft.dryRun)
@@ -73,6 +68,7 @@ struct UpdateSettings: View {
                 }.keyboardShortcut("s")
             }
         }.formStyle(.grouped)
+        .settingsHelp(.updates)
         .onAppear { reset(); loginItem.refresh() }
         .onChange(of: model.configuration.revision) { reset() }
         // Someone may have changed Open at Login in System Settings meanwhile.

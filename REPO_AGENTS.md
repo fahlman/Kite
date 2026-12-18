@@ -184,7 +184,7 @@ Module responsibilities:
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
 | Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, check scheduling rules shared by both executables (`CheckScheduler`, including the pending network-change rule), cross-process locking, sanitized diagnostics as typed reasons (never user-facing sentences) | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
-| Menu bar app | SwiftUI menu and Settings UI, presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
+| Menu bar app | SwiftUI menu and Settings UI, Aerostat Help (`DDNS/Aerostat.help`), presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
 | Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and starting and stopping scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
 
 Both executables use the same core update rules. Neither owns a second copy of
@@ -206,9 +206,42 @@ Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
 dedicated Settings scene. Aerostat is one menu-bar-only app, as SwiftGuard is
 ([fahlman/DDNS#4](https://github.com/fahlman/DDNS/issues/4)): a launch shows only
 the menu bar item, and Settings opens from the panel, never by itself at launch
-or from an earlier session. Keep any necessary AppKit bridge narrow and document
-the missing SwiftUI capability. Provide keyboard operation, accessibility,
-light/dark appearance, and localization support in applicable features.
+or from an earlier session. The panel follows SwiftGuard's layout: a header with
+Help, the status and records, then commands in menu-style rows with their
+shortcuts ([fahlman/DDNS#11](https://github.com/fahlman/DDNS/issues/11)). Keep any
+necessary AppKit bridge narrow and document the missing SwiftUI capability.
+Provide keyboard operation, accessibility, light/dark appearance, and
+localization support in applicable features.
+
+Settings holds settings and status. Explanations, including privacy, belong in
+Aerostat Help, an Apple Help Book that Tips shows. The panel, each Settings tab
+and the record sheet have a Help button that opens the matching page, through
+`AppHelp` in `DDNS/Services/AppHelp.swift`: `index.html`, `cloudflare.html`,
+`records.html`, `updates.html` or `diagnostics.html`. The pages link to
+`privacy.html`. Link to Cloudflare's guides instead of repeating their steps,
+which change with Cloudflare's screens (fahlman/DDNS#8).
+
+- The book lives in `DDNS/Aerostat.help`. Xcode copies it whole into the app's
+  Resources, and `CFBundleHelpBookFolder` and `CFBundleHelpBookName` in
+  `Config/DDNS-Info.plist` name it. macOS indexes local Help Books itself, so
+  there is no bundled index or build phase. Pages share `Shared/help.css`.
+- When pages change, raise `CFBundleVersion` and `CFBundleShortVersionString` in
+  `DDNS/Aerostat.help/Contents/Info.plist`.
+- The app registers the book at launch. helpd then indexes it in the background
+  (about 20 seconds in fahlman/DDNS#11's runs), and until then an anchor lookup
+  finds nothing. So Help buttons open pages by path with `AHGotoPage`, from
+  Carbon's Help framework, rather than by anchor with SwiftUI's
+  `HelpLink(anchor:)` (Codex-12-F1 on fahlman/Kite#12).
+- helpd copies the book into Tips' cache, one copy per app ID, book ID and
+  app version, and Tips keeps showing that copy. Users get a fresh copy with
+  each new app version. On a development Mac, edited pages won't appear under
+  the same app version. To see them, move
+  `com.fahlsing.DDNS.com.fahlsing.DDNS.help*<app version>.help` out of
+  `~/Library/Group Containers/group.com.apple.helpviewer.content/Library/Caches`,
+  run `hiutil -P` (it quits Tips; its exit 5 "Defaults not cleared" is
+  expected), raise the book's version, rebuild, and open the topic again after
+  about 20 seconds. Until then Tips shows "The selected content is currently
+  unavailable".
 
 ## Required behavior and safeguards
 
@@ -405,5 +438,8 @@ Before builds/tests, reread the shared reservation list and inspect automatic
 queues. Record every attempt and exact revision in issue #1 and/or
 `Docs/VALIDATION.md`. Each section there names the evidence home for its attempts.
 AppKit is used only for workspace lifecycle, app termination, bringing Aerostat
-forward when the panel opens Settings (`DDNS/Services/OwnBundle.swift`), and
-permission integration that SwiftUI does not expose. No Dock icon is intentional.
+forward when the panel opens Settings (`DDNS/Services/OwnBundle.swift`),
+registering Aerostat Help at launch (`NSHelpManager`; SwiftUI can't register a
+book), and permission integration that SwiftUI does not expose. Help pages open
+by path with Carbon's `AHGotoPage` (`DDNS/Services/AppHelp.swift`), since
+SwiftUI and AppKit open Help only by anchor. No Dock icon is intentional.

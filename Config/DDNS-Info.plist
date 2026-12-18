@@ -6,6 +6,10 @@
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleHelpBookFolder</key>
+	<string>Aerostat.help</string>
+	<key>CFBundleHelpBookName</key>
+	<string>com.fahlsing.DDNS.help</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.fahlsing.DDNS</string>
 	<key>CFBundleName</key>

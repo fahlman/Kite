@@ -28,9 +28,13 @@ rebuilding a changed helper. Re-enable them after launching the new build.
 Aerostat runs in the menu bar only, with no Dock icon, and opens no window when
 it starts. Click the kite in the menu bar and choose **Set Up…** to open Settings.
 
+Settings holds settings and status. Aerostat Help, which opens in Tips, explains
+each part, including what Aerostat sends and where. The Help button in the panel,
+on each Settings tab and in the record sheet opens the matching page.
+
 1. In **Cloudflare**, save a token scoped to DNS editing for your chosen zones.
-   The tab's Help button opens Cloudflare's own guide to creating API tokens.
-   **Test Saved Token** checks validity and record access without changing DNS;
+   The tab's Help button opens Aerostat Help's token page, which links to
+   Cloudflare's own guide to creating API tokens. **Test Saved Token** checks validity and record access without changing DNS;
    it does not prove editing permission.
 2. In **DNS Records**, add the zone ID, exact name and A or AAAA type of each
    existing record you want Aerostat to update.

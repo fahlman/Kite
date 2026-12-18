@@ -5,6 +5,8 @@ struct DDNSApp: App {
     @State private var model = AppModel()
     @State private var loginItem = LoginItem()
     init() {
+        // Before any Help click, so Help can find the book by name (AppHelp).
+        AppHelp.register()
         let model = AppModel()
         _model = State(initialValue: model)
         Task { await model.start() }

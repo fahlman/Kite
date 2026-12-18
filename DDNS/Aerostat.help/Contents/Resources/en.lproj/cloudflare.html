@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Give Aerostat a Cloudflare API token that can edit your DNS records." />
+<title>Connect Cloudflare</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Aerostat Help</a></header>
+<main><a name="aerostat-cloudflare" id="aerostat-cloudflare"></a><h1>Connect Cloudflare</h1>
+<p class="summary">Give Aerostat a Cloudflare API token that can edit your DNS records.</p>
+<!-- Link to Cloudflare’s guide instead of repeating its steps: Cloudflare changes its screens, and copied steps would go out of date (fahlman/DDNS#8). -->
+<section><h2>The token Aerostat needs</h2>
+<p>Aerostat needs an API token that can edit DNS records, limited to the zones you want it to update. Cloudflare explains how to make one in its <a href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/">guide to creating API tokens</a>.</p>
+</section>
+<section><h2>Save and test the token</h2>
+<p>In Aerostat’s settings, open Cloudflare, paste the token, and choose Save Token. The token stays in this Mac’s Keychain.</p>
+<p>Choose Test Saved Token to check that Cloudflare accepts the token and that it can read your records. The test doesn’t change DNS, and it can’t confirm that the token is allowed to edit records.</p>
+</section>
+<section><h2>Replace or remove the token</h2>
+<p>To use a different token, paste it and choose Replace Token. Choose Remove to delete the saved token: updates stop until you save another one, and your DNS records stay as they are.</p>
+</section>
+<p>To see what Aerostat sends to Cloudflare, read <a href="privacy.html">Privacy</a>.</p>
+</main></body></html>

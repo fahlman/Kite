@@ -46,26 +46,10 @@
         }
       }
     },
-    "Addresses follow macOS routing, including a VPN or proxy. This Mac’s observed IPv6 address does not identify another device on your network." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Addresses follow macOS routing, including a VPN or proxy. This Mac’s observed IPv6 address does not identify another device on your network."
-          }
-        }
-      }
-    },
     "Aerostat" : {
 
     },
-    "Aerostat contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync." : {
-
-    },
-    "Aerostat needs a token that can edit DNS records, limited to the zones you want it to update. Your token stays in this Mac’s Keychain." : {
-
-    },
-    "Aerostat updates record addresses only. It never creates or deletes records, or changes their TTL or proxy settings." : {
+    "Aerostat Help" : {
 
     },
     "All enabled records match this connection." : {
@@ -97,16 +81,6 @@
     },
     "Background updates remain enabled while you are logged in and your Mac is awake." : {
 
-    },
-    "Between 60 seconds and 24 hours. Missed checks are combined when your Mac wakes." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Between 60 seconds and 24 hours. Missed checks are combined when your Mac wakes."
-          }
-        }
-      }
     },
     "Cancel" : {
       "localizations" : {
@@ -196,32 +170,12 @@
     "Confirmed after reconnecting" : {
 
     },
-    "Connect Cloudflare and choose existing records in Settings." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect Cloudflare and choose existing records in Settings."
-          }
-        }
-      }
-    },
     "Connection" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connection"
-          }
-        }
-      }
-    },
-    "Copy the zone ID from your domain’s overview in Cloudflare. The exact record must already exist." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copy the zone ID from your domain’s overview in Cloudflare. The exact record must already exist."
           }
         }
       }
@@ -471,9 +425,6 @@
     "Open at Login" : {
 
     },
-    "Open Cloudflare’s guide to creating API tokens" : {
-
-    },
     "Open Login Items Settings" : {
       "localizations" : {
         "en" : {
@@ -499,26 +450,6 @@
     },
     "Preview complete — no DNS changes made." : {
 
-    },
-    "Privacy" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Privacy"
-          }
-        }
-      }
-    },
-    "Quit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit"
-          }
-        }
-      }
     },
     "Quit Aerostat" : {
 
@@ -682,16 +613,6 @@
         }
       }
     },
-    "Testing checks token validity and access to your records. It does not change DNS or prove editing permission." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Testing checks token validity and access to your records. It does not change DNS or prove editing permission."
-          }
-        }
-      }
-    },
     "The active connection is ambiguous. Restricted updates remain paused." : {
 
     },
@@ -784,16 +705,6 @@
     },
     "Updates pause while your Mac sleeps." : {
 
-    },
-    "Updates run only on the connection and router you chose. Unknown or ambiguous connections pause updates. If you replace your router, choose the network again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Updates run only on the connection and router you chose. Unknown or ambiguous connections pause updates. If you replace your router, choose the network again."
-          }
-        }
-      }
     },
     "Updates run while Aerostat is open." : {
 
