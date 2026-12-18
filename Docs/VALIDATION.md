@@ -1154,6 +1154,110 @@ the code: the header always shows `Image.appSymbol`, and only the menu bar's
 open, which needs a saved token and record and could change live DNS, so the
 on-screen check won't start one.
 
+## Help, Quit and the header on screen (2026-12-17)
+
+Work item: [fahlman/Kite#12](https://github.com/fahlman/Kite/pull/12), for
+Codex-12-F1, Codex-12-A1 and the on-screen part of Codex-12-F3 in Codex's
+[re-review](https://github.com/fahlman/Kite/pull/12#pullrequestreview-6364990782)
+of `ad0dfb8`. Same owner and branch as above. Evidence:
+`~/.claude-agent-work/evidence/Kite/12/screen-1216/`. The timeline is
+`observations-1217.md`, with corrections at its end, and the state lines are in
+`runs.txt`.
+
+Run `claude-kite-12-screen-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7793284487),
+[started](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7826473619),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7826911047))
+held the Mac from 01:05:51 to 01:29:33 UTC on 2026-12-18, which was 8:05 to
+8:29 PM Eastern on 2026-12-17. Ryan was at the Mac, in dark appearance.
+
+- **Build:** `prepare.sh ad0dfb87d9915357afedd799d82811bed3fba3f3 f1w`, in a
+  separate worktree that was clean at that commit. Its one test-only change,
+  not committed, set both the app's `CFBundleHelpBookName` and the book's
+  `CFBundleIdentifier` to `com.fahlsing.DDNS.help.f1w`, so macOS had never
+  indexed the book (`diff-f1w.patch`, `status-f1w.txt`). The **Build** command
+  with `-sdk macosx27.3` and a new derived-data folder,
+  `.build/DerivedData-f1w`, ran 01:07:27–01:07:37 UTC, exit 0, on Xcode 27.3
+  (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`). In the built copy the
+  two names matched, the start page said to click the kite, and the signature
+  verified. Raw: `build-f1w.log`, `env-f1w.txt`, `runs.txt`.
+- **Launch:** the copy in `.build/f1w` started at 01:08:04 UTC as process
+  11266. No helper process ran.
+- **Who clicked:** the screen tools couldn't reach the test copy. Asked for it,
+  they answered that `com.fahlsing.DDNS` "doesn't match any installed or
+  running application", because they don't list a menu-bar-only app. So Ryan
+  did every click in Aerostat. Claude watched Tips, the only app granted, and
+  `state.sh` recorded whether helpd had indexed the book, whether Tips had its
+  copy, and which processes ran.
+
+Results:
+
+- **Codex-12-F1, the first click.** Tips' copy of the book was put in place at
+  01:09:23 UTC, 79 seconds after launch and before any Help click
+  (`tips-copy-times.txt`). Ryan clicked the header's Help once, between
+  01:10:29 and 01:10:45 UTC. Tips opened the start page, "To get started, click
+  the kite in the menu bar and choose Set Up.", from this head's book
+  (`f1w-1-first-click-tips.jpg`). helpd had no index for the book before the
+  click or at 01:10:47 UTC. It built one at 01:15:46 UTC. So the first click
+  landed on its page before indexing.
+- **The Settings tabs' Help**, one click each: Cloudflare opened "Connect
+  Cloudflare", DNS Records "Choose DNS records" and Updates "How updates work"
+  (`f1w-2` to `f1w-4`). Ryan answered at 01:15:49, 01:16:11 and 01:16:35 UTC.
+  Diagnostics' first click, answered at 01:16:54 UTC, wasn't seen: Tips wasn't
+  running at 01:16:59 UTC, and Ryan said he had closed it. Clicked again, it
+  opened "Check what happened" (`f1w-5-diagnostics-help.jpg`).
+- **How long Tips took that second time isn't known.** Ryan's "Tips opened"
+  came at 01:22:25 UTC, but no Tips process ran at 01:22:29 UTC. Tips started at
+  01:22:51 UTC, 46 seconds after a new helpd started at 01:22:05 UTC. His click
+  came after 01:17:56 UTC; exactly when isn't known.
+- **The Add Record sheet's Help** was clicked between 01:23:17 and 01:23:44
+  UTC, while Tips was open on "Check what happened". The page hadn't changed at
+  01:23:58 UTC, the last look. Asked to click it once more, Ryan wrote "the help
+  screen opened". By then that Tips had quit. A new one, started at 01:26:41
+  UTC, showed "Choose DNS records", the page the sheet shares with the DNS
+  Records tab (`f1w-6-sheet-help-second.jpg`, byte for byte the same picture as
+  `f1w-3`). Whether the sheet's Help moves a Tips window that's already open on
+  another page isn't settled.
+- **Codex-12-F3.** Asked whether a small kite sits right beside "Aerostat" in
+  the panel's header, Ryan answered "Kite beside the name". There's no picture
+  of the panel and no accessibility read, since the screen tools couldn't reach
+  the test copy. VoiceOver wasn't tried.
+- **Codex-12-A1.** Ryan was asked to click the panel's Quit Aerostat, say which
+  message the "Quit Aerostat?" dialog showed, and then click Cancel. He didn't
+  choose a message; he wrote "it all worked." The same process, 11266, was
+  still running at 01:28:56 UTC. The code shows "Updates stop until you open
+  Aerostat again." unless background updates are on; which message appeared
+  wasn't recorded. ⌘Q with the panel open wasn't tried.
+- **Ryan's own look** at the panel, Settings and the Help pages didn't happen:
+  at 01:29 UTC he wrote "I'm done."
+
+Afterwards, at 01:29:20 UTC, the test copy was stopped with `SIGTERM`, not
+through its own Quit. The worktree's two plists were put back, leaving it clean
+at `ad0dfb8`. Nothing was installed. Ryan was asked to change and save nothing,
+and no update check, token or DNS change was asked for. Tips was left open.
+
+Not covered here: VoiceOver and light appearance; which Quit message appeared;
+⌘Q with the panel open; a Help click in the first seconds after launch, before
+Tips has its copy; whether the sheet's Help moves an open Tips; how long Help
+takes when Tips isn't running; and Ryan's look.
+
+Corrections, added on 2026-12-18. The lines they correct stay as written:
+
+- "Help's first click (Codex-12-F1)" says the built app's code links
+  `Carbon.framework` and imports `AHGotoPage`, and cites `linked.txt`. That
+  file doesn't show it. In Debug builds the app's code is in
+  `Aerostat.debug.dylib`, and `linked.txt` read only the `Aerostat` launcher
+  that loads it. `linked-dylib.txt`, in the same folder, read that library from
+  run `claude-kite-12-f1fix-1`'s build at 04:51:35 UTC on 2026-12-16, without
+  rebuilding. The library links `Carbon.framework` and imports `_AHGotoPage`;
+  its SHA-256 was
+  `3b1f767ad95a94d63ff1410bd856e1080e54eef9cdb5db63f6b9c16ac3df4302`. Codex
+  confirmed both with `otool -L` and `nm -um` (Codex-12-O2).
+- That section and "The panel header's kite (Codex-12-F3)" name an on-screen
+  check on 2026-12-16. It didn't run that day: the Mac was asleep at the booked
+  time, and a later go arrived after its window had ended. It ran on
+  2026-12-17 at 8:05 PM Eastern, as recorded above.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,
