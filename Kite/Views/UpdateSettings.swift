@@ -69,7 +69,7 @@ struct UpdateSettings: View {
                 }.keyboardShortcut("s")
             }
         }.formStyle(.grouped)
-        .settingsHelp("kite-updates")
+        .settingsHelp(.updates)
         .onAppear { reset(); loginItem.refresh() }
         .onChange(of: model.configuration.revision) { reset() }
         // Someone may have changed Open at Login in System Settings meanwhile.
