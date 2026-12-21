@@ -171,8 +171,9 @@ newer stable Xcode.
 
 **SDK.** The project sets `SDKROOT = macosx`, Xcode's default, which names no
 version: each Xcode includes one macOS SDK, so the recorded Xcode decides it. A
-versioned setting stopped every build on 2026-12-15, when Xcode 27.3 replaced
-the 27.2 SDK ([fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22)).
+versioned setting needs an SDK override on every build once a newer Xcode
+replaces that SDK, as Xcode 27.3 did on 2026-12-15
+([fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22)).
 
 Recheck the latest stable releases when implementation begins and during planned
 toolchain upgrades. Update the minimum to that verified stable macOS release;
@@ -458,6 +459,10 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
 - Before rebuilding a changed helper, turn background updates off in Settings and
   save, so Service Management unregisters the old embedded service. Re-enable it
   after launching the new build. Release upgrade/relocation behavior is not yet accepted.
+- Before the first native check of `Kite.app` on a Mac that has run
+  `Aerostat.app`: in Aerostat, turn off background updates and Open at Login,
+  quit it and delete it, then open Kite. The two share their identifiers, so a
+  registration Aerostat left could answer in Kite's place.
 - Native helper/UI acceptance: inspect the signed running app and use its Settings;
   record each actual scenario in `Docs/VALIDATION.md` and issue #1.
 - Automated GitHub checks: none yet. No runner with the required macOS 27.3,
@@ -514,9 +519,9 @@ him.
     which pass to the selected Xcode.
   - To recover: reinstall Xcode 27.3 from Apple, then run
     `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
-- **macOS:** `log`, `sw_vers`, `hiutil` and `/usr/bin/env`, all in `/usr/bin`.
-  For releases, also `codesign`, `security` and `ditto` in `/usr/bin`, and
-  `spctl` in `/usr/sbin`.
+- **macOS:** `log`, `sw_vers`, `hiutil`, `env`, `xcode-select` and `xcrun`, all
+  in `/usr/bin`. For releases, also `codesign`, `security` and `ditto` in
+  `/usr/bin`, and `spctl` in `/usr/sbin`.
   - There's nothing to install.
   - If one is missing or broken, stop and tell Ryan, since repairing macOS is
     his.
