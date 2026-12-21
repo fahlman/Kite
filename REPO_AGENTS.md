@@ -430,18 +430,6 @@ before either kind. A light check waits until no reservation there is active. A
 hands-off check also needs its own reservation, and one that needs Ryan is
 booked with him.
 
-**Until fahlman/Kite#23 lands.** This Mac has only Xcode 27.3 and its macOS 27.3
-SDK, while the project still names the 27.2 SDK. Select Xcode 27.3 where this
-file says 27.2, add `-sdk macosx27.3` to the **Build** and **Tests** commands,
-and record that override with the result. **Build and launch** can't pass the
-SDK, so for a screen check in a reservation, do its steps by hand: quit this
-checkout's running copy, build with the overridden **Build** command, and open
-the app from the same derived-data folder that build used. With the commands'
-default folder, that's
-`open -n .build/DerivedData/Build/Products/Debug/Kite.app`. With another
-folder, such as `.build/DerivedData-27.3`, put it in place of
-`.build/DerivedData`. Remove this paragraph when #23 lands.
-
 ## Build, test, and release commands
 
 Run from the task checkout with Xcode 27.3 selected (`xcode-select`), using its
