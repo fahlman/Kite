@@ -476,3 +476,28 @@ registering Kite Help at launch (`NSHelpManager`; SwiftUI can't register a
 book), and permission integration that SwiftUI does not expose. Help pages open
 by path with Carbon's `AHGotoPage` (`Kite/Services/AppHelp.swift`), since
 SwiftUI and AppKit open Help only by anchor. No Dock icon is intentional.
+
+### Tools and where they live
+
+The commands in this file need these tools. Steps marked Ryan's need his
+password, sign-in or keys, and agents never do them for him.
+
+- **Xcode 27.3,** at `/Applications/Xcode.app` and selected with
+  `xcode-select`.
+  - It provides the macOS 27.3 SDK and `xcodebuild`, `swift`, `lldb` and `git`
+    (Apple Git). The commands and `script/build_and_run.swift` start them
+    through the `/usr/bin` commands or `xcrun`, which pass to the selected
+    Xcode.
+  - To recover: reinstall Xcode 27.3 from Apple, then run
+    `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
+- **macOS:** `log`, `sw_vers` and `/usr/bin/env`.
+  - There's nothing to install.
+  - If one is missing or broken, stop and tell Ryan, since repairing macOS is
+    his.
+- **Ryan's login keychain** holds the Apple Development signing identity for
+  team `PUT2KYMV2W`, which Debug builds sign with. Xcode's Accounts settings
+  hold the account that `-allowProvisioningUpdates` uses.
+  - Only Ryan recovers them, through Xcode's Accounts settings or the Apple
+    Developer website.
+  - Agents use them only through the commands here, and never create, export
+    or regenerate them.
