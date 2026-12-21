@@ -258,9 +258,11 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
   carries them in `Kite/Licenses/Sparkle License.txt`; replace that file when
   the pin moves.
 - It's off. `AppUpdater` starts Sparkle only when `Config/Kite.xcconfig` gives
-  both a feed address and a public key, and both are empty until Ryan's answers
-  on #16. They're set for Release builds only, so a development copy never
-  updates itself. While it's off, Kite shows nothing about new versions.
+  both a feed address and a public key, and both are empty for now. The address
+  waits for Ryan's answer on #16. He approved the key on 2026-12-21, to be made
+  once this feature is ready ([how](Docs/Releasing.md#kites-update-key)).
+  They're set for Release builds only, so a development copy never updates
+  itself. While it's off, Kite shows nothing about new versions.
 - Once it's on, the panel has **Check for App Updates…** between **Settings…**
   and **Quit Kite**, and Kite looks for a new version once a day
   (`SUEnableAutomaticChecks`). When it finds one, that row becomes
