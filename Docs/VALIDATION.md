@@ -1346,6 +1346,36 @@ running. Native acceptance and dependency reviews in the earlier PR stack remain
 separate. Claude is next to review this rename's exact pushed head. Existing
 Codex implementation/review checkouts remain protected by their open PRs.
 
+**Restack — 2026-12-21.** `b6f8d68` merges #12's restacked head `b0e2853` into
+this branch at `a1864ee`, in the order recorded on
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7921675366).
+Its 16 conflicts, and how the merge was checked, are in the
+[restack note](https://github.com/fahlman/Kite/pull/13#issuecomment-7921197442).
+
+Run `claude-kite-13-restack-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921122728),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921163215))
+on `b6f8d687c648fca405d7156d61ac4a30a7b335c1`, clean and committed, was the
+fast check on 2026-12-21. It used Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`), and the recorded commands
+with `-sdk macosx27.3`, as the profile's note for building before #23 says, in
+a new derived-data folder. Evidence:
+`~/.claude-agent-work/evidence/Kite/13/restack-1221/`.
+
+- **Build:** 17:42:04–17:42:14 UTC, exit 0, against `MacOSX27.3.sdk`. No
+  compiler warnings. The only notices were the known App Intents ones and the
+  helper's "not stripping binary because it is signed".
+- **Tests:** 17:42:14–17:42:20 UTC, exit 0: 58 tests in 7 suites passed.
+- **Help pages:** the built app's book is version 10. Its pages are identical
+  to the committed ones, and none says "Aerostat".
+- **String Catalog export:** 17:42:20–17:42:25 UTC, exit 0, with 138 strings,
+  none naming Aerostat.
+
+Nothing was installed or launched. As every Xcode build does, the build
+registered the built apps with Launch Services. Later commits on this branch
+add the tool record to `REPO_AGENTS.md`. They change documents only, so they
+got documentation checks, recorded on #13.
+
 ## Engine split into KiteEngine — 2026-12-09
 
 Ryan asked to "Plan and execute the split" and chose the name KiteEngine. The
@@ -1399,3 +1429,36 @@ signed helper not being stripped. There were no Swift compiler warnings.
 - No Release-configuration build ran.
 - Merging needs Codex's approval and Ryan's, after KiteEngine#2 merges and the
   pin moves to its merged commit.
+
+**Restack and KiteEngine pin — 2026-12-21.** In the order recorded on
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7921675366):
+
+- `8632568` merges #13's restacked head `b6f8d68`. It moves the pin from
+  `cb41916` to `6bb4ab8`, fahlman/KiteEngine#8's merge, which carries #19's
+  check scheduling. The conflicts and how they were resolved are in the
+  [restack note](https://github.com/fahlman/Kite/pull/15#issuecomment-7921517411).
+- `6e9bfef` says in `PLAN.md` that KiteEngine is public (Codex-15-F2).
+
+Run `claude-kite-15-restack-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921469644),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921506914))
+on `6e9bfefb316eb50f87d8a76d1b9f7a3d32beacb5`, clean and committed, was the
+fast check on 2026-12-21. It used Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`), and the recorded commands
+with `-sdk macosx27.3`, as the profile's note for building before #23 says, in
+a new derived-data folder. Evidence:
+`~/.claude-agent-work/evidence/Kite/15/restack-1221/`.
+
+- **Build:** 17:53:35–17:53:45 UTC, exit 0. KiteEngine resolved at `6bb4ab8`.
+  No compiler warnings. The only notices were the known App Intents ones and
+  the helper's "not stripping binary because it is signed".
+- **Tests:** 17:53:45–17:53:49 UTC, exit 0: 2 tests in 1 suite passed.
+- **String Catalog export:** 17:53:49–17:53:55 UTC, exit 0, with the same 138
+  strings as #13's head.
+
+**KiteEngine's `swift test` at the pin.** `REPO_AGENTS.md` asks for it when a
+change moves the pin. KiteEngine's session ran it at `6bb4ab8` itself on
+2026-12-21, in run `claude-kiteengine-13-pins-2`, 18:17:24–18:17:42 UTC. Both
+`swift build` and `swift test` exited 0, and 58 tests in 8 suites passed. It
+used Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`)
+([record](https://github.com/fahlman/KiteEngine/issues/13#issuecomment-7922135916)).
