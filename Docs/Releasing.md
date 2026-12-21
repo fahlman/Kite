@@ -27,11 +27,12 @@ release rules require.
   - The full check is on
     [#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7920040448).
 - **From Ryan** (the plan's questions 8 and 9):
-  - **The certificate:** the Developer ID Application certificate for team
+  - **The certificate:** a Developer ID Application certificate for team
     `PUT2KYMV2W`, in his login keychain. The current one expires on
-    2027-02-01, and signing after that needs a new one, which only he can make.
-    When there's more than one, the export must use the one that expires
-    last, or the script stops.
+    2027-02-01, and nothing can be signed after that without a new one, which
+    only he can make. So before the first run he's asked to make a new one,
+    and question 8 asks him to approve the certificate that signs Kite. Its
+    SHA-1 hash goes on the command line, and the script signs with no other.
   - **The two Developer ID profiles.** Xcode makes them during the export when
     his Apple account is signed in to Xcode. Otherwise he makes them on the
     Apple Developer website.
@@ -50,14 +51,21 @@ Package a release from `main` once the PR stack has merged. Use the clean,
 committed tree, with Xcode 27.3 selected:
 
 ```sh
-./script/package_release.swift --notarize <keychain-profile>
+./script/package_release.swift --identity <certificate-SHA-1> --notarize <keychain-profile>
 ```
+
+`<certificate-SHA-1>` is the approved certificate's SHA-1 hash, as
+`security find-identity -v -p codesigning` lists it.
 
 The script does six things, and stops at the first step that fails:
 
-1. **Checks first.** It stops unless every change is committed. It also needs
-   a valid Developer ID Application identity for team `PUT2KYMV2W` in the
-   keychain, and the notarytool profile has to work.
+1. **Checks first.** It stops unless every change is committed, new files
+   included.
+   - The approved certificate has to be a valid Developer ID Application
+     identity for team `PUT2KYMV2W` in the keychain.
+   - The export signs with the newest one, so the approved certificate has to
+     expire after every other. If any one's expiry can't be read, it stops.
+   - The notarytool profile has to work.
 2. **Archives** the Release configuration into a new build folder,
    `~/Library/Caches/Kite/Package.*`. It keeps that folder and prints its
    path.
@@ -65,8 +73,8 @@ The script does six things, and stops at the first step that fails:
    signing (`-allowProvisioningUpdates`).
 4. **Checks the app and the helper:**
    - Each passes a strict signature check.
-   - Each is signed with the keychain's newest Developer ID Application
-     certificate, with the hardened runtime and a secure timestamp.
+   - Each is signed with the approved certificate, with the hardened runtime
+     and a secure timestamp.
    - Each carries exactly the entitlements in `Config/Kite.entitlements` or
      `Config/KiteHelper.entitlements`, plus the two identifiers its profile
      adds. So there's no debugging entitlement and no sandbox exception that
@@ -75,10 +83,15 @@ The script does six things, and stops at the first step that fails:
 5. **Notarizes.** It submits the app to Apple's notary service and waits up to
    an hour for "Accepted". Then it staples and validates the ticket, and
    requires Gatekeeper to report `Notarized Developer ID`.
-6. **Writes the release files.** It checks that the checkout didn't change,
-   then writes `dist/releases/Kite-X.Y.Z-macOS-arm64.zip` and its `.sha256`.
-   It never replaces existing release files. Its last lines name the commit,
-   the version, the certificate and the files, for the release record.
+6. **Writes the release files.** It checks that the checkout didn't change.
+   - It writes the ZIP and its `.sha256` in a new private folder in
+     `dist/releases`. Then it moves them to
+     `dist/releases/Kite-X.Y.Z-macOS-arm64.zip` and its `.sha256`, with a
+     move that never replaces a file.
+   - If either name is taken, it stops and leaves its new files in that
+     folder, so a ZIP never appears without its own checksum.
+   - Its last lines name the commit, the version, the certificate and the
+     files, for the release record.
 
 If notarization fails, stop. Keep the script's output and Apple's log
 (`xcrun notarytool log <submission-id> --keychain-profile <keychain-profile>`),

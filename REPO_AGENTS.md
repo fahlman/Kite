@@ -463,14 +463,16 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
 - Automated GitHub checks: none yet. No runner with the required macOS 27.3,
   Xcode 27.3 and its Swift 6.4.4, and development signing has been configured. Local
   commands are required; do not pretend an older hosted image covers this baseline.
-- Release package: `./script/package_release.swift --notarize <keychain-profile>`.
-  - It archives the Release app and exports it with Developer ID signing. It
-    then notarizes and staples it, and writes
-    `dist/releases/Kite-X.Y.Z-macOS-arm64.zip` and its `.sha256`.
+- Release package:
+  `./script/package_release.swift --identity <certificate-SHA-1> --notarize <keychain-profile>`.
+  - It archives the Release app and exports it with Developer ID signing, by
+    the certificate Ryan approved and no other. It then notarizes and staples
+    it, and writes `dist/releases/Kite-X.Y.Z-macOS-arm64.zip` and its
+    `.sha256`.
   - It publishes nothing.
   - `Docs/Releasing.md` says what it checks and what it needs from Ryan.
-  - Run it only after his answers to #16's questions 8 and 9, in a Mac time
-    booked with the manager.
+  - Run it only after his answers on the certificate and to #16's questions 8
+    and 9, in a Mac time booked with the manager.
   - No publication process or release is approved. Developer ID signing and
     notarization still require acceptance.
 
