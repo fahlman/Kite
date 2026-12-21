@@ -309,7 +309,9 @@ Show unconfigured, checking, up-to-date, preview, partial failure, paused, and
 error states as appropriate. Include last check and actual update times,
 configured names/types, current observed addresses with freshness, **Check Now**,
 **Settings…**, and **Quit Kite**. Never turn a stale success into an unqualified
-up-to-date claim. Use text and accessible symbols as well as color.
+up-to-date claim. While checks are held, by a problem with the token or by a
+service's wait, keep giving that reason however old the last result is. Use text
+and accessible symbols as well as color.
 
 Settings holds settings and status. Explanations, including privacy, live in
 Kite Help, an Apple Help Book that Tips shows. The panel, each Settings tab

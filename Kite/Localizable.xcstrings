@@ -209,9 +209,6 @@
         }
       }
     },
-    "Cloudflare asked us to wait. Checks will resume after its cooldown." : {
-
-    },
     "Cloudflare rejected the token or its permissions. Check access to this zone." : {
 
     },
@@ -380,6 +377,9 @@
 
     },
     "Keep updating when Kite is closed" : {
+
+    },
+    "Kite was asked to slow down. Checks resume when the wait is over." : {
 
     },
     "Last actual update" : {

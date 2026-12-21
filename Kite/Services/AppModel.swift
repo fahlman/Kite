@@ -34,14 +34,14 @@ final class AppModel {
     /// A check or a token test is running.
     var isChecking: Bool { checksRunning > 0 || testingToken }
     var isHistorical: Bool {
-        (registration == .enabled && helperReply == nil)
-        || status.configurationRevision != configuration.revision || status.lastCheck == nil
-        || Date().timeIntervalSince(status.lastCheck ?? .distantPast) > Double(configuration.updateIntervalSeconds + 60)
+        (registration == .enabled && helperReply == nil) || status.isHistorical(for: configuration)
     }
     var summary: LocalizedStringResource {
         if isChecking { return "Checking your connection…" }
         if let problem { return problem }
-        if needsSetup, configuration.records.isEmpty { return "Ready to set up" }
+        if needsSetup { return configuration.records.isEmpty ? "Ready to set up" : DDNSError.missingToken.message }
+        // Before "waiting", because no check is coming until this ends (fahlman/Kite#33).
+        if let reason = status.holdReason(for: configuration) { return reason.message }
         if isHistorical { return "Waiting for a fresh check" }
         return status.summary.message
     }

@@ -101,7 +101,7 @@ private struct DiagnosticsSettings: View {
                     }.accessibilityElement(children: .combine)
                 }
             }
-            Button("Refresh Status") { Task { await model.refresh() } }
+            Button("Refresh Status") { Task { await model.refresh(); announce(model.summary) } }
         }.formStyle(.grouped)
         .settingsHelp(.diagnostics)
     }

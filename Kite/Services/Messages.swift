@@ -23,7 +23,7 @@ extension DDNSError {
         case .identityChanged: "The DNS record changed during this check. No further changes were made."
         case .authentication: "Cloudflare rejected the token or its permissions. Check access to this zone."
         case .http: "The service returned an error. If this continues, check your settings."
-        case .rateLimited: "Cloudflare asked us to wait. Checks will resume after its cooldown."
+        case .rateLimited: "Kite was asked to slow down. Checks resume when the wait is over."
         case .networkChanged: "The connection changed. Waiting for a fresh check."
         case .timeout: "The check exceeded its time limit."
         case .helperUnavailable: "Background updates are enabled, but the helper is not responding."
