@@ -1541,3 +1541,10 @@ registered the built apps with Launch Services. KiteEngine's `swift test` at
 fahlman/KiteEngine#10's head `f0e68e9`, where it passed 58 tests in 8 suites
 under Xcode 27.3. KiteEngine's pre-tag run (fahlman/KiteEngine#13) runs it
 again on the tag commit.
+
+**KiteEngine's `swift test` at the pin.** `REPO_AGENTS.md` asks for it when a
+change moves the pin. KiteEngine's session ran it at `ac1fec3` itself on
+2026-12-21, in run `claude-kiteengine-13-pins-2`, 18:17:24–18:17:42 UTC. Both
+`swift build` and `swift test` exited 0, and 58 tests in 8 suites passed. It
+used Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`)
+([record](https://github.com/fahlman/KiteEngine/issues/13#issuecomment-7922135916)).
