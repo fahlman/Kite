@@ -509,9 +509,21 @@ moves that pin, also run KiteEngine's `swift test` at the pinned commit (see its
   number, the launch registers the new helper itself. Release upgrade/relocation
   behavior is not yet accepted.
 - Before the first native check of `Kite.app` on a Mac that has run
-  `Aerostat.app`: in Aerostat, turn off background updates and Open at Login,
-  quit it and delete it, then open Kite. The two share their identifiers, so a
-  registration Aerostat left could answer in Kite's place.
+  `Aerostat.app`, make sure nothing of Aerostat's is still registered. The two
+  share their identifiers, so a registration Aerostat left could answer in
+  Kite's place. Delete no copy of Aerostat: that needs Ryan's explicit OK for
+  that copy.
+  1. If Aerostat is still there, open its Settings ▸ Updates. Turn off **Open at
+     Login**, which applies at once. Turn off **Keep updating when Aerostat is
+     closed** and click **Save Changes**; only the save unregisters the helper.
+  2. Go on once that tab says "Updates run while Aerostat is open." Then quit
+     Aerostat.
+  3. Whether or not Aerostat was there, run
+     `launchctl print gui/$UID/com.fahlsing.DDNS.Helper`. It must answer "Could
+     not find service". System Settings ▸ General ▸ Login Items must show no
+     Aerostat either.
+  4. If step 2 or 3 shows anything else, the native check isn't clean. Leave
+     everything in place, record what you saw in issue #1 and ask Ryan.
 - Native helper/UI acceptance: inspect the signed running app and use its Settings;
   record each actual scenario in `Docs/VALIDATION.md` and issue #1.
 - Automated GitHub checks: none yet. No runner with the required macOS 27.3,
@@ -571,8 +583,8 @@ him.
   - To recover: reinstall Xcode 27.3 from Apple, then run
     `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
 - **macOS:** `log`, `sw_vers`, `hiutil`, `env`, `xcode-select` and `xcrun`, all
-  in `/usr/bin`. For releases, also `codesign`, `security` and `ditto` in
-  `/usr/bin`, and `spctl` in `/usr/sbin`.
+  in `/usr/bin`, and `launchctl` in `/bin`. For releases, also `codesign`,
+  `security` and `ditto` in `/usr/bin`, and `spctl` in `/usr/sbin`.
   - There's nothing to install.
   - If one is missing or broken, stop and tell Ryan, since repairing macOS is
     his.
