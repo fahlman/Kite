@@ -12,7 +12,7 @@
 // the notarytool keychain profile named on the command line, and the script never reads them. The build folder stays
 // in ~/Library/Caches/Kite/Package.*, and existing release files are never replaced.
 //
-// Usage: ./script/package_release.swift --identity CERTIFICATE_SHA1 --app-profile UUID --helper-profile UUID
+// Usage: ./Scripts/package-release.swift --identity CERTIFICATE_SHA1 --app-profile UUID --helper-profile UUID
 //                                       --notarize KEYCHAIN_PROFILE
 import CryptoKit
 import Foundation
@@ -104,7 +104,7 @@ func releaseOptions(_ arguments: [String])
 }
 
 let usage = """
-    Usage: ./script/package_release.swift --identity CERTIFICATE_SHA1 --app-profile UUID --helper-profile UUID \
+    Usage: ./Scripts/package-release.swift --identity CERTIFICATE_SHA1 --app-profile UUID --helper-profile UUID \
     --notarize KEYCHAIN_PROFILE
     """
 let arguments = Array(CommandLine.arguments.dropFirst())

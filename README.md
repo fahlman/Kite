@@ -17,7 +17,7 @@ KiteEngine package (`fahlman/KiteEngine`), and
 stays off in development builds.
 
 ```sh
-./script/build_and_run.swift --verify
+./Scripts/build-and-run.swift --verify
 xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test
 ```
 
