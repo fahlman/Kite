@@ -29,7 +29,8 @@ release rules require.
     [#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7920040448).
 - **An update feed and its public key,** in `Config/Kite.xcconfig`. A copy
   released without them could never update itself, so the script refuses to
-  package one. They're the plan's questions 3 and 9.
+  package one. The feed's address is the plan's question 3. The key is approved
+  but not made ([Kite's update key](#kites-update-key)).
 - **From Ryan** (the plan's questions 8 and 9):
   - **The certificate:** a Developer ID Application certificate for team
     `PUT2KYMV2W`, in his login keychain. The current one expires on
@@ -125,11 +126,39 @@ with its commit, command and result, in #16 or the release's own issue.
 It's the build number of both the app and its helper. Sparkle compares it to
 find a newer version, and Kite registers its helper again when it changes.
 
+## Kite's update key
+
+Sparkle accepts an update only if it's signed with the private half of the key
+whose public half is in the installed app. On 2026-12-21 Ryan approved one such
+key for each app that uses Sparkle, made when the app's update feature is ready,
+without asking him each time. For Kite, ready means that the Sparkle change is
+built, tested and approved in review. The approval covers no certificate,
+profile, notarization credential or publishing.
+
+An agent makes the key, once, with `generate_keys` from the Sparkle release that
+Kite pins:
+
+1. **Look first:** `generate_keys --account com.fahlsing.DDNS -p`. It must say
+   that there's no key. If there is one, or any other answer, stop and ask.
+2. **Make it:** `generate_keys --account com.fahlsing.DDNS`. It saves the
+   private half in Ryan's login keychain and prints only the public half, which
+   goes in `Config/Kite.xcconfig`.
+3. **Tell Ryan,** so he can back it up. If it's lost, installed copies can't
+   accept new updates.
+
+- **Always name the account.** Without `--account`, the tool uses one account
+  for every app, and shows the key it finds there as if it were Kite's.
+- **Never export, import, print, log or commit the private half.** The tool's
+  `-x` and `-f` options do the first two. The backup is Ryan's to make.
+- **Only Ryan answers a keychain prompt or types a password.** If one appears,
+  leave it and tell the coordinator.
+
 ## Not in place yet
 
 - **The update feed and its key.** Sparkle is built in but off (**App updates**
   in [REPO_AGENTS.md](../REPO_AGENTS.md)). It still needs:
-  - the feed's address and the key (#16, questions 3 and 9);
+  - the feed's address (#16, question 3);
+  - [Kite's update key](#kites-update-key);
   - a look at the panel's app-update row and Sparkle's windows on screen, which
     needs both of those;
   - a signed feed (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`),

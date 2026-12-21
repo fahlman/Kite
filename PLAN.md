@@ -725,7 +725,10 @@ Ryan approved doing the plan's work in its order
 That approval doesn't answer the plan's other questions, Sparkle's remaining
 decisions among them. Nor does it cover signing keys, notarization credentials,
 tag rulesets, tags, uploads, publishing or the update feed's address: each of
-those needs his own decision.
+those needs his own decision. He has made one of them: on the same day he
+approved one update key for each app that uses Sparkle, made when that app's
+update feature is ready
+([how Kite's is made](Docs/Releasing.md#kites-update-key)).
 
 Property lists, native preferences, modern macOS APIs, the five-minute default,
 the approved network modes and default, the MIT License, free pricing,
