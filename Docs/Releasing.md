@@ -30,6 +30,8 @@ release rules require.
   - **The certificate:** the Developer ID Application certificate for team
     `PUT2KYMV2W`, in his login keychain. The current one expires on
     2027-02-01, and signing after that needs a new one, which only he can make.
+    When there's more than one, the script signs with the one that expires
+    last.
   - **The two Developer ID profiles.** Xcode makes them during the export when
     his Apple account is signed in to Xcode. Otherwise he makes them on the
     Apple Developer website.
@@ -63,8 +65,8 @@ The script does six things, and stops at the first step that fails:
    signing (`-allowProvisioningUpdates`).
 4. **Checks the app and the helper:**
    - Each passes a strict signature check.
-   - Each is signed by the keychain's Developer ID identity, with the
-     hardened runtime and a secure timestamp.
+   - Each is signed with the keychain's newest Developer ID Application
+     certificate, with the hardened runtime and a secure timestamp.
    - Each carries exactly the entitlements in `Config/Kite.entitlements` or
      `Config/KiteHelper.entitlements`, plus the two identifiers its profile
      adds. So there's no debugging entitlement and no sandbox exception that
@@ -75,7 +77,8 @@ The script does six things, and stops at the first step that fails:
    requires Gatekeeper to report `Notarized Developer ID`.
 6. **Writes the release files.** It checks that the checkout didn't change,
    then writes `dist/releases/Kite-X.Y.Z-macOS-arm64.zip` and its `.sha256`.
-   It never replaces existing release files.
+   It never replaces existing release files. Its last lines name the commit,
+   the version, the certificate and the files, for the release record.
 
 If notarization fails, stop. Keep the script's output and Apple's log
 (`xcrun notarytool log <submission-id> --keychain-profile <keychain-profile>`),
@@ -91,6 +94,12 @@ one, because Sparkle compares build numbers.
 - **Sparkle and the update feed:** #16, questions 3, 7 and 9.
 - **The publish script,** with the release hold switch it reads before each
   write.
-- **A `refs/tags/v*` ruleset.** That's a repository setting, so it's Ryan's.
+- **The tags and their ruleset.**
+  - Kite's tags are annotated `X.Y.Z` tags with no `v`, like Tetris's tags
+    and KiteEngine's planned `0.1.0`. Each stays on the commit it was made on.
+  - A tag ruleset covering every tag (`~ALL`) keeps them from being deleted,
+    moved or force-updated. Chunksee has one like it, and KiteEngine plans
+    the same.
+  - That ruleset is a repository setting, so it's Ryan's.
 - **The release checks in #16's plan:** Ryan's look at the signed candidate,
   about 3 days running at login, and the update test.

@@ -92,8 +92,12 @@ func committedRevision() -> String {
 }
 let revision = committedRevision()
 
-// The SHA-1 hashes of this keychain's valid Developer ID Application identities for Kite's team. The export must sign
-// with one of them, so it can't fall back to some other certificate.
+/// A certificate's SHA-1 hash in uppercase hex, the form `security find-identity` prints.
+func sha1(of certificate: SecCertificate) -> String {
+    Insecure.SHA1.hash(data: SecCertificateCopyData(certificate) as Data).map { String(format: "%02X", $0) }.joined()
+}
+
+// The SHA-1 hashes of this keychain's valid Developer ID Application identities for Kite's team.
 let identities = capture("/usr/bin/security", ["find-identity", "-v", "-p", "codesigning"])
 let developerIDHashes = Set(identities.output.split(separator: "\n").compactMap { line -> String? in
     guard line.contains("\"Developer ID Application:"), line.contains("(\(team))\"") else { return nil }
@@ -102,6 +106,28 @@ let developerIDHashes = Set(identities.output.split(separator: "\n").compactMap 
 guard identities.status == 0, !developerIDHashes.isEmpty else {
     fail("No valid Developer ID Application identity for team \(team) is in the keychain.")
 }
+
+// The export must sign with the identity whose certificate expires last. Provisioning profiles name their
+// certificates, so when Ryan adds a new certificate, every later release moves to it at once and none goes out
+// under the older one by chance.
+var found: CFTypeRef?
+let certificateQuery: [String: Any] = [kSecClass as String: kSecClassCertificate,
+                                       kSecMatchLimit as String: kSecMatchLimitAll, kSecReturnRef as String: true]
+guard SecItemCopyMatching(certificateQuery as CFDictionary, &found) == errSecSuccess,
+      let keychainCertificates = found as? [SecCertificate]
+else { fail("Could not read the keychain's certificates.") }
+let expiries = Dictionary(keychainCertificates.compactMap { certificate -> (String, Date)? in
+    let hash = sha1(of: certificate)
+    guard developerIDHashes.contains(hash), let expiry = SecCertificateCopyNotValidAfterDate(certificate) else {
+        return nil
+    }
+    return (hash, expiry as Date)
+}) { first, _ in first }
+guard let newest = expiries.max(by: { $0.value < $1.value }) else {
+    fail("Could not read the certificate of this keychain's Developer ID Application identity.")
+}
+let signingHash = newest.key
+let signingExpiry = newest.value
 
 // Stop before the long build if the notarization profile is missing or its credentials don't work.
 let history = capture("/usr/bin/xcrun", ["notarytool", "history", "--keychain-profile", notaryProfile],
@@ -143,8 +169,8 @@ let app = exported.appending(path: "Kite.app")
 let helper = app.appending(path: "Contents/Library/Helpers/KiteHelper.app")
 run("/usr/bin/codesign", ["--verify", "--strict", "--deep", path(app)])
 
-/// Stops unless `bundle` is signed for release: by one of this keychain's Developer ID Application identities for
-/// Kite's team, with the hardened runtime, a secure timestamp and an embedded Developer ID provisioning profile,
+/// Stops unless `bundle` is signed for release: by the newest of this keychain's Developer ID Application certificates
+/// for Kite's team, with the hardened runtime, a secure timestamp and an embedded Developer ID provisioning profile,
 /// carrying exactly the entitlements in `declared`, and built for Apple silicon only.
 func checkRelease(_ bundle: URL, executable: String, declared: String) {
     let name = path(bundle)
@@ -160,9 +186,8 @@ func checkRelease(_ bundle: URL, executable: String, declared: String) {
         fail("\(name) isn't signed by team \(team).")
     }
     guard let leaf = (information[kSecCodeInfoCertificates as String] as? [SecCertificate])?.first,
-          developerIDHashes.contains(Insecure.SHA1.hash(data: SecCertificateCopyData(leaf) as Data)
-              .map { String(format: "%02X", $0) }.joined())
-    else { fail("\(name) isn't signed by this keychain's Developer ID Application identity.") }
+          sha1(of: leaf) == signingHash
+    else { fail("\(name) isn't signed with the newest Developer ID Application certificate, \(signingHash).") }
     let flags = information[kSecCodeInfoFlags as String] as? UInt32 ?? 0
     guard flags & SecCodeSignatureFlags.runtime.rawValue != 0 else { fail("\(name) lacks the hardened runtime.") }
     guard information[kSecCodeInfoTimestamp as String] is Date else { fail("\(name) has no secure timestamp.") }
@@ -260,6 +285,7 @@ do {
 }
 say("""
     Kite \(version) (build \(buildNumber)) from \(revision): Developer ID signed, notarized and stapled.
+    Certificate: \(signingHash), valid until \(signingExpiry.formatted(.iso8601))
     App: \(path(app))
     ZIP: \(path(zip))
     SHA-256: \(path(checksum))
