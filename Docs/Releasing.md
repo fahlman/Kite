@@ -23,8 +23,7 @@ release rules require.
     so each needs a Developer ID profile.
   - The release is archived and then exported with the `developer-id` method,
     which embeds the profiles.
-  - Their App Group, App Sandbox and launch agent need no profile, and neither
-    does the sandbox exception that lets the app reach Sparkle's installer.
+  - Their App Group, App Sandbox and launch agent need no profile.
   - The full check is on
     [#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7920040448).
 - **An update feed and its public key,** in `Config/Kite.xcconfig`. A copy
@@ -98,7 +97,7 @@ The script does six things, and stops at the first step that fails:
      approved certificate, the hardened runtime and a secure timestamp. They
      arrive with no one's signature, and an ordinary build signs only the
      framework.
-   - The app has an update feed and a public key.
+   - The app has an update feed and a public key, and lets Sparkle install.
 5. **Notarizes.** It submits the app to Apple's notary service and waits up to
    an hour for "Accepted". Then it staples and validates the ticket, and
    requires Gatekeeper to report `Notarized Developer ID`.
@@ -132,8 +131,9 @@ Sparkle accepts an update only if it's signed with the private half of the key
 whose public half is in the installed app. On 2026-12-21 Ryan approved one such
 key for each app that uses Sparkle, made when the app's update feature is ready,
 without asking him each time. For Kite, ready means that the Sparkle change is
-built, tested and approved in review. The approval covers no certificate,
-profile, notarization credential or publishing.
+built, tested and approved in review, and that Ryan has approved
+[letting Sparkle install](#not-in-place-yet). The approval of the key covers no
+certificate, profile, notarization credential or publishing.
 
 An agent makes the key, once, with `generate_keys` from the Sparkle release that
 Kite pins:
@@ -158,9 +158,13 @@ Kite pins:
 - **The update feed and its key.** Sparkle is built in but off (**App updates**
   in [REPO_AGENTS.md](../REPO_AGENTS.md)). It still needs:
   - the feed's address (#16, question 3);
+  - Ryan's approval for Sparkle to install updates, which means Sparkle's
+    launcher service and two sandbox exceptions (**App updates** in
+    [REPO_AGENTS.md](../REPO_AGENTS.md)). Until then the script refuses every
+    build, because the app couldn't update itself;
   - [Kite's update key](#kites-update-key);
   - a look at the panel's app-update row and Sparkle's windows on screen, which
-    needs both of those;
+    needs all of those;
   - a signed feed (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`),
     which comes with the publish script, since that script writes the feed;
   - Kite Help's privacy page and the README, which say what Kite contacts, to

@@ -8,8 +8,15 @@ import KiteCore
     private static let key = Data(count: 32).base64EncodedString()
     private static let feed = "https://example.com/appcast.xml"
 
-    @Test func aFeedAndAKeyTurnUpdatesOn() {
-        #expect(AppUpdateSettings.areComplete(in: ["SUFeedURL": Self.feed, "SUPublicEDKey": Self.key]))
+    @Test func aFeedAKeyAndTheInstallerTurnUpdatesOn() {
+        #expect(AppUpdateSettings.areComplete(in: Self.info(["SUFeedURL": Self.feed, "SUPublicEDKey": Self.key])))
+    }
+
+    /// Kite would offer an update and then fail to install it.
+    @Test(arguments: [false, nil] as [Bool?])
+    func withoutTheInstallerTheyStayOff(installer: Bool?) {
+        let complete = ["SUFeedURL": Self.feed, "SUPublicEDKey": Self.key]
+        #expect(!AppUpdateSettings.areComplete(in: Self.info(complete, installer: installer)))
     }
 
     /// The empty settings leave "https://" and no key in the Info.plist.
@@ -25,7 +32,13 @@ import KiteCore
         [:],
     ])
     func anythingLessKeepsThemOff(info: [String: String]) {
-        #expect(!AppUpdateSettings.areComplete(in: info))
+        #expect(!AppUpdateSettings.areComplete(in: Self.info(info)))
+    }
+
+    private static func info(_ values: [String: String], installer: Bool? = true) -> [String: Any] {
+        var info: [String: Any] = values
+        info["SUEnableInstallerLauncherService"] = installer
+        return info
     }
 
     /// Kite looks for a new version each day without asking first, which Sparkle would do at the
@@ -38,14 +51,14 @@ import KiteCore
         #expect(info["SUScheduledCheckInterval"] == nil)
     }
 
-    /// A sandboxed app can't replace itself. Sparkle's launcher service does that, and the app
-    /// reaches its installer through two service names made from the app's identifier.
-    @Test func theSandboxLetsSparkleInstall() throws {
+    /// A sandboxed app can't replace itself. Sparkle would do it outside the sandbox, and that needs
+    /// Ryan's approval, which he hasn't been asked for yet (fahlman/Kite#16). Until then nothing in
+    /// Kite's sandbox changes for updates.
+    @Test func theSandboxDoesNotLetSparkleInstallYet() throws {
         let info = try ConfigFolder.propertyList("Kite-Info.plist")
-        #expect(info["SUEnableInstallerLauncherService"] as? Bool == true)
+        #expect(info["SUEnableInstallerLauncherService"] == nil)
         let entitlements = try ConfigFolder.propertyList("Kite.entitlements")
-        let services = entitlements["com.apple.security.temporary-exception.mach-lookup.global-name"] as? [String]
-        #expect(services == [AppIdentity.app + "-spks", AppIdentity.app + "-spki"])
+        #expect(entitlements["com.apple.security.temporary-exception.mach-lookup.global-name"] == nil)
     }
 
     /// The app compares its own build number to know whether the helper changed, so both must

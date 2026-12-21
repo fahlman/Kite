@@ -5,8 +5,8 @@ import Sparkle
 import KiteCore
 
 /// Updates installed copies of Kite, through Sparkle and its standard windows (fahlman/Kite#16).
-/// It's off until `Config/Kite.xcconfig` names a feed and a key. Then Sparkle isn't started, and
-/// the panel shows nothing about new versions.
+/// It's off until `AppUpdateSettings` finds all it needs. While it's off, Sparkle isn't started,
+/// and the panel shows nothing about new versions.
 @MainActor @Observable
 final class AppUpdater: NSObject {
     /// Whether Kite can look for new versions of itself.

@@ -10,11 +10,6 @@
 	</array>
 	<key>com.apple.security.network.client</key>
 	<true/>
-	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
-	<array>
-		<string>com.fahlsing.DDNS-spks</string>
-		<string>com.fahlsing.DDNS-spki</string>
-	</array>
 	<key>keychain-access-groups</key>
 	<array>
 		<string>PUT2KYMV2W.com.fahlsing.DDNS</string>
