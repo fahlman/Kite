@@ -168,8 +168,9 @@ newer stable Xcode.
 
 **SDK.** The project sets `SDKROOT = macosx`, Xcode's default, which names no
 version: each Xcode includes one macOS SDK, so the recorded Xcode decides it. A
-versioned setting stopped every build on 2026-12-15, when Xcode 27.3 replaced
-the 27.2 SDK ([fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22)).
+versioned setting needs an SDK override on every build once a newer Xcode
+replaces that SDK, as Xcode 27.3 did on 2026-12-15
+([fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22)).
 
 Recheck the latest stable releases when implementation begins and during planned
 toolchain upgrades. Update the minimum to that verified stable macOS release;
@@ -495,17 +496,21 @@ moves that pin, also run KiteEngine's `swift test` at the pinned commit (see its
   embedded service. Re-enable it after launching the new build. With a new build
   number, the launch registers the new helper itself. Release upgrade/relocation
   behavior is not yet accepted.
+- Before the first native check of `Kite.app` on a Mac that has run
+  `Aerostat.app`: in Aerostat, turn off background updates and Open at Login,
+  quit it and delete it, then open Kite. The two share their identifiers, so a
+  registration Aerostat left could answer in Kite's place.
 - Native helper/UI acceptance: inspect the signed running app and use its Settings;
   record each actual scenario in `Docs/VALIDATION.md` and issue #1.
 - Automated GitHub checks: none yet. No runner with the required macOS 27.3,
   Xcode 27.3 and its Swift 6.4.4, and development signing has been configured. Local
   commands are required; do not pretend an older hosted image covers this baseline.
 - Release package:
-  `./script/package_release.swift --identity <certificate-SHA-1> --notarize <keychain-profile>`.
-  - It archives the Release app and exports it with Developer ID signing, by
-    the certificate Ryan approved and no other. It then notarizes and staples
-    it, and writes `dist/releases/Kite-X.Y.Z-macOS-arm64.zip` and its
-    `.sha256`.
+  `./script/package_release.swift --identity <certificate-SHA-1> --app-profile <UUID> --helper-profile <UUID> --notarize <keychain-profile>`.
+  - It archives the Release app from a new clone of the commit, and exports it
+    with the Developer ID certificate and the two profiles Ryan approved. It
+    then notarizes and staples it, and writes the ZIP and its `.sha256` in
+    `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
   - It publishes nothing.
   - It refuses a build that couldn't update itself, for want of a feed address
     or a key.
@@ -553,9 +558,9 @@ him.
     which pass to the selected Xcode.
   - To recover: reinstall Xcode 27.3 from Apple, then run
     `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
-- **macOS:** `log`, `sw_vers`, `hiutil` and `/usr/bin/env`, all in `/usr/bin`.
-  For releases, also `codesign`, `security` and `ditto` in `/usr/bin`, and
-  `spctl` in `/usr/sbin`.
+- **macOS:** `log`, `sw_vers`, `hiutil`, `env`, `xcode-select` and `xcrun`, all
+  in `/usr/bin`. For releases, also `codesign`, `security` and `ditto` in
+  `/usr/bin`, and `spctl` in `/usr/sbin`.
   - There's nothing to install.
   - If one is missing or broken, stop and tell Ryan, since repairing macOS is
     his.
@@ -563,9 +568,12 @@ him.
   `PUT2KYMV2W`: the Apple Development identity that Debug builds sign with,
   and the Developer ID Application identity for releases. Once he sets it up,
   it also holds the notarytool profile. Xcode's Accounts settings hold the
-  account that `-allowProvisioningUpdates` uses.
+  account that `-allowProvisioningUpdates` uses, and Xcode's
+  `~/Library/Developer/Xcode/UserData/Provisioning Profiles` holds the two
+  Developer ID provisioning profiles for releases, once he makes them.
   - Only Ryan recovers them. He gets the certificates back through Xcode's
-    Accounts settings or the Apple Developer website, and the profile with
+    Accounts settings or the Apple Developer website, the provisioning
+    profiles from that website, and the notarytool profile with
     `xcrun notarytool store-credentials`.
   - Agents use them only through the commands here, and never create, export
     or regenerate them.
