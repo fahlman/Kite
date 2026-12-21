@@ -550,11 +550,12 @@ Kite Help's Privacy page identifies ipify as the discovery service.
 
 ## Cloudflare API contract
 
-Use zone-scoped API tokens with DNS editing permission. Token testing is
-read-only: distinguish token validity, access to each configured zone/record,
-and confirmed permission for mutation. Reading records or obtaining an active
-token status alone must not be labeled proof of write permission. Never issue a
-DNS mutation just to test a credential or run a preview.
+Use zone-scoped API tokens with DNS editing permission. Accept user and account
+API tokens alike ([fahlman/Kite#9](https://github.com/fahlman/Kite/issues/9)):
+test a token by reading each configured record, because Cloudflare's own token
+test needs a different address for each kind. Token testing is read-only.
+Reading records must not be labeled proof of write permission. Never issue a DNS
+mutation just to test a credential or run a preview.
 
 For each enabled record:
 
