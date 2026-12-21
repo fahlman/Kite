@@ -1425,3 +1425,36 @@ signed helper not being stripped. There were no Swift compiler warnings.
 - No Release-configuration build ran.
 - Merging needs Codex's approval and Ryan's, after KiteEngine#2 merges and the
   pin moves to its merged commit.
+
+**Restack and KiteEngine pin — 2026-12-21.** In the order recorded on
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7921675366):
+
+- `8632568` merges #13's restacked head `b6f8d68`. It moves the pin from
+  `cb41916` to `6bb4ab8`, fahlman/KiteEngine#8's merge, which carries #19's
+  check scheduling. The conflicts and how they were resolved are in the
+  [restack note](https://github.com/fahlman/Kite/pull/15#issuecomment-7921517411).
+- `6e9bfef` says in `PLAN.md` that KiteEngine is public (Codex-15-F2).
+
+Run `claude-kite-15-restack-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921469644),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921506914))
+on `6e9bfefb316eb50f87d8a76d1b9f7a3d32beacb5`, clean and committed, was the
+fast check on 2026-12-21. It used Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`), and the recorded commands
+with `-sdk macosx27.3`, as the profile's note for building before #23 says, in
+a new derived-data folder. Evidence:
+`~/.claude-agent-work/evidence/Kite/15/restack-1221/`.
+
+- **Build:** 17:53:35–17:53:45 UTC, exit 0. KiteEngine resolved at `6bb4ab8`.
+  No compiler warnings. The only notices were the known App Intents ones and
+  the helper's "not stripping binary because it is signed".
+- **Tests:** 17:53:45–17:53:49 UTC, exit 0: 2 tests in 1 suite passed.
+- **String Catalog export:** 17:53:49–17:53:55 UTC, exit 0, with the same 138
+  strings as #13's head.
+
+**KiteEngine's `swift test` at the pin.** `REPO_AGENTS.md` asks for it when a
+change moves the pin. KiteEngine's session ran it at `6bb4ab8` itself on
+2026-12-21, in run `claude-kiteengine-13-pins-2`, 18:17:24–18:17:42 UTC. Both
+`swift build` and `swift test` exited 0, and 58 tests in 8 suites passed. It
+used Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`)
+([record](https://github.com/fahlman/KiteEngine/issues/13#issuecomment-7922135916)).
