@@ -38,8 +38,9 @@ on each Settings tab and in the record sheet opens the matching page.
 
 1. In **Cloudflare**, save a token scoped to DNS editing for your chosen zones.
    The tab's Help button opens Kite Help's token page, which links to
-   Cloudflare's own guide to creating API tokens. **Test Saved Token** checks validity and record access without changing DNS;
-   it does not prove editing permission.
+   Cloudflare's own guide to creating API tokens. User and account API tokens both work.
+   Once a record is saved, **Test Saved Token** checks that the token can read it, without
+   changing DNS; it does not prove editing permission.
 2. In **DNS Records**, add the zone ID, exact name and A or AAAA type of each
    existing record you want Kite to update.
 3. In **Updates**, choose an interval (five minutes by default). Enable **Dry run**
