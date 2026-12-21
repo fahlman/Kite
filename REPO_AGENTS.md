@@ -469,11 +469,11 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
   Xcode 27.3 and its Swift 6.4.4, and development signing has been configured. Local
   commands are required; do not pretend an older hosted image covers this baseline.
 - Release package:
-  `./script/package_release.swift --identity <certificate-SHA-1> --notarize <keychain-profile>`.
-  - It archives the Release app and exports it with Developer ID signing, by
-    the certificate Ryan approved and no other. It then notarizes and staples
-    it, and writes `dist/releases/Kite-X.Y.Z-macOS-arm64.zip` and its
-    `.sha256`.
+  `./script/package_release.swift --identity <certificate-SHA-1> --app-profile <UUID> --helper-profile <UUID> --notarize <keychain-profile>`.
+  - It archives the Release app from a new clone of the commit, and exports it
+    with the Developer ID certificate and the two profiles Ryan approved. It
+    then notarizes and staples it, and writes the ZIP and its `.sha256` in
+    `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
   - It publishes nothing.
   - `Docs/Releasing.md` says what it checks and what it needs from Ryan.
   - Run it only after his answers on the certificate and to #16's questions 8
@@ -529,9 +529,12 @@ him.
   `PUT2KYMV2W`: the Apple Development identity that Debug builds sign with,
   and the Developer ID Application identity for releases. Once he sets it up,
   it also holds the notarytool profile. Xcode's Accounts settings hold the
-  account that `-allowProvisioningUpdates` uses.
+  account that `-allowProvisioningUpdates` uses, and Xcode's
+  `~/Library/Developer/Xcode/UserData/Provisioning Profiles` holds the two
+  Developer ID provisioning profiles for releases, once he makes them.
   - Only Ryan recovers them. He gets the certificates back through Xcode's
-    Accounts settings or the Apple Developer website, and the profile with
+    Accounts settings or the Apple Developer website, the provisioning
+    profiles from that website, and the notarytool profile with
     `xcrun notarytool store-credentials`.
   - Agents use them only through the commands here, and never create, export
     or regenerate them.
