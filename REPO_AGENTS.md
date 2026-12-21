@@ -342,8 +342,9 @@ signing/provisioning, helper lifecycle, shared storage, and Keychain access.
 It uses Developer ID signing, hardened runtime, and notarization, with public
 GitHub releases. Ryan will decide whether those releases live in a separate
 download repository. Installed copies will update through Sparkle, tracked in
-[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). Exact release
-commands remain pending distribution acceptance and publication approval.
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). The packaging
+command is in `Docs/Releasing.md`. Publishing commands remain pending
+distribution acceptance and publication approval.
 
 ## Build, test, and release commands
 
@@ -377,8 +378,16 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
 - Automated GitHub checks: none yet. No runner with the required macOS 27.3,
   Xcode 27.3 and its Swift 6.4.4, and development signing has been configured. Local
   commands are required; do not pretend an older hosted image covers this baseline.
-- Release: no publication process or release is approved. Developer ID signing
-  and notarization still require acceptance.
+- Release package: `./script/package_release.swift --notarize <keychain-profile>`.
+  - It archives the Release app and exports it with Developer ID signing. It
+    then notarizes and staples it, and writes
+    `dist/releases/Kite-X.Y.Z-macOS-arm64.zip` and its `.sha256`.
+  - It publishes nothing.
+  - `Docs/Releasing.md` says what it checks and what it needs from Ryan.
+  - Run it only after his answers to #16's questions 8 and 9, in a Mac time
+    booked with the manager.
+  - No publication process or release is approved. Developer ID signing and
+    notarization still require acceptance.
 
 Before builds/tests, reread the shared reservation list and inspect automatic
 queues. Record every attempt and exact revision in issue #1 and/or
@@ -388,3 +397,44 @@ forward when the panel opens Settings (`Kite/Services/OwnBundle.swift`),
 registering Kite Help at launch (`NSHelpManager`; SwiftUI's `HelpLink` opens
 a book but can't register one), and permission integration that SwiftUI does
 not expose. No Dock icon is intentional.
+
+### Release paths and the hold switch
+
+As of 2026-12-21, nothing publishes a Kite release on its own. The repository
+has no GitHub workflow, and none of its scripts creates a tag, a release or an
+update feed.
+
+- **The only path:** a person with write access creating a tag or a release on
+  GitHub by hand. Agents never do that.
+- **The switch:** publishing will go through one script that reads a release
+  hold switch before each write
+  ([AgentGuidelines#56](https://github.com/fahlman/AgentGuidelines/pull/56)).
+  That script comes with the feed and publishing work on #16.
+- **Until then:** a hold is written, and it binds every path.
+
+### Tools and where they live
+
+The commands in this file and in `Docs/Releasing.md` need these tools. Steps
+marked Ryan's need his password, sign-in or keys, and agents never do them for
+him.
+
+- **Xcode 27.3,** at `/Applications/Xcode.app` and selected with
+  `xcode-select`.
+  - It provides `xcodebuild`, `swift`, `notarytool`, `stapler`, `lipo`, `lldb`
+    and `git` (Apple Git). The scripts start them through the `/usr/bin`
+    commands or `xcrun`, which pass to the selected Xcode.
+  - To recover: reinstall Xcode 27.3 from Apple, then run
+    `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
+- **macOS:** `codesign`, `spctl`, `security`, `ditto`, `log` and
+  `/usr/bin/env`.
+  - There's nothing to install.
+  - If one is missing or broken, stop and tell Ryan, since repairing macOS is
+    his.
+- **Ryan's login keychain** holds the signing identities and keys for team
+  `PUT2KYMV2W`, Developer ID Application included. Once he sets it up, it also
+  holds the notarytool profile.
+  - Only Ryan recovers them. He gets the certificates back through Xcode's
+    Accounts settings or the Apple Developer website, and the profile with
+    `xcrun notarytool store-credentials`.
+  - Agents use them only through the commands here, and never create, export
+    or regenerate them.
