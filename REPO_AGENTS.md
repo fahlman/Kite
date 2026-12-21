@@ -53,27 +53,34 @@ helper performs scheduled updates while the UI app is closed.
   not need to match it. Keep this technical identity stable across branding
   changes; internal Xcode project, module, target, and scheme names may also be
   independent of the display name.
-- Approved distribution channels: both GitHub Releases and the Mac App Store.
-- Approved pricing: **free through both channels**, including all planned
-  features. Do not add purchases, subscriptions, paid tiers, or trial/payment
-  flows to the planned app.
+- Approved distribution channel: **GitHub Releases only**. On 2026-12-13 Ryan
+  was asked whether Kite was still meant for the Mac App Store too, and he
+  answered "GitHub only". Installed copies are to update through Sparkle
+  ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16)).
+- Approved pricing: **free**, including all planned features. Do not add
+  purchases, subscriptions, paid tiers, or trial/payment flows to the planned
+  app.
 - Approved signing owner/team: **Ryan Fahlsing (`PUT2KYMV2W`)**. Set
-  `DEVELOPMENT_TEAM = PUT2KYMV2W` for development and both distribution channels.
+  `DEVELOPMENT_TEAM = PUT2KYMV2W` for development and distribution.
 - Derive helper, App Group, Keychain, and Mach-service identifiers from the
   approved app identity and team during bootstrap. The plan selects an App Group
   container and shared Keychain access; verify exact entitlements and access in
   the signed prototype. Development profiles for both executable identities are registered and verified.
-  Both distribution signing configurations still require acceptance.
-  Use App Sandbox with minimal capabilities in both builds. The Mac App Store
-  build cannot resolve a capability problem by disabling its sandbox; bring any
-  demonstrated design constraint back to Ryan.
+  The Developer ID distribution signing configuration still requires acceptance.
+  Use App Sandbox with minimal capabilities. Don't resolve a capability problem
+  by disabling the sandbox; bring any demonstrated design constraint back to
+  Ryan.
 - Approved licensing choice: the **MIT License**, in `LICENSE` with the line
   "Copyright (c) 2026 Ryan Fahlsing". Ryan chose it on 2026-12-13
   ([fahlman/Kite#20](https://github.com/fahlman/Kite/issues/20)), replacing his
   earlier choice of no open-source license. Making the repository public follows
   the separate steps in that issue. The app stays free to download and use.
-- No third-party dependencies have been selected. Kite's one package,
-  KiteEngine, is Ryan's own (see Architecture and ownership).
+- The development build uses no third-party dependency. Its one package,
+  KiteEngine, is Ryan's own (see Architecture and ownership). Installed copies
+  are planned to update through the third-party Sparkle updater, tracked in
+  [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). How it's added,
+  its version, feed, signing key and interface are all still decisions under
+  that issue.
 
 The plan records the naming review, the rejected names, and supporting sources.
 Kite is an independent product name: describe Cloudflare compatibility
@@ -86,7 +93,7 @@ The name does not change the approved `com.fahlsing.DDNS` bundle identifier.
 If Ryan chooses a separate download repository, confirm its name before
 creating it. Issue fahlman/Kite#3 records the naming decisions; its earlier
 Aerostat checks do not establish availability of Kite. The official name search
-and App Store Connect reservation remain before-public-release work.
+remains before-public-release work.
 
 ## Native macOS requirements
 
@@ -127,8 +134,8 @@ minimum deployment target. The current minimum is macOS 27.2.1, on Apple Silicon
 the KiteEngine package. Build the app with a tracked `.xcodeproj`; the standalone
 KiteEngine package holds the shared engine and its tests, but must not replace
 the app's Xcode project. Build with the
-Swift compiler that comes with the recorded Xcode (see the compiler exception
-below) in Swift 6 language mode. Use APIs available at the recorded
+Swift compiler that comes with the recorded Xcode (see **Compiler** below) in
+Swift 6 language mode. Use APIs available at the recorded
 minimum directly; do not add older-OS compatibility branches, availability
 fallbacks, or back-deployment shims. Do not use beta APIs.
 
@@ -152,15 +159,11 @@ list Xcode 27.2 with the macOS 27.2 SDK; the newer listed 27.3 release is a beta
 Apple's [release list](https://support.apple.com/en-us/100100) identifies macOS
 27.2.1 as the current stable macOS release at this inspection.
 
-**Compiler exception.** Kite builds with the Swift compiler that comes with the
-recorded Xcode, Apple Swift 6.4.2 with Xcode 27.2, and not with a newer Swift.org
-toolchain, even though the shared rules ask for the newest Swift release.
-Swift.org's [package installer page](https://www.swift.org/install/macos/package_installer/)
-says App Store submissions must be built with the Swift that ships inside Xcode,
-and the Mac App Store is an approved channel. Ryan decided this on 2026-12-05
-([fahlman/Kite#2](https://github.com/fahlman/Kite/pull/2#issuecomment-7433981067)).
-Don't select a toolchain with `-toolchain` or `TOOLCHAINS`; a compiler upgrade
-comes with a newer stable Xcode.
+**Compiler.** Kite builds with the Swift compiler that comes with the recorded
+Xcode, Apple Swift 6.4.2 with Xcode 27.2, as the shared rules in `AGENTS.md`
+(section 1) require for a project that builds a Mac app. Don't select a
+toolchain with `-toolchain` or `TOOLCHAINS`; a compiler upgrade comes with a
+newer stable Xcode.
 
 Recheck the latest stable releases when implementation begins and during planned
 toolchain upgrades. Update the minimum to that verified stable macOS release;
@@ -179,13 +182,15 @@ engine is the `KiteEngine` module from the public package `fahlman/KiteEngine`
 an exact commit. Ryan split it out on 2026-12-09 so other Mac apps can use the
 engine without Kite's menu bar design. Its own tests, including the
 cross-process lock test, run in that repository.
-No third-party runtime or build dependencies are selected. Shared data lives
+The development build uses no third-party runtime or build dependency; the
+planned Sparkle updater stays pending under
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). Shared data lives
 in the FileManager-resolved App Group's Application Support directory. Derive
 the Mac App Group as `PUT2KYMV2W.com.fahlsing.DDNS.shared`, shared Keychain
 group `PUT2KYMV2W.com.fahlsing.DDNS`, helper identifier
 `com.fahlsing.DDNS.Helper`, and Mach service
 `PUT2KYMV2W.com.fahlsing.DDNS.shared.helper`. Development-signed shared access and authenticated IPC were verified; release
-signing and cross-channel replacement remain pending. The existing
+signing remains pending. The existing
 `Library/Application Support/DDNS` directory inside the App Group is retained
 so a name change does not discard configuration or status. The Help Book's
 identifier also remains `com.fahlsing.DDNS.help`.
@@ -327,13 +332,12 @@ shared storage, unattended Keychain access, and native network recognition with
 its permissions. Verify the actual API update payload and platform behavior
 during implementation; a plan is not test evidence.
 
-Use one codebase and the same DDNS features for both distribution channels.
-Validate each channel's signing/provisioning, helper lifecycle, shared storage,
-and Keychain access, including replacement between channels. Direct downloads
-use Developer ID signing, hardened runtime, and notarization, with public GitHub
-releases. Ryan will decide whether those releases live in a separate download
-repository. Mac App Store
-builds use store signing/submission and store-delivered updates. Exact release
+Kite has one distribution build, released through GitHub. Validate its
+signing/provisioning, helper lifecycle, shared storage, and Keychain access.
+It uses Developer ID signing, hardened runtime, and notarization, with public
+GitHub releases. Ryan will decide whether those releases live in a separate
+download repository. Installed copies will update through Sparkle, tracked in
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). Exact release
 commands remain pending distribution acceptance and publication approval.
 
 ## Choosing the checks
@@ -476,8 +480,8 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
 - Automated GitHub checks: none yet. No runner with the required macOS 27.2.1,
   Xcode 27.2 and its Swift 6.4.2, and development signing has been configured. Local
   commands are required; do not pretend an older hosted image covers this baseline.
-- Release: no publication process or release is approved. Signing for both
-  distribution channels, notarization and Store submission still require acceptance.
+- Release: no publication process or release is approved. Developer ID signing
+  and notarization still require acceptance.
 
 Before builds/tests, reread the shared reservation list and inspect automatic
 queues. Record every attempt and exact revision in issue #1 and/or
