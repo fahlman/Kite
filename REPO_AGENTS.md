@@ -512,8 +512,9 @@ him.
     which pass to the selected Xcode.
   - To recover: reinstall Xcode 27.3 from Apple, then run
     `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
-- **macOS:** `log`, `sw_vers` and `/usr/bin/env`, and for releases `codesign`,
-  `spctl`, `security` and `ditto`.
+- **macOS:** `log`, `sw_vers`, `hiutil` and `/usr/bin/env`, all in `/usr/bin`.
+  For releases, also `codesign`, `security` and `ditto` in `/usr/bin`, and
+  `spctl` in `/usr/sbin`.
   - There's nothing to install.
   - If one is missing or broken, stop and tell Ryan, since repairing macOS is
     his.
