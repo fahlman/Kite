@@ -724,7 +724,8 @@ Ryan approved doing the plan's work in its order
 That approval doesn't answer the plan's other questions, Sparkle's remaining
 decisions among them. Nor does it cover signing keys, notarization credentials,
 tag rulesets, tags, uploads, publishing or the update feed's address: each of
-those needs his own decision.
+those needs his own decision. On the same day he also approved signing and
+notarizing his apps, with what he already has, without asking him each time.
 
 Property lists, native preferences, modern macOS APIs, the five-minute default,
 the approved network modes and default, the MIT License, free pricing,

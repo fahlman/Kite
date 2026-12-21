@@ -490,10 +490,12 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
     `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
   - It publishes nothing.
   - `Docs/Releasing.md` says what it checks and what it needs from Ryan.
-  - Run it only after his answers on the certificate and to #16's questions 8
-    and 9, in a Mac time booked with the manager.
-  - No publication process or release is approved. Developer ID signing and
-    notarization still require acceptance.
+  - The first run waits for his choice of certificate and for the two profiles
+    (#16's questions 8 and 9). It needs a Mac time booked with the manager.
+  - On 2026-12-21 Ryan approved signing and notarizing his apps without asking
+    him each time. That covers no new certificate, profile or credential, and
+    only he types a password. No real run has tested either yet.
+  - No publication process or release is approved.
 
 Before builds/tests, reread the shared reservation list and inspect automatic
 queues. Record every attempt and exact revision in issue #1 and/or

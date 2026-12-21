@@ -5,8 +5,10 @@ are on [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16)
 ([the plan](https://github.com/fahlman/Kite/issues/16#issuecomment-7795519471)).
 Ryan started the release work on 2026-12-21
 ([his go](https://github.com/fahlman/Kite/issues/16#issuecomment-7919866573)).
-That go covers doing the plan's work in order. It doesn't cover signing,
-notarizing or publishing.
+That go covers doing the plan's work in order. On the same day he also approved
+signing and notarizing his apps without asking him each time. That covers the
+certificates, profiles and credentials he already has. It doesn't cover making
+new ones, or publishing.
 
 This file covers packaging only, and packaging publishes nothing. Publishing a
 tag, a GitHub release or an update feed comes later, through its own script.
@@ -31,14 +33,16 @@ release rules require.
     `PUT2KYMV2W`, in his login keychain. The current one expires on
     2027-02-01, and nothing can be signed after that without a new one, which
     only he can make. So before the first run he's asked to make a new one,
-    and question 8 asks him to approve the certificate that signs Kite. Its
-    SHA-1 hash goes on the command line.
+    and question 8 asks him which certificate signs Kite. Once he has chosen,
+    a run needs no further approval. The certificate's SHA-1 hash goes on the
+    command line.
   - **The two Developer ID profiles,** made before the first run. He makes them
     on the Apple Developer website, one for each bundle identifier, choosing
     that certificate alone, and opens each one so Xcode installs it. Their
     UUIDs go on the command line. The export can't make or fetch one itself.
   - **The notarization credentials,** in a notarytool keychain profile. Agents
-    use that profile only by name and never see or type the credentials.
+    use that profile only by name and never see or type the credentials. Ryan
+    sets it up.
   - **His presence at the first run,** to allow the keychain prompts for the
     signing key.
 - **A Mac time** booked with the manager on
