@@ -113,8 +113,8 @@ one, because Sparkle compares build numbers.
 - **The publish script,** with the release hold switch it reads before each
   write.
 - **The tags and their ruleset.**
-  - Kite's tags are annotated `X.Y.Z` tags with no `v`, like Tetris's tags
-    and KiteEngine's planned `0.1.0`. Each stays on the commit it was made on.
+  - Kite's tags are annotated `X.Y.Z` tags with no `v`, like KiteEngine's
+    planned `0.1.0`. Each stays on the commit it was made on.
   - A tag ruleset covering every tag (`~ALL`) keeps them from being deleted,
     moved or force-updated. Chunksee has one like it, and KiteEngine plans
     the same.
