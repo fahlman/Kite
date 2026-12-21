@@ -455,6 +455,10 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
 - Before rebuilding a changed helper, turn background updates off in Settings and
   save, so Service Management unregisters the old embedded service. Re-enable it
   after launching the new build. Release upgrade/relocation behavior is not yet accepted.
+- Before the first native check of `Kite.app` on a Mac that has run
+  `Aerostat.app`: in Aerostat, turn off background updates and Open at Login,
+  quit it and delete it, then open Kite. The two share their identifiers, so a
+  registration Aerostat left could answer in Kite's place.
 - Native helper/UI acceptance: inspect the signed running app and use its Settings;
   record each actual scenario in `Docs/VALIDATION.md` and issue #1.
 - Automated GitHub checks: none yet. No runner with the required macOS 27.2.1,
@@ -486,8 +490,11 @@ password, sign-in or keys, and agents never do them for him.
     Xcode.
   - To recover: reinstall Xcode 27.3 from Apple, then run
     `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
-- **macOS:** `log`, `sw_vers`, `hiutil` and `/usr/bin/env`, all in `/usr/bin`.
+- **macOS:** `log`, `open`, `sw_vers`, `hiutil`, `env`, `xcode-select` and
+  `xcrun`, all in `/usr/bin`.
   - There's nothing to install.
+  - Only the launch step in **Until fahlman/Kite#23 lands** uses `open`; take it
+    off this list with that paragraph.
   - If one is missing or broken, stop and tell Ryan, since repairing macOS is
     his.
 - **Ryan's login keychain** holds the Apple Development signing identity for
