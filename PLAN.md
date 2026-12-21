@@ -62,7 +62,7 @@ The display name, repository name, internal project/target names, and bundle
 identifier are independent choices. The repository is `fahlman/Kite`
 and the primary local folder is `/Users/ryan/Developer/Kite`. `Kite.xcodeproj`
 has the shared `Kite` scheme and targets/modules `Kite`, `KiteCore`,
-`KiteHelper` and `KiteCoreTests`, and takes its engine from the private
+`KiteHelper` and `KiteCoreTests`, and takes its engine from the public
 `KiteEngine` package (`fahlman/KiteEngine`), pinned to an exact commit.
 It builds `Kite.app`, embedding `KiteHelper.app` and `Kite.help`. Use the approved
 `com.fahlsing.DDNS` identity for the app and derive related helper, App Group,
