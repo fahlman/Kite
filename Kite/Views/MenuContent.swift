@@ -5,6 +5,7 @@ import ServiceManagement
 /// records, then commands in menu-style rows.
 struct MenuContent: View {
     var model: AppModel
+    var updater: AppUpdater
     @State private var showQuit = false
     @Environment(\.openSettings) private var openSettings
     var body: some View {
@@ -48,6 +49,13 @@ struct MenuContent: View {
                 }
                 Button("Settings…", action: showSettings)
                     .keyboardShortcut(",")
+                if updater.isOn {
+                    // "App", because "updates" elsewhere in Kite are DNS updates.
+                    Button { updater.check() } label: {
+                        if updater.hasNewVersion { Text("Update Kite…") } else { Text("Check for App Updates…") }
+                    }
+                    .disabled(!updater.canCheck)
+                }
                 Button("Quit Kite") { showQuit = true }
                     .keyboardShortcut("q")
             }

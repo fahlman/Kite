@@ -15,7 +15,7 @@ struct KiteApp: App {
     }
     var body: some Scene {
         MenuBarExtra {
-            MenuContent(model: model)
+            MenuContent(model: model, updater: updater)
                 .task { await model.start(); await model.refresh() }
         } label: {
             Label { Text("Kite") } icon: { model.menuBarIcon }

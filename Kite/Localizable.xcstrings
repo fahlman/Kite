@@ -92,6 +92,9 @@
         }
       }
     },
+    "Check for App Updates…" : {
+
+    },
     "Check interval (seconds)" : {
       "localizations" : {
         "en" : {
@@ -679,6 +682,9 @@
           }
         }
       }
+    },
+    "Update Kite…" : {
+
     },
     "Update on" : {
       "localizations" : {

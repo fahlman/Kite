@@ -127,13 +127,11 @@ find a newer version, and Kite registers its helper again when it changes.
 
 ## Not in place yet
 
-- **The update feed, its key and what people see.** Sparkle is built in but
-  off (**App updates** in [REPO_AGENTS.md](../REPO_AGENTS.md)). It still needs:
+- **The update feed and its key.** Sparkle is built in but off (**App updates**
+  in [REPO_AGENTS.md](../REPO_AGENTS.md)). It still needs:
   - the feed's address and the key (#16, questions 3 and 9);
-  - where "Check for App Updates…" goes, whether Kite checks by itself
-    (`SUEnableAutomaticChecks`), and how it says that a new version is out
-    (question 7). With no answer to the second in `Config/Kite-Info.plist`,
-    Sparkle would ask the person at Kite's second launch;
+  - a look at the panel's app-update row and Sparkle's windows on screen, which
+    needs both of those;
   - a signed feed (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`),
     which comes with the publish script, since that script writes the feed;
   - Kite Help's privacy page and the README, which say what Kite contacts, to

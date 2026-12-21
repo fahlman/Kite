@@ -260,7 +260,15 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
 - It's off. `AppUpdater` starts Sparkle only when `Config/Kite.xcconfig` gives
   both a feed address and a public key, and both are empty until Ryan's answers
   on #16. They're set for Release builds only, so a development copy never
-  updates itself.
+  updates itself. While it's off, Kite shows nothing about new versions.
+- Once it's on, the panel has **Check for App Updates…** between **Settings…**
+  and **Quit Kite**, and Kite looks for a new version once a day
+  (`SUEnableAutomaticChecks`). When it finds one, that row becomes
+  **Update Kite…**, and Sparkle's window opens only when someone clicks it.
+  Every install is the person's choice (`SUAllowsAutomaticUpdates` is off).
+  These are [the recommendations on #16](https://github.com/fahlman/Kite/issues/16#issuecomment-7927213662),
+  taken under Ryan's go-ahead of 2026-12-21 for choices that can be undone. He
+  can change any of them.
 - Kite is sandboxed, so Sparkle's launcher service installs the update
   (`SUEnableInstallerLauncherService`), and the app may reach the installer's
   two services, `com.fahlsing.DDNS-spks` and `-spki`. Kite downloads updates
