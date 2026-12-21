@@ -36,10 +36,11 @@ release rules require.
     2027-02-01, and nothing can be signed after that without a new one, which
     only he can make. So before the first run he's asked to make a new one,
     and question 8 asks him to approve the certificate that signs Kite. Its
-    SHA-1 hash goes on the command line, and the script signs with no other.
-  - **The two Developer ID profiles.** Xcode makes them during the export when
-    his Apple account is signed in to Xcode. Otherwise he makes them on the
-    Apple Developer website.
+    SHA-1 hash goes on the command line.
+  - **The two Developer ID profiles,** made before the first run. He makes them
+    on the Apple Developer website, one for each bundle identifier, choosing
+    that certificate alone, and opens each one so Xcode installs it. Their
+    UUIDs go on the command line. The export can't make or fetch one itself.
   - **The notarization credentials,** in a notarytool keychain profile. Agents
     use that profile only by name and never see or type the credentials.
   - **His presence at the first run,** to allow the keychain prompts for the
@@ -55,11 +56,14 @@ Package a release from `main` once the PR stack has merged. Use the clean,
 committed tree, with Xcode 27.3 selected:
 
 ```sh
-./script/package_release.swift --identity <certificate-SHA-1> --notarize <keychain-profile>
+./script/package_release.swift --identity <certificate-SHA-1> \
+  --app-profile <UUID> --helper-profile <UUID> --notarize <keychain-profile>
 ```
 
 `<certificate-SHA-1>` is the approved certificate's SHA-1 hash, as
-`security find-identity -v -p codesigning` lists it.
+`security find-identity -v -p codesigning` lists it. Each `<UUID>` is an
+approved profile's, which is also its file name in
+`~/Library/Developer/Xcode/UserData/Provisioning Profiles`.
 
 The script does six things, and stops at the first step that fails:
 
@@ -67,16 +71,19 @@ The script does six things, and stops at the first step that fails:
    included.
    - The approved certificate has to be a valid Developer ID Application
      identity for team `PUT2KYMV2W` in the keychain.
-   - The export picks the certificate itself, and Xcode's help says it takes
-     the newest. So the approved certificate has to expire after every other,
-     and if any one's expiry can't be read, the script stops. Step 4 checks
-     which one signed.
+   - Each approved profile has to be an installed, unexpired Developer ID
+     profile for its bundle, and accept the approved certificate and no other.
+     So no other identity can sign with it, older or newer.
    - The notarytool profile has to work.
-2. **Archives** the Release configuration into a new build folder,
+2. **Archives** the Release configuration in a new build folder,
    `~/Library/Caches/Kite/Package.*`. It keeps that folder and prints its
    path.
-3. **Exports** the archive with the `developer-id` method and automatic
-   signing (`-allowProvisioningUpdates`).
+   - It builds from a new clone of the commit in that folder, not from the
+     checkout. Xcode builds every file in the source folders, so a file that
+     Git ignores there could otherwise reach the app unreported.
+3. **Exports** the archive with the `developer-id` method and manual signing,
+   which names the approved certificate by its hash and the approved profile
+   for each bundle. Xcode chooses none of them.
 4. **Checks the app and the helper:**
    - Each passes a strict signature check.
    - Each is signed with the approved certificate, with the hardened runtime
@@ -85,7 +92,7 @@ The script does six things, and stops at the first step that fails:
      `Config/KiteHelper.entitlements`, plus the two identifiers its profile
      adds. So there's no debugging entitlement and no sandbox exception that
      only development builds get.
-   - Each embeds a Developer ID profile and is built for Apple silicon only.
+   - Each embeds its approved profile and is built for Apple silicon only.
    - Sparkle's framework and the four programs in it are signed with the
      approved certificate, the hardened runtime and a secure timestamp. They
      arrive with no one's signature, and an ordinary build signs only the
@@ -94,18 +101,19 @@ The script does six things, and stops at the first step that fails:
 5. **Notarizes.** It submits the app to Apple's notary service and waits up to
    an hour for "Accepted". Then it staples and validates the ticket, and
    requires Gatekeeper to report `Notarized Developer ID`.
-6. **Writes the release files.** It checks that the checkout didn't change.
-   - It writes the ZIP and its `.sha256` in a new private folder in
-     `dist/releases`. Then it moves them to
-     `dist/releases/Kite-X.Y.Z-macOS-arm64.zip` and its `.sha256`, with a
-     move that never replaces a file.
+6. **Writes the release files,** `Kite-X.Y.Z-macOS-arm64.zip` and its
+   `.sha256`, in `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
+   - It writes both in a hidden `.staging` folder in `dist/releases`, then
+     moves that folder into place in one step that never replaces anything. So
+     the pair appears together or not at all.
+   - If the move fails, it says why and where the finished files are. A run
+     that's stopped can leave its `.staging` folder. Nothing in one is a
+     release, and it doesn't stop a later run.
    - `ditto` makes the ZIP, here and for notarization. It reports a file it
      can't read but still exits 0, so the script stops at any message from
      it.
-   - If either name is taken, it stops and leaves its new files in that
-     folder, so a ZIP never appears without its own checksum.
-   - Its last lines name the commit, the version, the certificate and the
-     files, for the release record.
+   - Its last lines name the commit, the version, the certificate, the
+     profiles and the files, for the release record.
 
 If notarization fails, stop. Keep the script's output and Apple's log
 (`xcrun notarytool log <submission-id> --keychain-profile <keychain-profile>`),

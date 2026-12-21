@@ -6,14 +6,14 @@
 //
 // The app and its helper each claim keychain-access-groups, which only a provisioning profile can authorize
 // (fahlman/Kite#16), so a Developer ID build without one wouldn't launch. The export re-signs both bundles with
-// Developer ID and embeds a Developer ID profile in each; with -allowProvisioningUpdates, Xcode gets those profiles
-// through the Apple account signed in to it. It signs only with the Developer ID Application certificate Ryan
-// approved, named on the command line by its SHA-1 hash, and checks that certificate before building. The
-// notarization credentials stay in the notarytool keychain profile named on the command line, and the script never
-// reads them. The build folder stays in ~/Library/Caches/Kite/Package.*, and existing release files are never
-// replaced.
+// Developer ID and embeds a Developer ID profile in each. Ryan approves the certificate and both profiles, and the
+// command line names them: the certificate by its SHA-1 hash, the profiles by their UUIDs. The script checks all three
+// before building, and the export uses them by name, so Xcode never picks one. The notarization credentials stay in
+// the notarytool keychain profile named on the command line, and the script never reads them. The build folder stays
+// in ~/Library/Caches/Kite/Package.*, and existing release files are never replaced.
 //
-// Usage: ./script/package_release.swift --identity CERTIFICATE_SHA1 --notarize KEYCHAIN_PROFILE
+// Usage: ./script/package_release.swift --identity CERTIFICATE_SHA1 --app-profile UUID --helper-profile UUID
+//                                       --notarize KEYCHAIN_PROFILE
 import CryptoKit
 import Foundation
 import Security
@@ -80,39 +80,47 @@ func dictionary(at url: URL) -> [String: Any]? {
     return (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any]
 }
 
-/// The approved certificate's SHA-1 hash, in uppercase, and the notarytool keychain profile, from the command line.
-/// Nil unless each option is given exactly once with a value, and the hash is 40 hexadecimal digits.
-func releaseOptions(_ arguments: [String]) -> (identity: String, notaryProfile: String)? {
+/// The approved certificate's SHA-1 hash, in uppercase, the approved profiles, and the notarytool keychain profile,
+/// from the command line. Nil unless each option is given exactly once with a value, the hash is 40 hexadecimal
+/// digits, and the profiles are two different UUIDs.
+func releaseOptions(_ arguments: [String])
+    -> (identity: String, appProfile: UUID, helperProfile: UUID, notaryProfile: String)? {
+    let names: Set = ["--identity", "--app-profile", "--helper-profile", "--notarize"]
     var values: [String: String] = [:]
     var remaining = arguments[...]
     while let name = remaining.popFirst() {
-        guard name == "--identity" || name == "--notarize", values[name] == nil,
+        guard names.contains(name), values[name] == nil,
               let value = remaining.popFirst(), !value.isEmpty, !value.hasPrefix("-")
         else { return nil }
         values[name] = value
     }
     guard let identity = values["--identity"]?.uppercased(), identity.count == 40,
-          identity.allSatisfy({ $0.isASCII && $0.isHexDigit }), let notaryProfile = values["--notarize"]
+          identity.allSatisfy({ $0.isASCII && $0.isHexDigit }),
+          let appProfile = values["--app-profile"].flatMap(UUID.init(uuidString:)),
+          let helperProfile = values["--helper-profile"].flatMap(UUID.init(uuidString:)), helperProfile != appProfile,
+          let notaryProfile = values["--notarize"]
     else { return nil }
-    return (identity, notaryProfile)
+    return (identity, appProfile, helperProfile, notaryProfile)
 }
 
-let usage = "Usage: ./script/package_release.swift --identity CERTIFICATE_SHA1 --notarize KEYCHAIN_PROFILE"
+let usage = """
+    Usage: ./script/package_release.swift --identity CERTIFICATE_SHA1 --app-profile UUID --helper-profile UUID \
+    --notarize KEYCHAIN_PROFILE
+    """
 let arguments = Array(CommandLine.arguments.dropFirst())
 if arguments == ["--help"] || arguments == ["-h"] {
     say(usage)
     exit(0)
 }
-guard let commandOptions = releaseOptions(arguments) else { fail(usage, status: 2) }
-let notaryProfile = commandOptions.notaryProfile
+guard let approved = releaseOptions(arguments) else { fail(usage, status: 2) }
 
 let script = URL(filePath: #filePath, relativeTo: .currentDirectory()).standardizedFileURL
 let root = script.deletingLastPathComponent().deletingLastPathComponent()
 guard FileManager.default.changeCurrentDirectoryPath(path(root)) else { fail("Could not open \(path(root))") }
 
-/// The commit being packaged. Stops unless every change is committed, so the release files match that commit. Xcode
-/// builds every file in Kite's synchronized source folders, so a new file must stop it too, even where Git's
-/// `status.showUntrackedFiles` setting would hide untracked files.
+/// The commit being packaged. Stops unless every change is committed, so nobody packages a commit that lacks work
+/// they can see in the checkout. New files count too, even where Git's `status.showUntrackedFiles` setting would hide
+/// them.
 func committedRevision() -> String {
     let changes = capture("/usr/bin/git", ["status", "--porcelain", "--untracked-files=all"])
     guard changes.status == 0 else { fail("Could not read this checkout's status.") }
@@ -123,9 +131,9 @@ func committedRevision() -> String {
 }
 let revision = committedRevision()
 
-/// A certificate's SHA-1 hash in uppercase hex, the form `security find-identity` prints.
-func sha1(of certificate: SecCertificate) -> String {
-    Insecure.SHA1.hash(data: SecCertificateCopyData(certificate) as Data).map { String(format: "%02X", $0) }.joined()
+/// The SHA-1 hash of a certificate's data in uppercase hex, the form `security find-identity` prints.
+func sha1(of certificate: Data) -> String {
+    Insecure.SHA1.hash(data: certificate).map { String(format: "%02X", $0) }.joined()
 }
 
 /// The SHA-1 hashes of the valid Developer ID Application identities for Kite's team in the output of
@@ -138,59 +146,67 @@ func developerIDHashes(in identities: String) -> Set<String> {
     })
 }
 
-/// Stops unless the export should sign with the approved certificate, and returns when that certificate expires. The
-/// export picks a certificate itself, and `xcodebuild -help` says Xcode's automatic selection takes the newest
-/// installed one of the type. So the approved one has to be valid here and expire after every other valid one, and
-/// each one's expiry has to be known. After the export, checkRelease confirms which certificate signed.
-func checkApproved(_ approved: String, valid: Set<String>, expiries: [String: Date]) -> Date {
-    guard valid.contains(approved) else {
-        fail("""
-            The approved certificate \(approved) isn't a valid Developer ID Application identity for team \(team) \
-            in this keychain.
-            """)
-    }
-    let unread = valid.filter { expiries[$0] == nil }
-    guard unread.isEmpty, let expiry = expiries[approved] else {
-        fail("""
-            Could not read when \(unread.sorted().joined(separator: " and ")) expires, so it isn't certain which \
-            certificate the export would sign with.
-            """)
-    }
-    let rivals = valid.filter { $0 != approved && (expiries[$0] ?? .distantFuture) >= expiry }
-    guard rivals.isEmpty else {
-        fail("""
-            \(rivals.sorted().joined(separator: " and ")) expires no earlier than the approved certificate \
-            \(approved), and the export would sign with the newest. Ask Ryan which certificate to use.
-            """)
-    }
-    return expiry
+/// What the provisioning profile in `file` says, or nil if it can't be read as one.
+func profileContents(_ file: URL) -> [String: Any]? {
+    let decoded = capture("/usr/bin/security", ["cms", "-D", "-i", path(file)])
+    guard decoded.status == 0 else { return nil }
+    return (try? PropertyListSerialization.propertyList(from: Data(decoded.output.utf8), format: nil)) as? [String: Any]
 }
 
-// Check the approved certificate before anything is built.
+/// Stops unless `profile` is the approved Developer ID profile `uuid` for the bundle `identifier`, still valid, and
+/// accepts only the approved certificate. A profile lists every certificate that can sign with it, so a second one in
+/// that list, older or newer, means that another identity could.
+func checkProfile(_ profile: [String: Any], is uuid: UUID, for identifier: String, signedBy certificate: String) {
+    guard (profile["UUID"] as? String).flatMap(UUID.init(uuidString:)) == uuid else {
+        fail("The installed profile \(uuid) names itself \(profile["UUID"] ?? "nothing").")
+    }
+    // A Developer ID profile is the kind that provisions every device; development profiles list devices instead.
+    guard profile["ProvisionsAllDevices"] as? Bool == true, profile["TeamIdentifier"] as? [String] == [team] else {
+        fail("The profile \(uuid) isn't a Developer ID profile for team \(team).")
+    }
+    let application = (profile["Entitlements"] as? [String: Any])?["com.apple.application-identifier"] as? String
+    guard application == "\(team).\(identifier)" else {
+        fail("The profile \(uuid) is for \(application ?? "no app"), not \(team).\(identifier).")
+    }
+    guard let expiry = profile["ExpirationDate"] as? Date, expiry > .now else {
+        fail("The profile \(uuid) has expired, or doesn't say when it does.")
+    }
+    let accepted = (profile["DeveloperCertificates"] as? [Data] ?? []).map(sha1)
+    guard accepted == [certificate] else {
+        fail("""
+            The profile \(uuid) accepts these certificates: \(accepted.joined(separator: ", ")). It has to accept the \
+            approved one, \(certificate), and no other. Ask Ryan for a profile made with that one alone.
+            """)
+    }
+}
+
+// Check the approved certificate and profiles before anything is built.
 let identities = capture("/usr/bin/security", ["find-identity", "-v", "-p", "codesigning"])
 guard identities.status == 0 else { fail("Could not list this keychain's signing identities.") }
-let developerIDs = developerIDHashes(in: identities.output)
-var found: CFTypeRef?
-let certificateQuery: [String: Any] = [kSecClass as String: kSecClassCertificate,
-                                       kSecMatchLimit as String: kSecMatchLimitAll, kSecReturnRef as String: true]
-guard SecItemCopyMatching(certificateQuery as CFDictionary, &found) == errSecSuccess,
-      let keychainCertificates = found as? [SecCertificate]
-else { fail("Could not read the keychain's certificates.") }
-var expiries: [String: Date] = [:]
-for certificate in keychainCertificates {
-    let hash = sha1(of: certificate)
-    if developerIDs.contains(hash), let expiry = SecCertificateCopyNotValidAfterDate(certificate) {
-        expiries[hash] = expiry as Date
-    }
+guard developerIDHashes(in: identities.output).contains(approved.identity) else {
+    fail("""
+        The approved certificate \(approved.identity) isn't a valid Developer ID Application identity for team \
+        \(team) in this keychain.
+        """)
 }
-let signingHash = commandOptions.identity
-let signingExpiry = checkApproved(signingHash, valid: developerIDs, expiries: expiries)
+
+/// The profile Xcode has installed as `uuid`, once it passes `checkProfile`.
+func installedProfile(_ uuid: UUID, for identifier: String) -> [String: Any] {
+    let folder = FileManager.default.homeDirectoryForCurrentUser
+        .appending(path: "Library/Developer/Xcode/UserData/Provisioning Profiles")
+    let file = folder.appending(path: "\(uuid.uuidString.lowercased()).provisionprofile")
+    guard let profile = profileContents(file) else { fail("Could not read the profile \(path(file)).") }
+    checkProfile(profile, is: uuid, for: identifier, signedBy: approved.identity)
+    return profile
+}
+let appProfile = installedProfile(approved.appProfile, for: "com.fahlsing.DDNS")
+let helperProfile = installedProfile(approved.helperProfile, for: "com.fahlsing.DDNS.Helper")
 
 // Stop before the long build if the notarization profile is missing or its credentials don't work.
-let history = capture("/usr/bin/xcrun", ["notarytool", "history", "--keychain-profile", notaryProfile],
+let history = capture("/usr/bin/xcrun", ["notarytool", "history", "--keychain-profile", approved.notaryProfile],
                       includingErrors: true)
 guard history.status == 0 else {
-    fail("The notarytool keychain profile \(notaryProfile) didn't work:\n\(history.output)")
+    fail("The notarytool keychain profile \(approved.notaryProfile) didn't work:\n\(history.output)")
 }
 
 let caches = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Caches/Kite")
@@ -204,23 +220,48 @@ let build = template.withUnsafeMutableBufferPointer { buffer in
 }
 say("Packaging \(revision) in \(path(build))")
 
+/// Makes `source` a new clone of `checkout` at `revision`, holding that commit's files and nothing else. Xcode builds
+/// every file in Kite's synchronized source folders, including any that Git ignores and so never reports. The empty
+/// template keeps this Mac's Git hooks out.
+func clone(_ checkout: URL, at revision: String, to source: URL) {
+    run("/usr/bin/git", ["clone", "--quiet", "--no-checkout", "--template=", path(checkout), path(source)])
+    run("/usr/bin/git", ["-C", path(source), "checkout", "--quiet", "--detach", revision])
+    let extra = capture("/usr/bin/git", ["-C", path(source), "status", "--porcelain", "--untracked-files=all",
+                                         "--ignored"])
+    guard extra.status == 0, extra.output.isEmpty else {
+        fail("\(path(source)) doesn't match \(revision):\n\(extra.output)")
+    }
+}
+let source = build.appending(path: "Source", directoryHint: .isDirectory)
+clone(root, at: revision, to: source)
+
 let archive = build.appending(path: "Kite.xcarchive")
-run("/usr/bin/xcodebuild", ["archive", "-project", "Kite.xcodeproj", "-scheme", "Kite", "-configuration", "Release",
-                            "-destination", "generic/platform=macOS", "-archivePath", path(archive),
+run("/usr/bin/xcodebuild", ["archive", "-project", path(source.appending(path: "Kite.xcodeproj")), "-scheme", "Kite",
+                            "-configuration", "Release", "-destination", "generic/platform=macOS",
+                            "-archivePath", path(archive),
                             "-derivedDataPath", path(build.appending(path: "DerivedData")),
                             "-allowProvisioningUpdates", "-quiet"])
 
-let exportOptions = build.appending(path: "ExportOptions.plist")
-let options: [String: String] = ["method": "developer-id", "teamID": team, "signingStyle": "automatic",
-                                 "destination": "export"]
+/// The export's settings. Only manual signing takes a certificate by its hash and a profile for each bundle, so with
+/// these Xcode has nothing left to choose.
+func exportSettings(identity: String, appProfile: UUID, helperProfile: UUID) -> [String: Any] {
+    ["method": "developer-id", "destination": "export", "teamID": team, "signingStyle": "manual",
+     "signingCertificate": identity,
+     "provisioningProfiles": ["com.fahlsing.DDNS": appProfile.uuidString.lowercased(),
+                              "com.fahlsing.DDNS.Helper": helperProfile.uuidString.lowercased()]]
+}
+let settingsFile = build.appending(path: "ExportOptions.plist")
 do {
-    try PropertyListSerialization.data(fromPropertyList: options, format: .xml, options: 0).write(to: exportOptions)
+    let settings = exportSettings(identity: approved.identity, appProfile: approved.appProfile,
+                                  helperProfile: approved.helperProfile)
+    try PropertyListSerialization.data(fromPropertyList: settings, format: .xml, options: 0).write(to: settingsFile)
 } catch {
-    fail("Could not write \(path(exportOptions)): \(error.localizedDescription)")
+    fail("Could not write \(path(settingsFile)): \(error.localizedDescription)")
 }
 let exported = build.appending(path: "Export")
+// Without -allowProvisioningUpdates, so the export can't fetch or make a profile in place of an approved one.
 run("/usr/bin/xcodebuild", ["-exportArchive", "-archivePath", path(archive), "-exportPath", path(exported),
-                            "-exportOptionsPlist", path(exportOptions), "-allowProvisioningUpdates", "-quiet"])
+                            "-exportOptionsPlist", path(settingsFile), "-quiet"])
 
 let app = exported.appending(path: "Kite.app")
 let helper = app.appending(path: "Contents/Library/Helpers/KiteHelper.app")
@@ -242,24 +283,26 @@ func checkSignature(_ item: URL) -> [String: Any] {
         fail("\(name) isn't signed by team \(team).")
     }
     guard let leaf = (information[kSecCodeInfoCertificates as String] as? [SecCertificate])?.first,
-          sha1(of: leaf) == signingHash
-    else { fail("\(name) isn't signed with the approved Developer ID Application certificate, \(signingHash).") }
+          sha1(of: SecCertificateCopyData(leaf) as Data) == approved.identity
+    else {
+        fail("\(name) isn't signed with the approved Developer ID Application certificate, \(approved.identity).")
+    }
     let flags = information[kSecCodeInfoFlags as String] as? UInt32 ?? 0
     guard flags & SecCodeSignatureFlags.runtime.rawValue != 0 else { fail("\(name) lacks the hardened runtime.") }
     guard information[kSecCodeInfoTimestamp as String] is Date else { fail("\(name) has no secure timestamp.") }
     return information
 }
 
-/// Stops unless `bundle` is signed for release and also embeds a Developer ID provisioning profile, carries exactly
-/// the entitlements in `declared`, and is built for Apple silicon only.
-func checkRelease(_ bundle: URL, executable: String, declared: String) {
+/// Stops unless `bundle` is signed for release and also embeds the approved profile, `profile`, carries exactly the
+/// entitlements in `declared`, and is built for Apple silicon only.
+func checkRelease(_ bundle: URL, executable: String, declared: String, profile: [String: Any]) {
     let name = path(bundle)
     let information = checkSignature(bundle)
 
     // The target's entitlements file plus the two identifiers its profile adds, and nothing else: no debugging
     // entitlement, which notarization rejects, and no sandbox exception that only development builds get.
     guard let identifier = information[kSecCodeInfoIdentifier as String] as? String,
-          let file = dictionary(at: root.appending(path: declared))
+          let file = dictionary(at: source.appending(path: declared))
     else { fail("Could not read the identifier of \(name) or \(declared).") }
     let expected = file.merging(["com.apple.application-identifier": "\(team).\(identifier)",
                                  "com.apple.developer.team-identifier": team]) { fromFile, _ in fromFile }
@@ -271,15 +314,9 @@ func checkRelease(_ bundle: URL, executable: String, declared: String) {
             """)
     }
 
-    // A Developer ID profile is the kind that provisions every device; development profiles list devices instead.
-    let profile = capture("/usr/bin/security",
-                          ["cms", "-D", "-i", path(bundle.appending(path: "Contents/embedded.provisionprofile"))])
-    guard profile.status == 0,
-          let contents = try? PropertyListSerialization.propertyList(from: Data(profile.output.utf8), format: nil)
-              as? [String: Any],
-          contents["ProvisionsAllDevices"] as? Bool == true,
-          (contents["TeamIdentifier"] as? [String])?.contains(team) == true
-    else { fail("\(name) doesn't embed a Developer ID provisioning profile for team \(team).") }
+    guard let embedded = profileContents(bundle.appending(path: "Contents/embedded.provisionprofile")),
+          NSDictionary(dictionary: embedded).isEqual(to: profile)
+    else { fail("\(name) doesn't embed the approved profile, \(profile["UUID"] ?? "").") }
 
     let binary = bundle.appending(path: "Contents/MacOS/\(executable)")
     let architectures = capture("/usr/bin/lipo", ["-archs", path(binary)])
@@ -287,8 +324,8 @@ func checkRelease(_ bundle: URL, executable: String, declared: String) {
         fail("\(name) is built for \(architectures.output), not Apple silicon only.")
     }
 }
-checkRelease(app, executable: "Kite", declared: "Config/Kite.entitlements")
-checkRelease(helper, executable: "KiteHelper", declared: "Config/KiteHelper.entitlements")
+checkRelease(app, executable: "Kite", declared: "Config/Kite.entitlements", profile: appProfile)
+checkRelease(helper, executable: "KiteHelper", declared: "Config/KiteHelper.entitlements", profile: helperProfile)
 
 // Sparkle's framework and the programs in it that install updates. They arrive with ad hoc signatures, and an
 // ordinary build signs only the framework again. The export signs each one, and this checks that it did.
@@ -314,23 +351,16 @@ else { fail("Could not read the app's version from its Info.plist.") }
 guard updatesItself(info) else {
     fail("This build couldn't update itself: Config/Kite.xcconfig needs an update feed and its public key.")
 }
-let releases = root.appending(path: "dist/releases")
-let zipName = "Kite-\(version)-macOS-arm64.zip"
-let zip = releases.appending(path: zipName)
-let checksum = releases.appending(path: "\(zipName).sha256")
-
-func refuseExistingReleaseFiles() {
-    if FileManager.default.fileExists(atPath: path(zip)) || FileManager.default.fileExists(atPath: path(checksum)) {
-        fail("Release files for Kite \(version) already exist in \(path(releases)); this script never replaces them.")
-    }
+let release = root.appending(path: "dist/releases/Kite-\(version)-macOS-arm64")
+guard !FileManager.default.fileExists(atPath: path(release)) else {
+    fail("Kite \(version) already has release files in \(path(release)); this script never replaces them.")
 }
-refuseExistingReleaseFiles()
 
 let submission = build.appending(path: "notarize.zip")
 makeZIP(of: app, at: submission)
 // notarytool waits up to an hour; Apple usually answers within minutes. The JSON it prints names the submission.
 let notarized = capture("/usr/bin/xcrun", ["notarytool", "submit", path(submission),
-                                           "--keychain-profile", notaryProfile, "--wait", "--timeout", "1h",
+                                           "--keychain-profile", approved.notaryProfile, "--wait", "--timeout", "1h",
                                            "--output-format", "json"])
 let result = (try? JSONSerialization.jsonObject(with: Data(notarized.output.utf8))) as? [String: Any]
 guard notarized.status == 0, result?["status"] as? String == "Accepted" else {
@@ -339,7 +369,7 @@ guard notarized.status == 0, result?["status"] as? String == "Accepted" else {
         Notarization didn't succeed. notarytool exited with \(notarized.status) and printed:
         \(notarized.output)
         Keep this output and Apple's log for the submission:
-        xcrun notarytool log \(submissionID) --keychain-profile \(notaryProfile)
+        xcrun notarytool log \(submissionID) --keychain-profile \(approved.notaryProfile)
         """)
 }
 say("Notarized: submission \(result?["id"] as? String ?? "")")
@@ -351,23 +381,11 @@ guard assessment.status == 0, assessment.output.contains("source=Notarized Devel
     fail("Gatekeeper didn't accept \(path(app)) as notarized Developer ID software:\n\(assessment.output)")
 }
 
-/// Moves `staged` to `destination` in one rename that refuses to replace anything, so the file appears whole or not
-/// at all. Returns false if something is already at `destination`.
-func place(_ staged: URL, at destination: URL) -> Bool {
-    if renamex_np(path(staged), path(destination), UInt32(RENAME_EXCL)) == 0 { return true }
-    let error = errno
-    guard error == EEXIST else {
-        fail("Could not move \(path(staged)) to \(path(destination)): \(String(cString: strerror(error)))")
-    }
-    return false
-}
-
-/// Writes the ZIP of `app` and its SHA-256 file in a private folder inside the release folder, then moves each into
-/// place. A write that fails or stops leaves nothing in place, and nothing already there is replaced. If the
-/// checksum's name is taken, the ZIP goes back to the private folder too, so a ZIP never appears without its own
-/// checksum.
-func writeReleaseFiles(of app: URL, zip: URL, checksum: URL) {
-    let folder = zip.deletingLastPathComponent()
+/// Writes the ZIP of `app` and its SHA-256 file in a private folder beside `release`, then moves that folder to
+/// `release` in one rename that refuses to replace anything. So the two files appear together or not at all, and a run
+/// that fails or is stopped leaves at most a hidden `.staging` folder, which no later run reads.
+func writeRelease(of app: URL, to release: URL) {
+    let folder = release.deletingLastPathComponent()
     do { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) } catch {
         fail("Could not create \(path(folder)): \(error.localizedDescription)")
     }
@@ -376,39 +394,31 @@ func writeReleaseFiles(of app: URL, zip: URL, checksum: URL) {
         guard let created = mkdtemp(buffer.baseAddress) else { fail("Could not create a folder in \(path(folder))") }
         return URL(filePath: String(cString: created), directoryHint: .isDirectory)
     }
-    let stagedZip = staging.appending(path: zip.lastPathComponent)
-    let stagedChecksum = staging.appending(path: checksum.lastPathComponent)
-    makeZIP(of: app, at: stagedZip)
+    let zip = staging.appending(path: "\(release.lastPathComponent).zip")
+    makeZIP(of: app, at: zip)
+    let checksum = staging.appending(path: "\(zip.lastPathComponent).sha256")
     do {
-        let digest = SHA256.hash(data: try Data(contentsOf: stagedZip, options: .mappedIfSafe))
+        let digest = SHA256.hash(data: try Data(contentsOf: zip, options: .mappedIfSafe))
         // The same line `shasum -a 256` writes: the digest, two spaces and the file name.
         try "\(digest.map { String(format: "%02x", $0) }.joined())  \(zip.lastPathComponent)\n"
-            .write(to: stagedChecksum, atomically: false, encoding: .utf8)
+            .write(to: checksum, atomically: false, encoding: .utf8)
     } catch {
-        fail("Could not write \(path(stagedChecksum)): \(error.localizedDescription)")
+        fail("Could not write \(path(checksum)): \(error.localizedDescription)")
     }
-    guard place(stagedZip, at: zip) else {
-        fail("\(path(zip)) appeared while packaging. Nothing was replaced; the new files are in \(path(staging)).")
-    }
-    guard place(stagedChecksum, at: checksum) else {
-        guard place(zip, at: stagedZip) else { fail("Could not move \(path(zip)) back to \(path(staging)).") }
-        fail("\(path(checksum)) appeared while packaging. Nothing was replaced; the new files are in \(path(staging)).")
-    }
-    if rmdir(path(staging)) != 0 {
-        say("Could not remove the empty folder \(path(staging)): \(String(cString: strerror(errno)))")
+    guard renamex_np(path(staging), path(release), UInt32(RENAME_EXCL)) == 0 else {
+        let reason = String(cString: strerror(errno))
+        fail("""
+            Could not move the finished files to \(path(release)): \(reason). Nothing was replaced; they're in \
+            \(path(staging)).
+            """)
     }
 }
-
-guard committedRevision() == revision else {
-    fail("This checkout moved from \(revision) while packaging; review it before making release files.")
-}
-refuseExistingReleaseFiles()
-writeReleaseFiles(of: app, zip: zip, checksum: checksum)
+writeRelease(of: app, to: release)
 say("""
     Kite \(version) (build \(buildNumber)) from \(revision): Developer ID signed, notarized and stapled.
-    Certificate: \(signingHash), the approved one, valid until \(signingExpiry.formatted(.iso8601))
+    Certificate: \(approved.identity), the approved one
+    Profiles: \(approved.appProfile) for the app and \(approved.helperProfile) for its helper
     App: \(path(app))
-    ZIP: \(path(zip))
-    SHA-256: \(path(checksum))
+    ZIP and SHA-256: \(path(release))
     Nothing was published.
     """)
