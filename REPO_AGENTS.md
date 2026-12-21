@@ -448,9 +448,11 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
 `REPO_AGENTS.md`) and record both results.
 
 - Build: `xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
-- Build and launch: `./script/build_and_run.swift --verify` (Codex Run uses the
-  same Swift script without `--verify`; `--debug`, `--logs` and `--telemetry`
-  are described at the top of the script).
+- Build and launch: `./Scripts/build-and-run.swift --verify` (`--debug`, `--logs`
+  and `--telemetry` are described at the top of the script). Codex Run uses the
+  same script without `--verify`, through `script/build_and_run.swift`. That
+  file only passes on to the script, because Codex generates the Run action
+  (`.codex/environments/environment.toml`) with the old path.
 - Tests: `xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test`
   (Swift Testing, hostless test bundle). It checks that Kite's identities match
   its launch agent and entitlements; the engine's tests run in KiteEngine.
@@ -483,7 +485,7 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
   Xcode 27.3 and its Swift 6.4.4, and development signing has been configured. Local
   commands are required; do not pretend an older hosted image covers this baseline.
 - Release package:
-  `./script/package_release.swift --identity <certificate-SHA-1> --app-profile <UUID> --helper-profile <UUID> --notarize <keychain-profile>`.
+  `./Scripts/package-release.swift --identity <certificate-SHA-1> --app-profile <UUID> --helper-profile <UUID> --notarize <keychain-profile>`.
   - It archives the Release app from a new clone of the commit, and exports it
     with the Developer ID certificate and the two profiles Ryan approved. It
     then notarizes and staples it, and writes the ZIP and its `.sha256` in

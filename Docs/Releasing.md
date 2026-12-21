@@ -56,7 +56,7 @@ Package a release from `main` once the PR stack has merged. Use the clean,
 committed tree, with Xcode 27.3 selected:
 
 ```sh
-./script/package_release.swift --identity <certificate-SHA-1> \
+./Scripts/package-release.swift --identity <certificate-SHA-1> \
   --app-profile <UUID> --helper-profile <UUID> --notarize <keychain-profile>
 ```
 
