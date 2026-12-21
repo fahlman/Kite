@@ -340,7 +340,8 @@ for item in ["Versions/B", "Versions/B/Autoupdate", "Versions/B/Updater.app", "V
 func updatesItself(_ info: [String: Any]) -> Bool {
     guard let address = info["SUFeedURL"] as? String, let feed = URL(string: address),
           feed.scheme == "https", feed.host()?.isEmpty == false,
-          let key = info["SUPublicEDKey"] as? String else { return false }
+          let key = info["SUPublicEDKey"] as? String,
+          info["SUEnableInstallerLauncherService"] as? Bool == true else { return false }
     return Data(base64Encoded: key)?.count == 32
 }
 
@@ -349,7 +350,10 @@ guard let info = dictionary(at: app.appending(path: "Contents/Info.plist")),
       let buildNumber = info["CFBundleVersion"] as? String
 else { fail("Could not read the app's version from its Info.plist.") }
 guard updatesItself(info) else {
-    fail("This build couldn't update itself: Config/Kite.xcconfig needs an update feed and its public key.")
+    fail("""
+        This build couldn't update itself. Config/Kite.xcconfig needs an update feed and its public key, and
+        Config/Kite-Info.plist needs Sparkle's launcher service.
+        """)
 }
 let release = root.appending(path: "dist/releases/Kite-\(version)-macOS-arm64")
 guard !FileManager.default.fileExists(atPath: path(release)) else {

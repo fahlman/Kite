@@ -7,6 +7,7 @@ CURRENT_PROJECT_VERSION = 2
 
 // Where installed copies look for new versions of Kite, without "https://", and the public half
 // of the key that signs those versions. The updater stays off while either is empty, and always
-// in Debug builds. Both wait for Ryan's answers on fahlman/Kite#16.
+// in Debug builds. The address waits for Ryan's answer on fahlman/Kite#16, and the key for the
+// steps in Docs/Releasing.md.
 KITE_APPCAST[config=Release] =
 KITE_APPCAST_PUBLIC_KEY[config=Release] =
