@@ -86,7 +86,7 @@ and diagnostics. Do not add portability layers or substitute a web interface
 for native UI.
 
 - Set the minimum supported macOS to the latest stable release, including point
-  and patch updates. The verified minimum on 2026-11-30 is **macOS 27.2.1**.
+  and patch updates. The verified minimum on 2026-12-16 is **macOS 27.3**.
   Support Apple Silicon (`arm64`) only.
 - Use the latest stable Xcode, Swift compiler, and macOS SDK when implementation
   begins. Use Swift 6 language mode and no beta APIs.
@@ -95,8 +95,8 @@ for native UI.
   compatibility branches, availability fallbacks, or back-deployment shims.
 - Reverify the latest stable releases at implementation bootstrap and planned
   toolchain upgrades, and update the recorded minimum with the toolchain. The
-  macOS SDK version and minimum OS version are separate settings; the current
-  stable macOS 27.2 SDK accompanies the macOS 27.2.1 minimum.
+  macOS SDK version and minimum OS version are separate settings; Xcode 27.3's
+  macOS 27.3 SDK accompanies the macOS 27.3 minimum.
 - Track an Xcode project, shared schemes, test targets, and required build
   configuration. The KiteEngine Swift package holds the shared engine and its
   tests; the app itself must be built by the Xcode project.
@@ -622,7 +622,7 @@ Required acceptance includes:
 - Sleep/wake, login, helper restart, disable/unregister, app relocation, upgrade,
   code-signing changes, and the documented removal/recovery procedure.
 - Native Settings/menu behavior, keyboard control, VoiceOver, light/dark appearance,
-  localization, and the recorded minimum macOS release (currently 27.2.1).
+  localization, and the recorded minimum macOS release (currently 27.3).
   Earlier OS releases are outside the acceptance matrix.
 
 Use deterministic HTTP fixtures for ordinary tests. A live DNS acceptance check
@@ -696,8 +696,8 @@ are needed. IPv6-only, unknown and ambiguous contexts pause
 restricted mode. This Mac demonstrated the ambiguous-path pause; successful
 Wi-Fi/Ethernet binding and the full transition matrix remain unaccepted.
 
-The stable build baseline is Xcode 27.2 with its bundled Swift 6.4.2, SDK 27.2,
-Swift 6 language mode, minimum macOS 27.2.1 and arm64 only. No CI runner for this
+The stable build baseline is Xcode 27.3 with its bundled Swift 6.4.4, SDK 27.3,
+Swift 6 language mode, minimum macOS 27.3 and arm64 only. No CI runner for this
 exact baseline/signing setup is configured yet. Focused Swift Testing and manual
 native UI checks exist; automated XCTest UI acceptance, the remaining lifecycle
 matrix and stage 4 are still pending. These are open acceptance items, not waived

@@ -9,8 +9,8 @@
 "isa" = "XCBuildConfiguration";
 "name" = "Debug";
 "buildSettings" = {
-"SDKROOT" = "macosx27.2";
-"MACOSX_DEPLOYMENT_TARGET" = "27.2.1";
+"SDKROOT" = "macosx";
+"MACOSX_DEPLOYMENT_TARGET" = "27.3";
 "ARCHS" = "arm64";
 "SWIFT_VERSION" = "6.0";
 "CLANG_ENABLE_MODULES" = "YES";
@@ -30,8 +30,8 @@
 "isa" = "XCBuildConfiguration";
 "name" = "Release";
 "buildSettings" = {
-"SDKROOT" = "macosx27.2";
-"MACOSX_DEPLOYMENT_TARGET" = "27.2.1";
+"SDKROOT" = "macosx";
+"MACOSX_DEPLOYMENT_TARGET" = "27.3";
 "ARCHS" = "arm64";
 "SWIFT_VERSION" = "6.0";
 "CLANG_ENABLE_MODULES" = "YES";
@@ -478,7 +478,7 @@
 "repositoryURL" = "https://github.com/fahlman/KiteEngine.git";
 "requirement" = {
 "kind" = "revision";
-"revision" = "6bb4ab89e66bf3e7d1903166a93ace84f11c2e74";
+"revision" = "ac1fec3baecba51a928b8ea6045ea95886f37f2b";
 };
 };
 "D51A8509612A7E042DEC8E3B" = {

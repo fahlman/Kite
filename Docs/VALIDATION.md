@@ -1462,3 +1462,89 @@ change moves the pin. KiteEngine's session ran it at `6bb4ab8` itself on
 `swift build` and `swift test` exited 0, and 58 tests in 8 suites passed. It
 used Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`)
 ([record](https://github.com/fahlman/KiteEngine/issues/13#issuecomment-7922135916)).
+
+## Xcode 27.3 upgrade — 2026-12-16
+
+Work item: [fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22), in
+[fahlman/Kite#23](https://github.com/fahlman/Kite/pull/23). Owner: Claude.
+Branch: `claude/xcode-27-3`, on #17's `claude/github-only`. Evidence:
+`~/.claude-agent-work/evidence/Kite/22/`.
+
+`e7b7725` sets `SDKROOT = macosx` and a macOS 27.3 minimum in both
+project-level configurations, and records the new baseline. The release check
+on 2026-12-16: Apple's release list shows Xcode 27.3 (`27C47`) and macOS 27.3
+(`26C62`), both from 2026-12-14, as the newest final releases. Swift.org's
+newest release is 6.4.4, the Swift that Xcode 27.3 bundles.
+
+Run `claude-kite-22-build-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7759066062),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7759075007))
+on `e7b7725f8de39d6e84f846ca96f0d70afc5755e0`, clean and committed, by
+`run-22.sh` on 2026-12-16. It used Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`). Both commands are the
+recorded ones, with no `-sdk` override, in the new worktree's first
+derived-data folder:
+
+- **Build 1:** 04:19:23–04:19:36 UTC, exit 0. It ran 48 Swift compile steps
+  against `MacOSX27.3.sdk`. Kite, KiteCore and KiteHelper built for macOS
+  27.3, and the pinned KiteEngine (`cb41916`) for its own minimum, 27.2.1.
+  The built `Kite.app` names macOS 27.3 as its minimum. Warnings: only the
+  known App Intents notices and the helper's "not stripping binary because it
+  is signed". Raw: `build-1.log`, `env.txt`, `resolved.txt`.
+- **Test 1:** 04:19:36–04:19:40 UTC, exit 0: 2 tests in 1 suite passed. Raw:
+  `test-1.log`.
+
+Following Ryan's rule that testing matches the change, nothing else ran: no
+launch, no on-screen check and no repeats. Nothing was installed, and no
+token, Cloudflare request or DNS write was involved. Both commands' Launch
+Services step registered the built apps, as every Xcode build does.
+
+Not covered: the window behavior `OwnBundle.swift` works around, seen on
+macOS 27.2.1 and not rechecked on 27.3. Also not covered: the KiteEngine pin's
+move to its own 27.3 upgrade, which waits for fahlman/KiteEngine#10.
+
+**Restack and KiteEngine pin — 2026-12-21.** The restack put this branch on
+#17's restacked head and moved the pin, in the order recorded on
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7921675366):
+
+- `baba6d1` merges `claude/github-only` at `7722f91`, with no conflicts. It
+  brings in #12's panel and Help work, #13's rename, and #15's engine split
+  with its pin at `6bb4ab8`.
+- `5466ac0` removes the profile's note for building before this upgrade.
+- `80b0992` moves the KiteEngine pin to `ac1fec3`, KiteEngine's `main`. It
+  carries fahlman/KiteEngine#10's move to Xcode 27.3 and a macOS 27.3 minimum,
+  so it covers the pin move the note above left for later.
+- `c26fc11` records where the build and test tools live
+  (fahlman/AgentGuidelines#58).
+
+Run `claude-kite-23-restack-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921733881),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921757805))
+on `c26fc11110ffb2b369f4fdac865dbe835d5484e5`, clean and committed, was the
+fast check on 2026-12-21. It used Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`), and the recorded commands
+with no `-sdk` override, in a new derived-data folder. Evidence:
+`~/.claude-agent-work/evidence/Kite/22/restack-1221/`.
+
+- **Build:** 18:03:37–18:03:49 UTC, exit 0, against `MacOSX27.3.sdk`.
+  KiteEngine resolved at `ac1fec3`. Kite, its helper and KiteEngine built for
+  macOS 27.3, and the built `Kite.app` names macOS 27.3 as its minimum. No
+  compiler warnings. The only notices were the known App Intents ones and the
+  helper's "not stripping binary because it is signed".
+- **Tests:** 18:03:49–18:03:52 UTC, exit 0: 2 tests in 1 suite passed.
+- **String Catalog export:** 18:03:52–18:03:59 UTC, exit 0, with the same 138
+  strings as #13's head.
+
+Nothing was installed or launched. As every Xcode build does, the build
+registered the built apps with Launch Services. KiteEngine's `swift test` at
+`ac1fec3` didn't run here. Its sources, tests and manifest are those of
+fahlman/KiteEngine#10's head `f0e68e9`, where it passed 58 tests in 8 suites
+under Xcode 27.3. KiteEngine's pre-tag run (fahlman/KiteEngine#13) runs it
+again on the tag commit.
+
+**KiteEngine's `swift test` at the pin.** `REPO_AGENTS.md` asks for it when a
+change moves the pin. KiteEngine's session ran it at `ac1fec3` itself on
+2026-12-21, in run `claude-kiteengine-13-pins-2`, 18:17:24–18:17:42 UTC. Both
+`swift build` and `swift test` exited 0, and 58 tests in 8 suites passed. It
+used Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`)
+([record](https://github.com/fahlman/KiteEngine/issues/13#issuecomment-7922135916)).
