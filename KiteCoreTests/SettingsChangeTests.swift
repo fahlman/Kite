@@ -42,6 +42,24 @@ import KiteEngine
         #expect(try Data(contentsOf: file) == saved)
     }
 
+    /// Kite loads its settings and status together, so it shows no settings when only the status
+    /// can't be read. Good settings must survive that too.
+    @Test(arguments: [UpdateStatus.currentSchema + 1, nil])
+    func goodSettingsAreKeptWhenTheStatusCannotBeRead(schema: Int?) throws {
+        let store = try Self.makeStore()
+        defer { try? FileManager.default.removeItem(at: store.directory) }
+        var settings = Configuration(); settings.updateIntervalSeconds = 600
+        try store.save(settings)
+        var newer = UpdateStatus()
+        if let schema { newer.schemaVersion = schema }
+        let status = schema == nil ? Data("not a status".utf8) : try PropertyListEncoder().encode(newer)
+        try status.write(to: store.directory.appending(path: "Status.plist"))
+        #expect(throws: schema == nil ? DDNSError.storage : .unsupportedSchema) {
+            try store.replaceConfiguration(with: Configuration())
+        }
+        #expect(try store.configuration() == settings)
+    }
+
     @Test func aNewRecordIsAddedAndAnEditedOneStaysInPlace() throws {
         let first = Self.record("a.example.com"), second = Self.record("b.example.com")
         let settings = try Configuration().saving(first).saving(second)

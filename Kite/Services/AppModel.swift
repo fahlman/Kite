@@ -214,7 +214,8 @@ final class AppModel {
         return latest
     }
     func save(_ draft: Configuration, token: String? = nil, removeToken: Bool = false) async {
-        guard let store, !isSaving else { return }
+        // Until they load, the draft isn't an edit of the saved settings.
+        guard ready, let store, !isSaving else { return }
         // Stopping checks here keeps a pending network change; the check after
         // the save is still fresh, even if the save fails.
         isSaving = true; scheduler?.stop()

@@ -233,7 +233,7 @@ cooldown, a credential or settings block, and the due date of the settings it
 last checked, which every check must honor. Its sentences aren't read, and the
 next check replaces them. A newer version's file is kept and not read, as the
 plan requires. The same goes for `Configuration.plist`: while Kite can't read
-its settings, the panel says why, Settings is disabled, and nothing is saved
+its settings or status, the panel says why, Settings is disabled, and nothing is saved
 over them ([fahlman/Kite#27](https://github.com/fahlman/Kite/issues/27)).
 
 **The helper after an update.** Replacing the app replaces the helper inside
