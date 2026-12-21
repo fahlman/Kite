@@ -64,6 +64,16 @@ func capture(_ tool: String, _ arguments: [String], includingErrors: Bool = fals
 
 func path(_ url: URL) -> String { url.path(percentEncoded: false) }
 
+/// Writes a ZIP of `app` at `destination`, the kind Apple's notary service and Finder take. ditto reports a file it
+/// can't read but still exits 0, so any message from it stops the script rather than let an incomplete ZIP through.
+func makeZIP(of app: URL, at destination: URL) {
+    let result = capture("/usr/bin/ditto", ["-c", "-k", "--keepParent", path(app), path(destination)],
+                         includingErrors: true)
+    guard result.status == 0, result.output.isEmpty else {
+        fail("Could not make a complete ZIP of \(path(app)); ditto exited with \(result.status):\n\(result.output)")
+    }
+}
+
 /// The dictionary in a property list file, or nil if it can't be read as one.
 func dictionary(at url: URL) -> [String: Any]? {
     guard let data = FileManager.default.contents(atPath: path(url)) else { return nil }
@@ -290,7 +300,7 @@ func refuseExistingReleaseFiles() {
 refuseExistingReleaseFiles()
 
 let submission = build.appending(path: "notarize.zip")
-run("/usr/bin/ditto", ["-c", "-k", "--keepParent", path(app), path(submission)])
+makeZIP(of: app, at: submission)
 // notarytool waits up to an hour; Apple usually answers within minutes. The JSON it prints names the submission.
 let notarized = capture("/usr/bin/xcrun", ["notarytool", "submit", path(submission),
                                            "--keychain-profile", notaryProfile, "--wait", "--timeout", "1h",
@@ -341,7 +351,7 @@ func writeReleaseFiles(of app: URL, zip: URL, checksum: URL) {
     }
     let stagedZip = staging.appending(path: zip.lastPathComponent)
     let stagedChecksum = staging.appending(path: checksum.lastPathComponent)
-    run("/usr/bin/ditto", ["-c", "-k", "--keepParent", path(app), path(stagedZip)])
+    makeZIP(of: app, at: stagedZip)
     do {
         let digest = SHA256.hash(data: try Data(contentsOf: stagedZip, options: .mappedIfSafe))
         // The same line `shasum -a 256` writes: the digest, two spaces and the file name.

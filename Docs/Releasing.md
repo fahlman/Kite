@@ -88,6 +88,9 @@ The script does six things, and stops at the first step that fails:
      `dist/releases`. Then it moves them to
      `dist/releases/Kite-X.Y.Z-macOS-arm64.zip` and its `.sha256`, with a
      move that never replaces a file.
+   - `ditto` makes the ZIP, here and for notarization. It reports a file it
+     can't read but still exits 0, so the script stops at any message from
+     it.
    - If either name is taken, it stops and leaves its new files in that
      folder, so a ZIP never appears without its own checksum.
    - Its last lines name the commit, the version, the certificate and the
