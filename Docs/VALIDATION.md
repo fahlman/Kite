@@ -1341,3 +1341,33 @@ merge a PR or publish a release. The existing Aerostat development app was left
 running. Native acceptance and dependency reviews in the earlier PR stack remain
 separate. Claude is next to review this rename's exact pushed head. Existing
 Codex implementation/review checkouts remain protected by their open PRs.
+
+**Restack — 2026-12-21.** `b6f8d68` merges #12's restacked head `b0e2853` into
+this branch at `a1864ee`, in the order recorded on
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7921675366).
+Its 16 conflicts, and how the merge was checked, are in the
+[restack note](https://github.com/fahlman/Kite/pull/13#issuecomment-7921197442).
+
+Run `claude-kite-13-restack-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921122728),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921163215))
+on `b6f8d687c648fca405d7156d61ac4a30a7b335c1`, clean and committed, was the
+fast check on 2026-12-21. It used Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`), and the recorded commands
+with `-sdk macosx27.3`, as the profile's note for building before #23 says, in
+a new derived-data folder. Evidence:
+`~/.claude-agent-work/evidence/Kite/13/restack-1221/`.
+
+- **Build:** 17:42:04–17:42:14 UTC, exit 0, against `MacOSX27.3.sdk`. No
+  compiler warnings. The only notices were the known App Intents ones and the
+  helper's "not stripping binary because it is signed".
+- **Tests:** 17:42:14–17:42:20 UTC, exit 0: 58 tests in 7 suites passed.
+- **Help pages:** the built app's book is version 10. Its pages are identical
+  to the committed ones, and none says "Aerostat".
+- **String Catalog export:** 17:42:20–17:42:25 UTC, exit 0, with 138 strings,
+  none naming Aerostat.
+
+Nothing was installed or launched. As every Xcode build does, the build
+registered the built apps with Launch Services. Later commits on this branch
+add the tool record to `REPO_AGENTS.md`. They change documents only, so they
+got documentation checks, recorded on #13.
