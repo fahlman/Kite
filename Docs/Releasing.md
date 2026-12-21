@@ -30,8 +30,8 @@ release rules require.
   - **The certificate:** the Developer ID Application certificate for team
     `PUT2KYMV2W`, in his login keychain. The current one expires on
     2027-02-01, and signing after that needs a new one, which only he can make.
-    When there's more than one, the script signs with the one that expires
-    last.
+    When there's more than one, the export must use the one that expires
+    last, or the script stops.
   - **The two Developer ID profiles.** Xcode makes them during the export when
     his Apple account is signed in to Xcode. Otherwise he makes them on the
     Apple Developer website.
