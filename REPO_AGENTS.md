@@ -272,7 +272,11 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
 - Kite is sandboxed, so Sparkle's launcher service installs the update
   (`SUEnableInstallerLauncherService`), and the app may reach the installer's
   two services, `com.fahlsing.DDNS-spks` and `-spki`. Kite downloads updates
-  itself, so Sparkle's downloader service stays off.
+  itself, so Sparkle's downloader service stays off. All of that access is in
+  `Config/Kite.entitlements`: the two services, and the outgoing network access
+  (`com.apple.security.network.client`) that Kite already had for DNS updates.
+  Ryan approved network access for updates on 2026-12-21, for every app that
+  uses Sparkle. That covers no key, signing or publishing.
 - Sparkle checks an update's signature before it unpacks it
   (`SUVerifyUpdateBeforeExtraction`), and refuses installer packages
   (`SUAllowsPackageUpdates`), which Kite never ships.
