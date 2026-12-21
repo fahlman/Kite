@@ -23,6 +23,16 @@ public struct HelperReply: Codable, Sendable {
     }
 }
 
+extension UpdateStatus {
+    /// Whether this is the result of a whole check of these settings that wasn't there in
+    /// `earlier`. During a check the engine saves the records it has finished so far, under a new
+    /// run ID, so a check has ended only once every enabled record has an outcome.
+    public func isFinishedCheck(after earlier: UpdateStatus?, of configuration: Configuration) -> Bool {
+        runID != nil && runID != earlier?.runID && configurationRevision == configuration.revision
+            && outcomes.count >= configuration.records.count(where: \.enabled)
+    }
+}
+
 public enum HelperClient {
     public static func send(_ request: HelperRequest) async throws -> HelperReply {
         let session = try XPCSession(machService: AppIdentity.service, options: .inactive,

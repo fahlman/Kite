@@ -177,9 +177,10 @@ final class AppModel {
         do {
             registration = helper.status
             if registration == .enabled {
-                let reply = try await HelperClient.send(HelperRequest(manual ? .check : .status, revision: configuration.revision))
+                var reply = try await HelperClient.send(HelperRequest(manual ? .check : .status, revision: configuration.revision))
                 try Task.checkCancellation()
                 guard reply.accepted else { throw DDNSError.networkChanged }
+                if manual { reply = try await waitForCheck(after: reply) }
                 helperReply = reply; problem = nil
                 if let saved = reply.status { status = saved }
                 return .delegated
@@ -197,6 +198,20 @@ final class AppModel {
             helperReply = nil; problem = DDNSError(error).message
             throw error
         }
+    }
+    /// The helper answers a request for a check before that check runs. This asks for its status
+    /// each second until the check has ended, for up to 20 seconds, so Check Now shows a result
+    /// like one the app got itself (fahlman/Kite#30). A longer check shows at the next look.
+    private func waitForCheck(after first: HelperReply) async throws -> HelperReply {
+        var latest = first
+        for _ in 0..<20 {
+            // During a server's wait, no check runs.
+            if let until = latest.status?.cooldownUntil, until > Date() { break }
+            if latest.status?.isFinishedCheck(after: first.status, of: configuration) == true { break }
+            try await Task.sleep(for: .seconds(1))
+            latest = try await HelperClient.send(HelperRequest(.status))
+        }
+        return latest
     }
     func save(_ draft: Configuration, token: String? = nil, removeToken: Bool = false) async {
         guard let store, !isSaving else { return }
