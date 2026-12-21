@@ -63,8 +63,10 @@ The script does six things, and stops at the first step that fails:
    included.
    - The approved certificate has to be a valid Developer ID Application
      identity for team `PUT2KYMV2W` in the keychain.
-   - The export signs with the newest one, so the approved certificate has to
-     expire after every other. If any one's expiry can't be read, it stops.
+   - The export picks the certificate itself, and Xcode's help says it takes
+     the newest. So the approved certificate has to expire after every other,
+     and if any one's expiry can't be read, the script stops. Step 4 checks
+     which one signed.
    - The notarytool profile has to work.
 2. **Archives** the Release configuration into a new build folder,
    `~/Library/Caches/Kite/Package.*`. It keeps that folder and prints its

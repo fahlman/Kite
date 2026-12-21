@@ -138,10 +138,10 @@ func developerIDHashes(in identities: String) -> Set<String> {
     })
 }
 
-/// Stops unless the export is certain to sign with the approved certificate, and returns when that certificate
-/// expires. Xcode's automatic signing picks the newest of the keychain's Developer ID Application certificates, so
-/// the approved one has to be valid there and expire after every other valid one, and each one's expiry has to be
-/// known.
+/// Stops unless the export should sign with the approved certificate, and returns when that certificate expires. The
+/// export picks a certificate itself, and `xcodebuild -help` says Xcode's automatic selection takes the newest
+/// installed one of the type. So the approved one has to be valid here and expire after every other valid one, and
+/// each one's expiry has to be known. After the export, checkRelease confirms which certificate signed.
 func checkApproved(_ approved: String, valid: Set<String>, expiries: [String: Date]) -> Date {
     guard valid.contains(approved) else {
         fail("""
