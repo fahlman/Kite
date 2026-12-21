@@ -420,7 +420,7 @@
 "CD8A24C41BA13849A1ADB220" = {
 "isa" = "PBXFrameworksBuildPhase";
 "buildActionMask" = "2147483647";
-"files" = ("D96BDAEBD9B4EC5C32C4940D");
+"files" = ("D96BDAEBD9B4EC5C32C4940D","654E10A1703F4945A2E0140E");
 "runOnlyForDeploymentPostprocessing" = "0";
 };
 "5FBA420A16A4873E923E8AB1" = {
@@ -471,6 +471,7 @@
 "dependencies" = ("94F019E6B57DC6E206388E30");
 "fileSystemSynchronizedGroups" = ("B97F1B0259CB68FB0A6FBD49");
 "name" = "KiteCoreTests";
+"packageProductDependencies" = ("36CFEB5C8E1A4994B9F349B5");
 "productName" = "KiteCoreTests";
 "productReference" = "F0B40B35754C86295E470F2E";
 "productType" = "com.apple.product-type.bundle.unit-test";
@@ -501,6 +502,11 @@
 "package" = "D6B641D8722D34336F9CDEA6";
 "productName" = "KiteEngine";
 };
+"36CFEB5C8E1A4994B9F349B5" = {
+"isa" = "XCSwiftPackageProductDependency";
+"package" = "D6B641D8722D34336F9CDEA6";
+"productName" = "KiteEngine";
+};
 "194D71E60C326F4D97117C7C" = {
 "isa" = "XCSwiftPackageProductDependency";
 "package" = "D6B641D8722D34336F9CDEA6";
@@ -522,6 +528,10 @@
 "BB2B3E9BD7994965BEBBE311" = {
 "isa" = "PBXBuildFile";
 "productRef" = "1D1C3FF8936245C8A1038CEC";
+};
+"654E10A1703F4945A2E0140E" = {
+"isa" = "PBXBuildFile";
+"productRef" = "36CFEB5C8E1A4994B9F349B5";
 };
 "FBDC4F23F93125BBEEAE800C" = {
 "isa" = "PBXGroup";
