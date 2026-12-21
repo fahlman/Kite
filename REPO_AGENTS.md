@@ -259,7 +259,7 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
   the pin moves.
 - It's off. `AppUpdater` starts Sparkle only when `Config/Kite.xcconfig` gives
   both a feed address and a public key, and `Config/Kite-Info.plist` turns on
-  Sparkle's launcher service. None of the three is there yet. The address
+  Sparkle's launcher service. The feed and the key aren't there yet. The address
   waits for Ryan's answer on #16. He approved the key on 2026-12-21, to be made
   once this feature is ready ([how](Docs/Releasing.md#kites-update-key)).
   They're set for Release builds only, so a development copy never updates
@@ -276,15 +276,16 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
   outgoing network access it already had for DNS updates
   (`com.apple.security.network.client` in `Config/Kite.entitlements`). So
   Sparkle's downloader service stays off. Ryan approved network access for
-  updates on 2026-12-21, for every app that uses Sparkle. That approval covers
-  network access only.
-- **Installing isn't approved yet,** so Kite can't do it. A sandboxed app can't
-  replace itself. Sparkle's launcher service (`SUEnableInstallerLauncherService`)
-  would do it outside the sandbox, and Kite would need two sandbox exceptions to
+  updates on 2026-12-21, for every app that uses Sparkle.
+- **Installing:** a sandboxed app can't replace itself, so Sparkle does it
+  outside the sandbox. That takes its launcher service
+  (`SUEnableInstallerLauncherService`), and two sandbox exceptions that let Kite
   reach Sparkle's installer, `com.fahlsing.DDNS-spks` and `-spki`
   ([Sparkle's guide](https://sparkle-project.org/documentation/sandboxing/)).
-  Don't add any of them without Ryan's yes. Without them Sparkle would download
-  an update and then fail to install it, so Kite's updater stays off.
+  Ryan approved Sparkle's update helper for his sandboxed apps on 2026-12-21, a
+  separate answer from the one on network access. It covers these three settings
+  and no other sandbox exception. Without them Sparkle would download an update
+  and then fail to install it.
 - Sparkle checks an update's signature before it unpacks it
   (`SUVerifyUpdateBeforeExtraction`), and refuses installer packages
   (`SUAllowsPackageUpdates`), which Kite never ships.
