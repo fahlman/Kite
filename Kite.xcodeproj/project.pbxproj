@@ -124,6 +124,7 @@
 "dependencies" = ();
 "fileSystemSynchronizedGroups" = ("DDD8FEBCB307B457CABF5D0B");
 "name" = "KiteCore";
+"packageProductDependencies" = ("D51A8509612A7E042DEC8E3B");
 "productName" = "KiteCore";
 "productReference" = "E656D5F89FC85D00B6CE9F8B";
 "productType" = "com.apple.product-type.library.static";
@@ -164,7 +165,7 @@
 "BF76E2477CEEF264550C105F" = {
 "isa" = "PBXFrameworksBuildPhase";
 "buildActionMask" = "2147483647";
-"files" = ("CFF85B45BC96366A00B2025D");
+"files" = ("CFF85B45BC96366A00B2025D","F8F09BC71CF55A8DAA605952");
 "runOnlyForDeploymentPostprocessing" = "0";
 };
 "EA351928DE1A46D7E741F0CB" = {
@@ -227,6 +228,7 @@
 "dependencies" = ("C97E73FAEB840338A82BD66E");
 "fileSystemSynchronizedGroups" = ("09B98A7A7B99C43DC8D15B32");
 "name" = "KiteHelper";
+"packageProductDependencies" = ("5542675B9EBE025CC8EF811D");
 "productName" = "KiteHelper";
 "productReference" = "3576517F88553256176EE85E";
 "productType" = "com.apple.product-type.application";
@@ -267,7 +269,7 @@
 "DEE8A0ECF87C378D7EB5A21E" = {
 "isa" = "PBXFrameworksBuildPhase";
 "buildActionMask" = "2147483647";
-"files" = ("70A8ED09676839E85E1767FD");
+"files" = ("70A8ED09676839E85E1767FD","E3B4AD4FD51A7F4614C97BB0");
 "runOnlyForDeploymentPostprocessing" = "0";
 };
 "3BE02100BB1575B99CEEE236" = {
@@ -375,6 +377,7 @@
 "dependencies" = ("2E6EC641C27C39B44D090D4D","9295B6E5786309034CAB4DDC");
 "fileSystemSynchronizedGroups" = ("0D7DCFD4FE13525F620D1A33");
 "name" = "Kite";
+"packageProductDependencies" = ("194D71E60C326F4D97117C7C");
 "productName" = "Kite";
 "productReference" = "0DD5FC82DA0EF2C1C75BB008";
 "productType" = "com.apple.product-type.application";
@@ -463,92 +466,47 @@
 "buildConfigurationList" = "5832988A83DEEC88764C7B32";
 "buildPhases" = ("D63375993B7063D741FA4031","CD8A24C41BA13849A1ADB220","5FBA420A16A4873E923E8AB1");
 "buildRules" = ();
-"dependencies" = ("94F019E6B57DC6E206388E30","C86466883E67F38DB1E26DD4");
+"dependencies" = ("94F019E6B57DC6E206388E30");
 "fileSystemSynchronizedGroups" = ("B97F1B0259CB68FB0A6FBD49");
 "name" = "KiteCoreTests";
 "productName" = "KiteCoreTests";
 "productReference" = "F0B40B35754C86295E470F2E";
 "productType" = "com.apple.product-type.bundle.unit-test";
 };
-"43049FD7097FCDE0F61C1DDF" = {
-"isa" = "PBXFileSystemSynchronizedRootGroup";
-"path" = "KiteTestLockHolder";
-"sourceTree" = "<group>";
-};
-"89BB47B8107FC3D8F6B32C59" = {
-"isa" = "PBXFileReference";
-"explicitFileType" = "compiled.mach-o.executable";
-"path" = "KiteTestLockHolder";
-"sourceTree" = "BUILT_PRODUCTS_DIR";
-};
-"C7CDDA30270007BC390916F0" = {
-"isa" = "PBXSourcesBuildPhase";
-"buildActionMask" = "2147483647";
-"files" = ();
-"runOnlyForDeploymentPostprocessing" = "0";
-};
-"A79CE1950C66E8BF6B68DA46" = {
-"isa" = "PBXFrameworksBuildPhase";
-"buildActionMask" = "2147483647";
-"files" = ();
-"runOnlyForDeploymentPostprocessing" = "0";
-};
-"7F7549E3C64600A5C2DBAA33" = {
-"isa" = "XCBuildConfiguration";
-"name" = "Debug";
-"buildSettings" = {
-"PRODUCT_NAME" = "KiteTestLockHolder";
-"CODE_SIGNING_ALLOWED" = "NO";
-"SKIP_INSTALL" = "YES";
-"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
-"DEBUG_INFORMATION_FORMAT" = "dwarf";
-"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG";
+"D6B641D8722D34336F9CDEA6" = {
+"isa" = "XCRemoteSwiftPackageReference";
+"repositoryURL" = "https://github.com/fahlman/KiteEngine.git";
+"requirement" = {
+"kind" = "revision";
+"revision" = "6bb4ab89e66bf3e7d1903166a93ace84f11c2e74";
 };
 };
-"76FCBC2A2E3AE1FD7D10723A" = {
-"isa" = "XCBuildConfiguration";
-"name" = "Release";
-"buildSettings" = {
-"PRODUCT_NAME" = "KiteTestLockHolder";
-"CODE_SIGNING_ALLOWED" = "NO";
-"SKIP_INSTALL" = "YES";
-"SWIFT_OPTIMIZATION_LEVEL" = "-O";
-"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+"D51A8509612A7E042DEC8E3B" = {
+"isa" = "XCSwiftPackageProductDependency";
+"package" = "D6B641D8722D34336F9CDEA6";
+"productName" = "KiteEngine";
 };
+"5542675B9EBE025CC8EF811D" = {
+"isa" = "XCSwiftPackageProductDependency";
+"package" = "D6B641D8722D34336F9CDEA6";
+"productName" = "KiteEngine";
 };
-"5FD21B272BC48E1FF0B0DCCF" = {
-"isa" = "XCConfigurationList";
-"buildConfigurations" = ("7F7549E3C64600A5C2DBAA33","76FCBC2A2E3AE1FD7D10723A");
-"defaultConfigurationIsVisible" = "0";
-"defaultConfigurationName" = "Release";
+"194D71E60C326F4D97117C7C" = {
+"isa" = "XCSwiftPackageProductDependency";
+"package" = "D6B641D8722D34336F9CDEA6";
+"productName" = "KiteEngine";
 };
-"9A39005DE5F3B497886289EB" = {
-"isa" = "PBXNativeTarget";
-"buildConfigurationList" = "5FD21B272BC48E1FF0B0DCCF";
-"buildPhases" = ("C7CDDA30270007BC390916F0","A79CE1950C66E8BF6B68DA46");
-"buildRules" = ();
-"dependencies" = ();
-"fileSystemSynchronizedGroups" = ("43049FD7097FCDE0F61C1DDF");
-"name" = "KiteTestLockHolder";
-"productName" = "KiteTestLockHolder";
-"productReference" = "89BB47B8107FC3D8F6B32C59";
-"productType" = "com.apple.product-type.tool";
+"F8F09BC71CF55A8DAA605952" = {
+"isa" = "PBXBuildFile";
+"productRef" = "5542675B9EBE025CC8EF811D";
 };
-"84F33E6F404CD176201CA5B2" = {
-"isa" = "PBXContainerItemProxy";
-"containerPortal" = "98F54143AB4E86B28C3AFEE0";
-"proxyType" = "1";
-"remoteGlobalIDString" = "9A39005DE5F3B497886289EB";
-"remoteInfo" = "KiteTestLockHolder";
-};
-"C86466883E67F38DB1E26DD4" = {
-"isa" = "PBXTargetDependency";
-"target" = "9A39005DE5F3B497886289EB";
-"targetProxy" = "84F33E6F404CD176201CA5B2";
+"E3B4AD4FD51A7F4614C97BB0" = {
+"isa" = "PBXBuildFile";
+"productRef" = "194D71E60C326F4D97117C7C";
 };
 "FBDC4F23F93125BBEEAE800C" = {
 "isa" = "PBXGroup";
-"children" = ("E656D5F89FC85D00B6CE9F8B","3576517F88553256176EE85E","0DD5FC82DA0EF2C1C75BB008","F0B40B35754C86295E470F2E","89BB47B8107FC3D8F6B32C59");
+"children" = ("E656D5F89FC85D00B6CE9F8B","3576517F88553256176EE85E","0DD5FC82DA0EF2C1C75BB008","F0B40B35754C86295E470F2E");
 "name" = "Products";
 "sourceTree" = "<group>";
 };
@@ -560,7 +518,7 @@
 };
 "B28B7AF69320201D1CF206EB" = {
 "isa" = "PBXGroup";
-"children" = ("DDD8FEBCB307B457CABF5D0B","09B98A7A7B99C43DC8D15B32","0D7DCFD4FE13525F620D1A33","B97F1B0259CB68FB0A6FBD49","43049FD7097FCDE0F61C1DDF","79FCB783E7AC8BD977B35115","FBDC4F23F93125BBEEAE800C");
+"children" = ("DDD8FEBCB307B457CABF5D0B","09B98A7A7B99C43DC8D15B32","0D7DCFD4FE13525F620D1A33","B97F1B0259CB68FB0A6FBD49","79FCB783E7AC8BD977B35115","FBDC4F23F93125BBEEAE800C");
 "sourceTree" = "<group>";
 };
 "98F54143AB4E86B28C3AFEE0" = {
@@ -575,10 +533,11 @@
 "hasScannedForEncodings" = "0";
 "knownRegions" = ("en","Base");
 "mainGroup" = "B28B7AF69320201D1CF206EB";
+"packageReferences" = ("D6B641D8722D34336F9CDEA6");
 "productRefGroup" = "FBDC4F23F93125BBEEAE800C";
 "projectDirPath" = "";
 "projectRoot" = "";
-"targets" = ("B0E1C72FA36C6016793065CA","603CA8A30991189B9F4B442B","218D3DCF250FCF3B1885E3BC","0FA637DEB31634563BA63885","9A39005DE5F3B497886289EB");
+"targets" = ("B0E1C72FA36C6016793065CA","603CA8A30991189B9F4B442B","218D3DCF250FCF3B1885E3BC","0FA637DEB31634563BA63885");
 };
 };
 "rootObject" = "98F54143AB4E86B28C3AFEE0";

@@ -4,6 +4,7 @@ import ServiceManagement
 import XPC
 import OSLog
 import KiteCore
+import KiteEngine
 
 @main
 struct HelperMain {
@@ -31,7 +32,7 @@ final class HelperHost {
         let coordinator = UpdateCoordinator(store: store, network: network, role: .helper) {
             // SMAppService resolves jobs relative to the calling main bundle; this
             // nested helper is not the registering app. launchd owns its authorized
-            // lifetime. The shared core also checks the saved background preference
+            // lifetime. KiteEngine also checks the saved background preference
             // under the run lock. Directly opening the helper must not schedule work.
             ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] == AppIdentity.helper
         }

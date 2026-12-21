@@ -1371,3 +1371,90 @@ Nothing was installed or launched. As every Xcode build does, the build
 registered the built apps with Launch Services. Later commits on this branch
 add the tool record to `REPO_AGENTS.md`. They change documents only, so they
 got documentation checks, recorded on #13.
+
+## Engine split into KiteEngine — 2026-12-09
+
+Ryan asked to "Plan and execute the split" and chose the name KiteEngine. The
+plan, decisions and ownership are in
+[fahlman/Kite#14](https://github.com/fahlman/Kite/issues/14). Claude session
+`0b4fb934-4cc6-4dba-a63d-59fc075b7162` owns `claude/engine-split` in
+`/Users/ryan/.claude-agent-work/worktrees/Kite/engine-split`, based on PR #13 at
+`23200655c2e9b5ecd8247c0709bd737f4c23fe26`. The final checks below ran on a fresh
+clone of `1581627f5d3f5d79a5ff2d4a08801827ea950af7`, and the following commit
+only adds this record. Kite depends on KiteEngine at the exact commit
+`9bbc9ca337abaeb29080f0342eda954b0a54d49f`, the head of
+[fahlman/KiteEngine#2](https://github.com/fahlman/KiteEngine/pull/2).
+
+**Environment:**
+- Xcode 27.2 (27B52) with its bundled Apple Swift 6.4.2 (`swiftlang-6.4.2.1.9`),
+  Swift 6 language mode, macOS SDK 27.2.
+- macOS 27.2.1 as both deployment target and host, arm64, `TOOLCHAINS` unset.
+- Signing team PUT2KYMV2W.
+
+**Shared Mac and scope:**
+- All 79 comments on AgentGuidelines#22 were read before the first build, and
+  the list was checked again before the final run. No reservation was active.
+- These are correctness checks, with no performance claims.
+- No helper was registered or unregistered. Nothing was installed or launched.
+
+Times are UTC on 2026-12-10. Raw evidence is in
+`/Users/ryan/.claude-agent-work/evidence/Kite/14/` for Kite and
+`/Users/ryan/.claude-agent-work/evidence/KiteEngine/1/` for KiteEngine.
+
+| Attempt | Source | Command / result | Evidence |
+| --- | --- | --- | --- |
+| Build S1 | Uncommitted split on `2320065`, pinned to `9bbc9ca` | Build command; exit 0, 00:06:11–00:06:22. KiteEngine resolved from GitHub at `9bbc9ca`. | `dev-build.log` |
+| Test S2 | Same tree | Test command; exit 0, 00:07:23–00:07:26. `AppIdentityTests` passed: 2 tests, 3 cases, in 1 suite. | `dev-test.log` |
+| Mutation S3 | Same tree, with `AppIdentity.group` temporarily set to a wrong value, then restored | Test command; exit 65 with 3 issues, as intended: the launch agent's Mach service and both entitlements files no longer matched. | `mutation-test.log` |
+| Build S4 | Fresh clone of `1581627` | Build command; exit 0, 00:09:48–00:09:59. KiteEngine resolved at `9bbc9ca`. | `final-build.log`, `final-environment.txt` |
+| Test S5 | Same clone | Test command; exit 0, 00:09:59–00:10:02. 2 tests in 1 suite passed. | `final-test.log` |
+| Bundle S6 | S4's build | `nm -m` finds exactly one `UpdateCoordinator` type descriptor in `Kite.debug.dylib` and one in `KiteHelper`. `libKiteCore.a` also has a `KiteEngine.o` member, which Xcode adds because the static library depends on the package. Each executable still contains the engine once. `codesign --verify --deep --strict` on `Kite.app` exited 0. | `final-linkage-and-signature.txt` |
+| Engine E1 | Fresh clone of KiteEngine at `9bbc9ca` | `swift test` starting with no build output, then `swift build`; both exit 0. 30 tests in 6 suites passed. They are the tests that ran in `KiteCoreTests` before the split, including the cross-process lock test. | KiteEngine's `final-swift-test.log` and `final-swift-build.log` |
+
+The only build warnings were the existing AppIntents metadata notices and the
+signed helper not being stripped. There were no Swift compiler warnings.
+`git diff --check` and `plutil -lint` on the project file passed.
+
+**Limits:**
+- No String Catalog export ran, because no user-visible text changed.
+- This check didn't launch or install the app, register the helper, read
+  existing saved settings, or make any Cloudflare request.
+- That saved settings and status keep their format is reasoned, not tested
+  against files from an installed copy: the property-list encoding records
+  property and case names, not module names.
+- No Release-configuration build ran.
+- Merging needs Codex's approval and Ryan's, after KiteEngine#2 merges and the
+  pin moves to its merged commit.
+
+**Restack and KiteEngine pin — 2026-12-21.** In the order recorded on
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7921675366):
+
+- `8632568` merges #13's restacked head `b6f8d68`. It moves the pin from
+  `cb41916` to `6bb4ab8`, fahlman/KiteEngine#8's merge, which carries #19's
+  check scheduling. The conflicts and how they were resolved are in the
+  [restack note](https://github.com/fahlman/Kite/pull/15#issuecomment-7921517411).
+- `6e9bfef` says in `PLAN.md` that KiteEngine is public (Codex-15-F2).
+
+Run `claude-kite-15-restack-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921469644),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921506914))
+on `6e9bfefb316eb50f87d8a76d1b9f7a3d32beacb5`, clean and committed, was the
+fast check on 2026-12-21. It used Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`), and the recorded commands
+with `-sdk macosx27.3`, as the profile's note for building before #23 says, in
+a new derived-data folder. Evidence:
+`~/.claude-agent-work/evidence/Kite/15/restack-1221/`.
+
+- **Build:** 17:53:35–17:53:45 UTC, exit 0. KiteEngine resolved at `6bb4ab8`.
+  No compiler warnings. The only notices were the known App Intents ones and
+  the helper's "not stripping binary because it is signed".
+- **Tests:** 17:53:45–17:53:49 UTC, exit 0: 2 tests in 1 suite passed.
+- **String Catalog export:** 17:53:49–17:53:55 UTC, exit 0, with the same 138
+  strings as #13's head.
+
+**KiteEngine's `swift test` at the pin.** `REPO_AGENTS.md` asks for it when a
+change moves the pin. KiteEngine's session ran it at `6bb4ab8` itself on
+2026-12-21, in run `claude-kiteengine-13-pins-2`, 18:17:24–18:17:42 UTC. Both
+`swift build` and `swift test` exited 0, and 58 tests in 8 suites passed. It
+used Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`)
+([record](https://github.com/fahlman/KiteEngine/issues/13#issuecomment-7922135916)).
