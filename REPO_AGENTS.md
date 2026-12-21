@@ -171,8 +171,9 @@ newer stable Xcode.
 
 **SDK.** The project sets `SDKROOT = macosx`, Xcode's default, which names no
 version: each Xcode includes one macOS SDK, so the recorded Xcode decides it. A
-versioned setting stopped every build on 2026-12-15, when Xcode 27.3 replaced
-the 27.2 SDK ([fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22)).
+versioned setting needs an SDK override on every build once a newer Xcode
+replaces that SDK, as Xcode 27.3 did on 2026-12-15
+([fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22)).
 
 Recheck the latest stable releases when implementation begins and during planned
 toolchain upgrades. Update the minimum to that verified stable macOS release;
@@ -492,11 +493,9 @@ password, sign-in or keys, and agents never do them for him.
     Xcode.
   - To recover: reinstall Xcode 27.3 from Apple, then run
     `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
-- **macOS:** `log`, `open`, `sw_vers`, `hiutil`, `env`, `xcode-select` and
-  `xcrun`, all in `/usr/bin`.
+- **macOS:** `log`, `sw_vers`, `hiutil`, `env`, `xcode-select` and `xcrun`, all
+  in `/usr/bin`.
   - There's nothing to install.
-  - Only the launch step in **Until fahlman/Kite#23 lands** uses `open`; take it
-    off this list with that paragraph.
   - If one is missing or broken, stop and tell Ryan, since repairing macOS is
     his.
 - **Ryan's login keychain** holds the Apple Development signing identity for
