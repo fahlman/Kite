@@ -488,7 +488,7 @@ password, sign-in or keys, and agents never do them for him.
     Xcode.
   - To recover: reinstall Xcode 27.3 from Apple, then run
     `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
-- **macOS:** `log`, `sw_vers` and `/usr/bin/env`.
+- **macOS:** `log`, `sw_vers`, `hiutil` and `/usr/bin/env`, all in `/usr/bin`.
   - There's nothing to install.
   - If one is missing or broken, stop and tell Ryan, since repairing macOS is
     his.
