@@ -833,6 +833,431 @@ and ended on a clean tree:
 
 No repeats ran. Not covered: the same as the sections above.
 
+## Panel and Help
+
+Work item: [fahlman/DDNS#11](https://github.com/fahlman/DDNS/issues/11), the
+panel in SwiftGuard's layout and the explanations moved into Aerostat Help.
+Owner: Claude. Branch `claude/panel-and-help`, stacked on `claude/token-help` at
+`e77d415`. Evidence home: `/Users/ryan/.claude-agent-work/evidence/DDNS/11/`.
+
+Every attempt below ran from 23:53 UTC on 2026-12-08 to 00:29 UTC on 2026-12-09
+with the toolchain listed under "Review fixes". AgentGuidelines#22 had no active
+reservation at 00:15, 00:27 or 00:28 UTC. Its only ACTIVE line without a matching
+RELEASED line, `codex-release-reference-build-1`, was released on 2026-11-19
+without backticks. No other build, test or measurement job was running. No token,
+Cloudflare request or DNS write was involved. The app itself never ran: each Help
+check registered a built app's book from a separate tool, `open_help.swift` or
+`open_help_after.swift` (kept in the evidence folder), which calls `NSHelpManager`
+as `HelpLink` does, and read the result from Tips' window.
+
+Probes, on uncommitted trees of `e77d415` with a two-page probe book:
+
+- Builds P1 to P7, exit 0 each. Xcode copies `DDNS/Aerostat.help` whole into
+  the app's Resources and copies edited pages again, and the signed app verifies
+  with `codesign --deep --strict`. Raw: `build-p1` to `build-p7`.
+- Probes A1 to F2. An anchor opened right after a book's first registration
+  showed Tips' home page (A1). Once helpd had indexed the book, the anchor showed
+  its page (A2, C1, D2). After each of three `hiutil -P` purges (B1, C2, C3, each
+  exit 5, "Defaults not cleared"), Tips showed "The selected content is currently
+  unavailable" (B1, B2, C2, C3). E2 was inconclusive. From E3 on, Tips showed an
+  earlier version of the privacy page: under a new book ID (E3), after Tips was
+  quit (E4), after the book's versions rose (E5), and from a copy of the app at a
+  new path (F1). F2 showed "unavailable". Raw: `probe-*`, `purge-*`. Results
+  for A1 to E3 were added to their records afterwards, from the session's notes.
+
+The real book, built from the uncommitted tree before commit `69ed080`:
+
+- Build 1, 00:15:45 UTC, exit 0, no compiler warnings. It compiled every changed
+  Swift file and copied the book. Raw: `build-1`.
+- Help 1 to 3, after Builds 1 to 3 (the book's `CFBundleVersion` 1, then 5,
+  then `CFBundleShortVersionString` 2): "unavailable" each time. The cause:
+  helpd copies each book into
+  `~/Library/Group Containers/group.com.apple.helpviewer.content/Library/Caches/`,
+  one copy per app ID, book ID and app version, and Tips shows that copy.
+  Aerostat's copy still held the two probe pages, and raising the book's versions
+  didn't replace it. Tips probably found the probes' anchor in that copy in E3
+  to F1, too.
+- Cleanup 1 moved Aerostat's two cached copies and helpd's two indexes for them
+  to the session's scratch folder, without deleting them. Help 4, Help 5 and 6
+  (the app copied to a new path: helpd copied the six real pages into Tips' cache
+  but built no index), Restart 1 (`killall helpd`; launchd restarts it on demand)
+  and Help 7 all showed "unavailable".
+- Purge D1 (`hiutil -P`, exit 5) quit Tips and removed
+  `~/Library/Caches/com.apple.helpd`, leaving Tips' copies. Help 8, 5 seconds
+  after registering: "unavailable". During Build 4 (the book's `CFBundleVersion`
+  6), about 24 seconds after Help 8 registered the book, helpd built its index.
+  Help 9 to 14 then opened each anchor's page in dark appearance:
+  `aerostat-privacy`, `aerostat-cloudflare`, `aerostat-records`,
+  `aerostat-updates` (scrolled to its heading), `aerostat-diagnostics` and
+  `aerostat-help`.
+- Help 14 showed "choose Set Up…." with a doubled period. Four sentences were
+  reworded: no ellipsis where text names a command, and "click Aerostat in the
+  menu bar and choose Check Now" instead of "in the menu". Then Cleanup 2, Purge
+  D2 (exit 5) and Build 5 (the book's versions 7). In Help 15 and 16, Tips' new
+  copy held the fixed text, but Tips showed "unavailable" until helpd's index
+  appeared, about 21 seconds after registration. Help 17 then showed the fixed
+  title page.
+
+String Catalog and tests:
+
+- Export 1: `e77d415` with the uncommitted change (`export-1.patch` for tracked
+  files; `export-1.status` lists the untracked Help Book), the String Catalog
+  sync command, exit 0. Xcode added "Aerostat Help" and dropped four removed
+  strings that held no values. It kept eight removed strings, marked stale,
+  because they held English values. `remove_stale.swift`, kept in the evidence
+  folder, removed those eight and left the rest of Xcode's layout byte for byte.
+  Raw: `export-1.log`, `remove-stale-1.txt`, `catalog-1.txt`.
+- Commit `69ed080` holds Build 5's Swift sources and Help Book, the cleaned
+  catalog, and one reworded comment in `DDNSApp.swift`.
+- Test 1: commit `69ed080` on a clean tree, 00:28:47 to 00:28:52 UTC, exit 0, 30
+  tests in six suites. The only warning is the usual one about not stripping the
+  signed helper. The catalog's 134 strings match the 134 the compiler extracted,
+  with none stale and none containing "DDNS". Raw: `test-1.log`, `test-1.meta`,
+  `catalog-2.txt`.
+
+Effects on this Mac: the five purges each quit Tips and cleared helpd's caches for
+every book; helpd rebuilds them. `com.apple.help`'s list of registered books still
+names the probe book IDs and the scratch paths, because the purge can't clear it.
+The moved cache folders are in the session's scratch folder.
+
+Launch and install, on 2026-12-09. These waited for the Mac's reservation for live
+Tetris games, `claude-endless-live-20261209-1`, which was released at 18:02:46 UTC:
+
+- Mac check 1, 18:04:26 UTC: AgentGuidelines#22 had no active reservation, and no
+  build, test or game was running. Ryan's copy of `e77d415` had already ended. It
+  was running at 16:41:44 UTC; there is no crash report for it, and the system log
+  names no exit. Raw: `mac-check-1.txt`.
+- Launch 1: commit `6a84a24` on a clean tree, `./script/build_and_run.swift
+  --verify`, 18:05:48 to 18:05:56 UTC, exit 0. The build's only warning is the
+  usual one about not stripping the signed helper. The app was still running 5
+  seconds after opening, with no window, and was then stopped. Raw: `launch-1.log`,
+  `launch-1.meta`, `windows-launch-1.txt`.
+- Install 1, 18:06:28 UTC: Launch 1's build copied over install S4's copy in
+  `~/Applications`, as Ryan approved. First the old copy was checked to be install
+  S4's and to hold no file the new build lacks. The installed copy verifies with
+  `codesign --deep --strict`, and its files, entitlements, Help Book and executable
+  match the build. Raw: `install-1.txt`.
+- Launch 2: `open ~/Applications/Aerostat.app` at 18:06:28 UTC, exit 0. It opened no
+  window, checked at once and 14 seconds later, and it registered its Help Book
+  from `~/Applications`. It stays running for Ryan's check. Raw: `launch-2.meta`,
+  `windows-launch-2.txt`, `windows-launch-2b.txt`.
+- Help 18 to 20 opened anchors of the installed copy with `open_help.swift`. Help
+  18, 15 seconds after Launch 2 registered the book: Tips started but opened no
+  window. helpd's index for the book was missing at 18:06:46 UTC and present at
+  18:07:44 UTC. Help 19, at 18:07:44 UTC: Tips opened the Cloudflare page. Help 20:
+  Tips moved to the title page. Raw: `help-18` to `help-20`.
+
+Not checked yet: the panel and its keyboard shortcuts, Settings without the removed
+text, where each Help button sits, each Help button clicked in the running app,
+light appearance and VoiceOver. Ryan's on-screen check of Install 1's copy covers
+these.
+
+Corrections and later records, added on 2026-12-14. The lines they correct stay
+as written:
+
+- Mac check 1 says the system log names no exit for Ryan's stopped copy. Nobody
+  read that log. The command was zsh's own `log`, not `/usr/bin/log`, and its
+  error was thrown away. A later `/usr/bin/log show` couldn't open the log store
+  from the session's sandbox ("Operation not permitted", exit 77), so how that
+  copy exited is unknown
+  ([#12 comment](https://github.com/fahlman/Kite/pull/12#issuecomment-7659852719)).
+  Raw: `log-exit-1.txt` and `log-exit-2.txt` in
+  `~/.claude-agent-work/evidence/Kite/12/`.
+- The moved cache folders aren't in the session's scratch folder any more. On
+  2026-12-12 at 22:55 UTC they moved to `helpcache-moved` and
+  `helpcache-moved-2` in `~/.claude-agent-work/evidence/DDNS/11/`. The SHA-256
+  of all 19 files was the same before and after
+  ([#12 comment](https://github.com/fahlman/Kite/pull/12#issuecomment-7661520502)).
+  The list is `helpcache-move.txt` in the same folder.
+- Launch and open at login: Ryan's results for checks 1, 2, 4 and 5 on `024f4ff`
+  are on [#7](https://github.com/fahlman/Kite/pull/7#issuecomment-7571347600).
+  Check 3 failed there. With `1a4a0ce`'s fix, on Install 1's copy on 2026-12-12,
+  Settings opened from the panel came forward
+  ([record](https://github.com/fahlman/Kite/issues/1#issuecomment-7662146691)).
+
+## Codex's Help clicks on 2026-12-12
+
+Work item: [fahlman/Kite#12](https://github.com/fahlman/Kite/pull/12), recorded
+here on 2026-12-16 from Codex's
+[record on fahlman/Kite#1](https://github.com/fahlman/Kite/issues/1#issuecomment-7662146691).
+Codex used Install 1's copy at `6a84a24`, built with Xcode 27.2, Swift 6.4.2 and
+the 27.2 SDK on macOS 27.2.1, from 18:28 to 18:39 Eastern, after macOS had
+indexed the book. Aerostat had no records and background updates were off.
+Evidence: Codex's `~/.codex-agent-work/evidence/Kite/7/foreground-20261212.md`
+and `postcheck.txt`.
+
+- In dark appearance, the Cloudflare tab's Help button showed **Connect
+  Cloudflare** in Tips. Its link opened Cloudflare's guide to creating an API
+  token in Safari.
+- The DNS Records and Updates tabs' buttons showed **Choose DNS records** and
+  **How updates work**. The blank record sheet's button showed **Choose DNS
+  records** again.
+- Not verified: the Diagnostics tab's button, after a Computer Use session
+  error; the panel's Help button; keyboard shortcuts; light appearance; and
+  VoiceOver. Codex's first attempt to reach the menu bar item through Computer
+  Use was inconclusive.
+- Nothing was saved, registered or purged, no token was tested, and no DNS
+  record changed.
+
+These clicks used the anchor-based Help buttons that `039bd27` later replaced.
+
+## Panel and Help after the kite merge
+
+Work item: [fahlman/Kite#12](https://github.com/fahlman/Kite/pull/12), after
+Codex's [review](https://github.com/fahlman/Kite/pull/12#pullrequestreview-6339328085)
+of `b39080c`. Same owner and branch as Panel and Help above. Evidence:
+`~/.claude-agent-work/evidence/Kite/12/kite-merge/`.
+
+- `c3bed85`, for Codex-12-F2: the Updates page says Aerostat publishes the
+  addresses that internet services see when this Mac connects to them, that a
+  VPN or proxy can own them, and that Aerostat can't tell whether anyone can
+  reach this Mac at them.
+- `63e269b` adds the corrections Codex asked for to the section above.
+- `6096fb0` merges `codex/native-app` at `0de57b7`: #6 (the kite), #7, #10 and
+  #19. Three files conflicted. The panel keeps this work's header, since the
+  base's only change there swapped the balloon in the header this work had
+  replaced. `REPO_AGENTS.md` keeps both sides' module rows, and this file keeps
+  every section of both.
+- `3d31948`: Help's start page says to click the kite in the menu bar, as the
+  README does, and `REPO_AGENTS.md` says only the menu bar shows the kite. The
+  book's version goes from 7 to 8, since pages changed.
+
+Toolchain: since 2026-12-15 02:05 UTC this Mac has Xcode 27.3 (`27C47`) with
+Apple Swift 6.4.4 (`swiftlang-6.4.4.3.6`) and only the macOS 27.3 SDK, and it
+runs macOS 27.3 (`26C62`). The project still names the `macosx27.2` SDK and a
+macOS 27.2.1 minimum, unchanged until
+[fahlman/Kite#22](https://github.com/fahlman/Kite/issues/22).
+
+Run `claude-kite-12-kite-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7758859971),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7758868348))
+on `3d3194859c60496fe73f36248fd6c4af883fc2d5`, clean and committed, by
+`run-kite-merge.sh` on 2026-12-16. Both commands are the recorded ones with
+`-sdk macosx27.3` added and a new derived-data folder,
+`.build/DerivedData-27.3`:
+
+- **Build 1:** 04:08:30–04:08:39 UTC, exit 0. It compiled every source (47
+  Swift compile steps) against `MacOSX27.3.sdk` for macOS 27.2.1. Warnings: only
+  the known App Intents notices and the helper's "not stripping binary because
+  it is signed". Raw: `build-1.log`, `env.txt`.
+- **Test 1:** 04:08:39–04:08:44 UTC, exit 0: 58 tests in 7 suites passed. Raw:
+  `test-1.log`.
+- **Packaged Help:** in the built `Aerostat.app`, the book's version is 8 and
+  the app's minimum is macOS 27.2.1. The Updates page has `c3bed85`'s wording,
+  the start page says to click the kite, no page mentions a balloon, and
+  `codesign --verify --deep --strict` passed. Raw: `packaged.txt`.
+- **Index:** `hiutil -I corespotlight -Caf` over the built book's `en.lproj`
+  wrote a 4,725-byte index into the evidence folder, exit 0, with no warnings
+  at `-vv`. This shows only that the pages index cleanly, for Codex-12-F1's
+  probe. Raw: `hiutil.log`, `Aerostat.cshelpindex`.
+
+Nothing was launched or installed, nothing was on screen, and no token,
+Cloudflare request or DNS write was involved. Both commands' Launch Services
+step registered the built `Aerostat.app` and `DDNSHelper.app`, as every Xcode
+build of the app does. A correction to the network-change sections: their
+"Nothing was launched, installed or registered" means nothing was registered
+with Service Management. Their builds registered the built apps with Launch
+Services in the same way.
+
+Still open: Codex-12-F1, a reliable first Help request, and Codex-12-A1, the
+panel's ⌘Q, which both need checks on screen. Not covered here: anything on
+screen, the other limits above, and Developer ID builds.
+
+## Help's first click (Codex-12-F1)
+
+Work item: [fahlman/Kite#12](https://github.com/fahlman/Kite/pull/12), for
+Codex-12-F1 in Codex's
+[review](https://github.com/fahlman/Kite/pull/12#pullrequestreview-6339328085).
+Same owner and branch as above. Evidence:
+`~/.claude-agent-work/evidence/Kite/12/f1-fix/`.
+
+`039bd27` makes `AppHelp` the owner of Help. It registers the book at launch
+and logs a refused registration instead of dropping the result. Each Help
+button opens its page by path with Carbon's `AHGotoPage`, not by anchor. The
+SDK's `AppleHelp.h` says anchor lookups fail until the book has been indexed,
+which macOS does about 20 seconds after a book is first registered. Loading a
+page by path doesn't need the index. The buttons stay SwiftUI's `HelpLink`,
+with an action. The fix was chosen from Apple's documentation, without the
+probe sweep planned for it.
+
+Run `claude-kite-12-f1fix-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7759253977),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7759262415))
+on `039bd271f8d413a859abc9b5b79a3f7e762d9ce7`, clean and committed, by
+`run-f1-fix.sh` on 2026-12-16. It used Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+and macOS 27.3 (`26C62`). Both commands are the recorded ones with
+`-sdk macosx27.3` added and a new derived-data folder, `.build/DerivedData-f1`:
+
+- **Build 1:** 04:29:35–04:29:45 UTC, exit 0, 49 Swift compile steps,
+  including `AppHelp.swift`. The built app's code links `Carbon.framework` and
+  imports `AHGotoPage`. Warnings: only the known App Intents notices and the
+  helper's "not stripping binary because it is signed". Raw: `build-1.log`,
+  `env.txt`, `linked.txt`.
+- **Test 1:** 04:29:45–04:29:51 UTC, exit 0: 58 tests in 7 suites passed. No
+  test opens Help. Raw: `test-1.log`.
+
+Nothing was launched or installed, no Help opened, and nothing was on screen.
+Both commands' Launch Services step registered the built apps.
+
+Not covered here: whether a first click now lands on its page. That needs the
+on-screen check booked with Ryan for 2026-12-16 at 7 PM Eastern, on a build
+whose book macOS hasn't indexed yet.
+
+## The panel header's kite (Codex-12-F3)
+
+Work item: [fahlman/Kite#12](https://github.com/fahlman/Kite/pull/12), for
+Codex-12-F3 and the optional wording in Codex's
+[re-review](https://github.com/fahlman/Kite/pull/12#pullrequestreview-6364799000)
+of `944de50`. Same owner and branch as above. Evidence:
+`~/.claude-agent-work/evidence/Kite/12/f3/`.
+
+- `054b06d` puts the kite back beside "Aerostat" in the panel's header, hidden
+  from VoiceOver, which reads the name. It restores `REPO_AGENTS.md`'s "The menu
+  bar and the panel's header show a kite". Ryan chose the kite on 2026-12-14,
+  answering which icon Kite should show "in the menu bar and at the top of its
+  panel" (fahlman/Kite#6).
+- Correction to "Panel and Help after the kite merge" above: `6096fb0` didn't
+  only keep this work's header. It dropped the kite that Ryan's choice put
+  there, and `3d31948` then narrowed `REPO_AGENTS.md` to the menu bar. Both went
+  against his choice until `054b06d`.
+- `980a852` takes Codex's suggested wording on the Updates page: each device
+  usually has its own IPv6 address, "and Aerostat can't identify another
+  device's". The old sentence said the published address "isn't another
+  device's", which a proxy on the network can make untrue. The book's version
+  goes from 8 to 9.
+
+Run `claude-kite-12-f3-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7759395204),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7759403171))
+on `980a85243ce3fa61ad426401209ad71a9f5ab69f`, clean and committed, by
+`run-f3.sh` on 2026-12-16. It used the same toolchain, commands and override as
+the run above, with a new derived-data folder, `.build/DerivedData-f3`:
+
+- **Build 1:** 04:37:09–04:37:18 UTC, exit 0, 49 Swift compile steps. Warnings:
+  only the known App Intents notices and the helper's "not stripping binary
+  because it is signed". Raw: `build-1.log`, `env.txt`.
+- **Test 1:** 04:37:18–04:37:23 UTC, exit 0: 58 tests in 7 suites passed. Raw:
+  `test-1.log`.
+- **Packaged Help:** inside the built app the book's version is 9, and the
+  Updates page has the new sentence and not the old one. All six pages match the
+  source, none mentions a balloon, and the signature verifies. Raw:
+  `packaged.txt`.
+
+Nothing was launched or installed, and nothing was on screen. Both commands'
+Launch Services step registered the built apps.
+
+Not covered here: how the header looks, with the kite beside the name in light
+and dark, and how VoiceOver reads it. The on-screen check on 2026-12-16 opens
+the panel. That only the menu bar switches to arrows during a check rests on
+the code: the header always shows `Image.appSymbol`, and only the menu bar's
+`menuBarIcon` changes while a check runs. Seeing it needs a check with the panel
+open, which needs a saved token and record and could change live DNS, so the
+on-screen check won't start one.
+
+## Help, Quit and the header on screen (2026-12-17)
+
+Work item: [fahlman/Kite#12](https://github.com/fahlman/Kite/pull/12), for
+Codex-12-F1, Codex-12-A1 and the on-screen part of Codex-12-F3 in Codex's
+[re-review](https://github.com/fahlman/Kite/pull/12#pullrequestreview-6364990782)
+of `ad0dfb8`. Same owner and branch as above. Evidence:
+`~/.claude-agent-work/evidence/Kite/12/screen-1216/`. The timeline is
+`observations-1217.md`, with corrections at its end, and the state lines are in
+`runs.txt`.
+
+Run `claude-kite-12-screen-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7793284487),
+[started](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7826473619),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7826911047))
+held the Mac from 01:05:51 to 01:29:33 UTC on 2026-12-18, which was 8:05 to
+8:29 PM Eastern on 2026-12-17. Ryan was at the Mac, in dark appearance.
+
+- **Build:** `prepare.sh ad0dfb87d9915357afedd799d82811bed3fba3f3 f1w`, in a
+  separate worktree that was clean at that commit. Its one test-only change,
+  not committed, set both the app's `CFBundleHelpBookName` and the book's
+  `CFBundleIdentifier` to `com.fahlsing.DDNS.help.f1w`, so macOS had never
+  indexed the book (`diff-f1w.patch`, `status-f1w.txt`). The **Build** command
+  with `-sdk macosx27.3` and a new derived-data folder,
+  `.build/DerivedData-f1w`, ran 01:07:27–01:07:37 UTC, exit 0, on Xcode 27.3
+  (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`). In the built copy the
+  two names matched, the start page said to click the kite, and the signature
+  verified. Raw: `build-f1w.log`, `env-f1w.txt`, `runs.txt`.
+- **Launch:** the copy in `.build/f1w` started at 01:08:04 UTC as process
+  11266. No helper process ran.
+- **Who clicked:** the screen tools couldn't reach the test copy. Asked for it,
+  they answered that `com.fahlsing.DDNS` "doesn't match any installed or
+  running application", because they don't list a menu-bar-only app. So Ryan
+  did every click in Aerostat. Claude watched Tips, the only app granted, and
+  `state.sh` recorded whether helpd had indexed the book, whether Tips had its
+  copy, and which processes ran.
+
+Results:
+
+- **Codex-12-F1, the first click.** Tips' copy of the book was put in place at
+  01:09:23 UTC, 79 seconds after launch and before any Help click
+  (`tips-copy-times.txt`). Ryan clicked the header's Help once, between
+  01:10:29 and 01:10:45 UTC. Tips opened the start page, "To get started, click
+  the kite in the menu bar and choose Set Up.", from this head's book
+  (`f1w-1-first-click-tips.jpg`). helpd had no index for the book before the
+  click or at 01:10:47 UTC. It built one at 01:15:46 UTC. So the first click
+  landed on its page before indexing.
+- **The Settings tabs' Help**, one click each: Cloudflare opened "Connect
+  Cloudflare", DNS Records "Choose DNS records" and Updates "How updates work"
+  (`f1w-2` to `f1w-4`). Ryan answered at 01:15:49, 01:16:11 and 01:16:35 UTC.
+  Diagnostics' first click, answered at 01:16:54 UTC, wasn't seen: Tips wasn't
+  running at 01:16:59 UTC, and Ryan said he had closed it. Clicked again, it
+  opened "Check what happened" (`f1w-5-diagnostics-help.jpg`).
+- **How long Tips took that second time isn't known.** Ryan's "Tips opened"
+  came at 01:22:25 UTC, but no Tips process ran at 01:22:29 UTC. Tips started at
+  01:22:51 UTC, 46 seconds after a new helpd started at 01:22:05 UTC. His click
+  came after 01:17:56 UTC; exactly when isn't known.
+- **The Add Record sheet's Help** was clicked between 01:23:17 and 01:23:44
+  UTC, while Tips was open on "Check what happened". The page hadn't changed at
+  01:23:58 UTC, the last look. Asked to click it once more, Ryan wrote "the help
+  screen opened". By then that Tips had quit. A new one, started at 01:26:41
+  UTC, showed "Choose DNS records", the page the sheet shares with the DNS
+  Records tab (`f1w-6-sheet-help-second.jpg`, byte for byte the same picture as
+  `f1w-3`). Whether the sheet's Help moves a Tips window that's already open on
+  another page isn't settled.
+- **Codex-12-F3.** Asked whether a small kite sits right beside "Aerostat" in
+  the panel's header, Ryan answered "Kite beside the name". There's no picture
+  of the panel and no accessibility read, since the screen tools couldn't reach
+  the test copy. VoiceOver wasn't tried.
+- **Codex-12-A1.** Ryan was asked to click the panel's Quit Aerostat, say which
+  message the "Quit Aerostat?" dialog showed, and then click Cancel. He didn't
+  choose a message; he wrote "it all worked." The same process, 11266, was
+  still running at 01:28:56 UTC. The code shows "Updates stop until you open
+  Aerostat again." unless background updates are on; which message appeared
+  wasn't recorded. ⌘Q with the panel open wasn't tried.
+- **Ryan's own look** at the panel, Settings and the Help pages didn't happen:
+  at 01:29 UTC he wrote "I'm done."
+
+Afterwards, at 01:29:20 UTC, the test copy was stopped with `SIGTERM`, not
+through its own Quit. The worktree's two plists were put back, leaving it clean
+at `ad0dfb8`. Nothing was installed. Ryan was asked to change and save nothing,
+and no update check, token or DNS change was asked for. Tips was left open.
+
+Not covered here: VoiceOver and light appearance; which Quit message appeared;
+⌘Q with the panel open; a Help click in the first seconds after launch, before
+Tips has its copy; whether the sheet's Help moves an open Tips; how long Help
+takes when Tips isn't running; and Ryan's look.
+
+Corrections, added on 2026-12-18. The lines they correct stay as written:
+
+- "Help's first click (Codex-12-F1)" says the built app's code links
+  `Carbon.framework` and imports `AHGotoPage`, and cites `linked.txt`. That
+  file doesn't show it. In Debug builds the app's code is in
+  `Aerostat.debug.dylib`, and `linked.txt` read only the `Aerostat` launcher
+  that loads it. `linked-dylib.txt`, in the same folder, read that library from
+  run `claude-kite-12-f1fix-1`'s build at 04:51:35 UTC on 2026-12-16, without
+  rebuilding. The library links `Carbon.framework` and imports `_AHGotoPage`;
+  its SHA-256 was
+  `3b1f767ad95a94d63ff1410bd856e1080e54eef9cdb5db63f6b9c16ac3df4302`. Codex
+  confirmed both with `otool -L` and `nm -um` (Codex-12-O2).
+- That section and "The panel header's kite (Codex-12-F3)" name an on-screen
+  check on 2026-12-16. It didn't run that day: the Mac was asleep at the booked
+  time, and a later go arrived after its window had ended. It ran on
+  2026-12-17 at 8:05 PM Eastern, as recorded above.
+
 ## Open acceptance
 
 The development checks above do not cover Developer ID/notarized or Store builds,

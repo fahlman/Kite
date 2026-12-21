@@ -19,6 +19,22 @@ struct SettingsView: View {
     }
 }
 
+extension View {
+    /// Puts a Help button for a Settings tab at the tab's bottom right, where System Settings
+    /// puts its own. Explanations live in Aerostat Help, so Settings holds settings and status.
+    func settingsHelp(_ topic: AppHelp.Topic) -> some View {
+        VStack(spacing: 0) {
+            self
+            HStack {
+                Spacer()
+                HelpLink { AppHelp.open(topic) }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
+        }
+    }
+}
+
 private struct CloudflareSettings: View {
     var model: AppModel
     @State private var token = ""
@@ -43,22 +59,10 @@ private struct CloudflareSettings: View {
                 if let message = model.tokenTestMessage { Text(message).font(.callout).foregroundStyle(.secondary).textSelection(.enabled) }
             }
             Section {
-                // Say what Aerostat needs, in its own words, and leave the steps to Cloudflare's guide:
-                // Cloudflare changes its screens, and repeating them here would go out of date (fahlman/DDNS#8).
-                Text("Aerostat needs a token that can edit DNS records, limited to the zones you want it to update. Your token stays in this Mac’s Keychain.")
-                HStack {
-                    Link("Create a Cloudflare API token", destination: URL(string: "https://dash.cloudflare.com/profile/api-tokens")!)
-                    Spacer()
-                    HelpLink(destination: URL(string: "https://developers.cloudflare.com/fundamentals/api/get-started/create-token/")!)
-                        .help("Open Cloudflare’s guide to creating API tokens")
-                }
-                Text("Testing checks token validity and access to your records. It does not change DNS or prove editing permission.")
-            }.font(.callout)
-            Section("Privacy") {
-                Text("Aerostat contacts Cloudflare to read and update your selected records and ipify to discover this Mac’s public addresses. No analytics or iCloud sync.")
-                    .font(.callout).foregroundStyle(.secondary)
+                Link("Create a Cloudflare API token", destination: URL(string: "https://dash.cloudflare.com/profile/api-tokens")!)
             }
         }.formStyle(.grouped)
+        .settingsHelp(.cloudflare)
         .confirmationDialog("Remove the saved token?", isPresented: $remove, titleVisibility: .visible) {
             Button("Remove Token", role: .destructive) { Task { await model.save(model.configuration, removeToken: true) } }
         } message: { Text("Updates stop until you save another token. Your DNS records stay unchanged.") }
@@ -91,5 +95,6 @@ private struct DiagnosticsSettings: View {
             }
             Button("Refresh Status") { Task { await model.refresh() } }
         }.formStyle(.grouped)
+        .settingsHelp(.diagnostics)
     }
 }
