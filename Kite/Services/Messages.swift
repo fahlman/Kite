@@ -63,6 +63,15 @@ extension PauseReason {
     }
 }
 
+extension NetworkBinding.Kind {
+    var name: LocalizedStringResource {
+        switch self {
+        case .wifi: "Wi-Fi"
+        case .ethernet: "Ethernet"
+        }
+    }
+}
+
 extension RecordOutcome.Result {
     var message: LocalizedStringResource {
         switch self {

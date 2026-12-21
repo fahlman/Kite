@@ -43,7 +43,7 @@ struct MenuContent: View {
                     // A launch opens no window, so first-run setup starts here.
                     Button("Set Up…", action: showSettings)
                 } else {
-                    Button("Check Now") { Task { await model.check() } }
+                    Button("Check Now") { Task { await model.check(); announce(model.summary) } }
                         .keyboardShortcut("r")
                         .disabled(model.isChecking || model.isSaving || !model.ready)
                 }

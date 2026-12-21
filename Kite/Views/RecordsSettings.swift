@@ -29,6 +29,7 @@ struct RecordsSettings: View {
                         }
                         Spacer()
                         Button("Edit") { editing = record }
+                            .accessibilityLabel("Edit \(record.name)")
                         Button { deleting = record } label: { Image(systemName: "minus.circle") }
                             .accessibilityLabel("Remove \(record.name) configuration")
                     }.padding(.vertical, 4)
@@ -75,7 +76,10 @@ private struct RecordEditor: View {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save") {
                     do { try save(record); dismiss() }
-                    catch { self.error = DDNSError(error).message }
+                    catch {
+                        let message = DDNSError(error).message
+                        self.error = message; announce(message)
+                    }
                 }.keyboardShortcut(.defaultAction)
             }
         }.padding(24).frame(width: 460)

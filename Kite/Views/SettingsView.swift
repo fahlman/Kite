@@ -51,7 +51,12 @@ private struct CloudflareSettings: View {
                         token = ""
                         Task { await model.save(model.configuration, token: value) }
                     }.disabled(token.isEmpty)
-                    Button("Test Saved Token") { Task { await model.testToken() } }
+                    Button("Test Saved Token") {
+                        Task {
+                            await model.testToken()
+                            if let message = model.tokenTestMessage { announce(message) }
+                        }
+                    }
                         .disabled(!model.tokenPresent || model.isChecking)
                     Spacer()
                     Button("Remove…", role: .destructive) { remove = true }.disabled(!model.tokenPresent)

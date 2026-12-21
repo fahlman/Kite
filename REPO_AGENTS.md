@@ -290,7 +290,9 @@ Help, the status and records, then commands in menu-style rows with their
 shortcuts ([fahlman/Kite#11](https://github.com/fahlman/Kite/issues/11)). Keep any
 necessary AppKit bridge narrow and document the missing SwiftUI capability.
 Provide keyboard operation, accessibility, light/dark appearance, and
-localization support in applicable features.
+localization support in applicable features. A result that appears as text in a
+window also goes to `announce(_:)` (`Kite/Views/Announcement.swift`), so
+VoiceOver says it. Alerts speak for themselves.
 
 Settings holds settings and status. Explanations, including privacy, belong in
 Kite Help, an Apple Help Book that Tips shows. The panel, each Settings tab

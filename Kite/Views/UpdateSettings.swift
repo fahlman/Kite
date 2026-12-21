@@ -22,6 +22,9 @@ struct UpdateSettings: View {
                 }
                 .accessibilityValue(Text("Status unavailable"), isEnabled: loginItem.state == .unavailable)
                 .disabled(loginItem.isChanging)
+                .onChange(of: loginItem.changeFailed) { _, failed in
+                    if failed { announce("macOS couldn’t confirm the change to Open at Login.") }
+                }
                 if loginItem.changeFailed {
                     Text("macOS couldn’t confirm the change to Open at Login.").font(.callout).foregroundStyle(.secondary)
                 } else if loginItem.state == .unavailable {
@@ -48,13 +51,18 @@ struct UpdateSettings: View {
                 if restrict {
                     if case .designated(let binding) = draft.networkPolicy {
                         LabeledContent("Designated network") {
-                            switch binding.kind {
-                            case .wifi: Text("Wi-Fi")
-                            case .ethernet: Text("Ethernet")
-                            }
+                            Text(binding.kind.name)
                         }
                     } else { Text("Choose your current network before saving.").foregroundStyle(.secondary) }
-                    Button("Use Current Network") { Task { await model.identifyNetwork(); if let binding = model.currentNetwork { draft.networkPolicy = .designated(binding) } } }
+                    Button("Use Current Network") {
+                        Task {
+                            await model.identifyNetwork()
+                            // Without a network, an alert says why.
+                            guard let binding = model.currentNetwork else { return }
+                            draft.networkPolicy = .designated(binding)
+                            announce(binding.kind.name)
+                        }
+                    }
                 }
             }
             Section("Preview") {
