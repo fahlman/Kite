@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct KiteApp: App {
-    @State private var model = AppModel()
+    @State private var model: AppModel
     @State private var loginItem = LoginItem()
     /// Kept for as long as Kite runs, because Sparkle stops with it.
     private let updater = AppUpdater()

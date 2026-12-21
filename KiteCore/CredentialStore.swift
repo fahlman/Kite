@@ -6,6 +6,12 @@ import KiteEngine
 /// Kite's Cloudflare token, in a Keychain item that the app and helper share.
 public struct CredentialStore: Sendable {
     public init() {}
+    /// Whether a token is saved, even if Keychain won't hand it over now, as while it's locked.
+    public var isSaved: Bool {
+        do { _ = try read(); return true }
+        catch DDNSError.missingToken { return false }
+        catch { return true }
+    }
     public func read() throws -> String {
         var query = base
         query[kSecReturnData] = true

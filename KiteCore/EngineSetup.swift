@@ -13,6 +13,24 @@ extension SharedStore {
         }
         return try Self(directory: group.appending(path: "Library/Application Support/DDNS", directoryHint: .isDirectory))
     }
+
+    /// Saves changed settings over the ones that are there. It first reads those, so it never
+    /// overwrites settings it can't read, such as a newer version's. The caller holds the run lock.
+    public func replaceConfiguration(with configuration: Configuration) throws {
+        _ = try self.configuration()
+        try save(configuration)
+    }
+}
+
+extension Configuration {
+    /// These settings with a record added, or put in place of the one it was edited from. Throws
+    /// if they couldn't be saved, for example because another record has the same name and type.
+    public func saving(_ record: RecordConfiguration) throws -> Self {
+        var result = self
+        if let index = records.firstIndex(where: { $0.id == record.id }) { result.records[index] = record }
+        else { result.records.append(record) }
+        return try result.validated()
+    }
 }
 
 extension UpdateCoordinator.Dependencies {

@@ -44,7 +44,7 @@ struct MenuContent: View {
                 } else {
                     Button("Check Now") { Task { await model.check() } }
                         .keyboardShortcut("r")
-                        .disabled(model.isChecking || model.isSaving)
+                        .disabled(model.isChecking || model.isSaving || !model.ready)
                 }
                 Button("Settings…", action: showSettings)
                     .keyboardShortcut(",")

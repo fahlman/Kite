@@ -37,10 +37,8 @@ struct RecordsSettings: View {
         }.padding(12)
         .settingsHelp(.records)
         .sheet(item: $editing) { record in
-            RecordEditor(record: record) { saved in
-                var config = model.configuration
-                if let index = config.records.firstIndex(where: { $0.id == saved.id }) { config.records[index] = saved }
-                else { config.records.append(saved) }
+            RecordEditor(record: record) { edited in
+                let config = try model.configuration.saving(edited)
                 Task { await model.save(config) }
             }
         }
@@ -57,7 +55,8 @@ struct RecordsSettings: View {
 private struct RecordEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var record: RecordConfiguration
-    var save: (RecordConfiguration) -> Void
+    /// Throws, and the sheet stays open, if the record can't be saved as it is.
+    var save: (RecordConfiguration) throws -> Void
     @State private var error: LocalizedStringResource?
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -75,7 +74,7 @@ private struct RecordEditor: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save") {
-                    do { save(try record.validated()); dismiss() }
+                    do { try save(record); dismiss() }
                     catch { self.error = DDNSError(error).message }
                 }.keyboardShortcut(.defaultAction)
             }

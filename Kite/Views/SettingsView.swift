@@ -12,7 +12,7 @@ struct SettingsView: View {
             DiagnosticsSettings(model: model).tabItem { Label("Diagnostics", systemImage: "waveform.path.ecg") }
         }
         .padding(16).frame(width: 640, height: 520)
-        .disabled(model.isSaving)
+        .disabled(model.isSaving || !model.ready)
         .alert("Kite", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: { if let message = model.errorMessage { Text(message) } }
@@ -87,7 +87,10 @@ private struct DiagnosticsSettings: View {
                 if model.status.outcomes.isEmpty { Text("No record results yet.").foregroundStyle(.secondary) }
                 ForEach(model.status.outcomes) { outcome in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(model.configuration.records.first { $0.id == outcome.id }?.name ?? "Removed record").fontWeight(.medium)
+                        Group {
+                            if let record = model.configuration.records.first(where: { $0.id == outcome.id }) { Text(record.name) }
+                            else { Text("Removed record") }
+                        }.fontWeight(.medium)
                         Text(outcome.result.message).foregroundStyle(outcome.kind == .failed ? .red : .secondary)
                         if showAddresses, let address = outcome.address { Text(address).monospaced().textSelection(.enabled) }
                     }.accessibilityElement(children: .combine)

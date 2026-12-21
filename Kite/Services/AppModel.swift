@@ -13,10 +13,13 @@ final class AppModel {
     var isSaving = false
     var errorMessage: LocalizedStringResource?
     var tokenTestMessage: LocalizedStringResource?
-    var helperMessage: LocalizedStringResource = "Updates run while Kite is open."
     var registration: SMAppService.Status = .notRegistered
-    private(set) var helperResponding = false
+    /// Why Kite couldn't read its settings, run its last check or reach the helper, until it can.
+    private(set) var problem: LocalizedStringResource?
+    /// The helper's last answer, or nil if it hasn't answered since it was last asked.
+    private var helperReply: HelperReply?
     var currentNetwork: NetworkBinding?
+    /// The saved settings are loaded, so they can be shown and changed.
     private(set) var ready = false
     private var starting = false
     private var checksRunning = 0
@@ -31,19 +34,32 @@ final class AppModel {
     /// A check or a token test is running.
     var isChecking: Bool { checksRunning > 0 || testingToken }
     var isHistorical: Bool {
-        (registration == .enabled && !helperResponding)
+        (registration == .enabled && helperReply == nil)
         || status.configurationRevision != configuration.revision || status.lastCheck == nil
         || Date().timeIntervalSince(status.lastCheck ?? .distantPast) > Double(configuration.updateIntervalSeconds + 60)
     }
     var summary: LocalizedStringResource {
         if isChecking { return "Checking your connection…" }
-        if configuration.records.isEmpty { return "Ready to set up" }
+        if let problem { return problem }
+        if needsSetup, configuration.records.isEmpty { return "Ready to set up" }
         if isHistorical { return "Waiting for a fresh check" }
         return status.summary.message
     }
     var menuBarIcon: Image { isChecking ? Image(systemName: "arrow.triangle.2.circlepath") : .appSymbol }
     /// No token or no record is saved yet, so checks can't run.
-    var needsSetup: Bool { !tokenPresent || configuration.records.isEmpty }
+    var needsSetup: Bool { ready && (!tokenPresent || configuration.records.isEmpty) }
+    /// What runs the checks, for Settings.
+    var helperMessage: LocalizedStringResource {
+        switch registration {
+        case .enabled:
+            if let helperReply {
+                helperReply.credentialAvailable ? "Background helper is responding and can read the saved token."
+                    : "Background helper is responding. Its token is unavailable."
+            } else { problem ?? "Waiting for a fresh check" }
+        case .requiresApproval: "Allow Kite in Login Items. Updates currently run only while this app is open."
+        default: "Updates run while Kite is open."
+        }
+    }
 
     func start() async {
         guard !ready, !starting else { return }
@@ -68,7 +84,7 @@ final class AppModel {
                 cancelPass: { await coordinator.cancel() })
             try await load()
             await settleHelper(store)
-            ready = true
+            ready = true; problem = nil; errorMessage = nil
             await network.start { [weak self] in await self?.scheduler?.networkChanged() }
             let center = NSWorkspace.shared.notificationCenter
             lifecycle.append(center.addObserver(of: NSWorkspace.shared, for: NSWorkspace.WillSleepMessage.self) { [weak self] _ in
@@ -80,12 +96,15 @@ final class AppModel {
                 guard let self else { return }; Task { await self.network.setSleeping(false) }
             })
             scheduler?.schedule(after: 1)
-        } catch { errorMessage = DDNSError(error).message }
+        } catch {
+            // The panel shows the problem, and Settings, which stays disabled, says it in an alert.
+            problem = DDNSError(error).message; errorMessage = problem
+        }
     }
     private func load() async throws {
         guard let store else { throw DDNSError.storage }
         let (config, status, token) = try await Task.detached {
-            (try store.configuration(), try store.status(), (try? CredentialStore().read()) != nil)
+            (try store.configuration(), try store.status(), CredentialStore().isSaved)
         }.value
         configuration = config; self.status = status; tokenPresent = token
         registration = helper.status
@@ -129,16 +148,17 @@ final class AppModel {
         guard ready else { return }
         do {
             try await load()
-            helperResponding = false
             if registration == .enabled {
-                let response = try await HelperClient.send(HelperRequest(.status))
-                helperResponding = true
-                helperMessage = response.credentialAvailable ? "Background helper is responding and can read the saved token." : "Background helper is responding. Its token is unavailable."
-                if response.revision == configuration.revision, let status = response.status { self.status = status }
-            } else if registration == .requiresApproval {
-                helperMessage = "Allow Kite in Login Items. Updates currently run only while this app is open."
-            } else { helperMessage = "Updates run while Kite is open." }
-        } catch { helperResponding = false; helperMessage = DDNSError(error).message }
+                let reply = try await HelperClient.send(HelperRequest(.status))
+                helperReply = reply
+                if reply.revision == configuration.revision, let status = reply.status { self.status = status }
+            } else { helperReply = nil }
+            problem = nil
+        } catch {
+            // Closing the window that asked stops the request; that isn't a failure.
+            if error is CancellationError || Task.isCancelled { return }
+            helperReply = nil; problem = DDNSError(error).message
+        }
     }
     /// Checks now, for the menu's Check Now button.
     func check() async {
@@ -160,25 +180,21 @@ final class AppModel {
                 let reply = try await HelperClient.send(HelperRequest(manual ? .check : .status, revision: configuration.revision))
                 try Task.checkCancellation()
                 guard reply.accepted else { throw DDNSError.networkChanged }
-                helperResponding = true
-                helperMessage = reply.credentialAvailable ? "Background helper is responding and can read the saved token." : "Background helper is responding. Its token is unavailable."
+                helperReply = reply; problem = nil
                 if let saved = reply.status { status = saved }
                 return .delegated
             }
-            helperResponding = false
-            helperMessage = registration == .requiresApproval ? "Allow Kite in Login Items. Updates currently run only while this app is open." : "Updates run while Kite is open."
+            helperReply = nil
             let result = try await coordinator.check(manual: manual, freshContext: fresh)
             try Task.checkCancellation()
-            status = result.status
+            status = result.status; problem = nil
             return .checked(result)
         } catch {
             // Coalescing a newer network/lifecycle trigger deliberately cancels
             // the old request; it is not an actionable failure for the user, and
             // a failure that comes after it is out of date.
             if error is CancellationError || Task.isCancelled { throw CancellationError() }
-            if registration == .enabled { helperResponding = false }
-            if manual { errorMessage = DDNSError(error).message }
-            else { helperMessage = DDNSError(error).message }
+            helperReply = nil; problem = DDNSError(error).message
             throw error
         }
     }
@@ -188,6 +204,8 @@ final class AppModel {
         // the save is still fresh, even if the save fails.
         isSaving = true; scheduler?.stop()
         defer { isSaving = false; scheduler?.schedule(after: 1) }
+        // It described the token and records before this save.
+        tokenTestMessage = nil
         do {
             var updated = try draft.validated(); updated.revision = UUID()
             try await apply(updated, token: token, removeToken: removeToken, to: store)
@@ -206,7 +224,7 @@ final class AppModel {
         try await Task.detached {
             // Revision first: if Keychain subsequently fails, the saved revision
             // still invalidates old observations. We reload actual state below.
-            try store.save(configuration)
+            try store.replaceConfiguration(with: configuration)
             if let token { try CredentialStore().replace(token) }
             if removeToken { try CredentialStore().remove() }
         }.value
