@@ -78,7 +78,10 @@ helper performs scheduled updates while the UI app is closed.
 The plan records the naming review, the rejected names, and supporting sources.
 Kite is an independent product name: describe Cloudflare compatibility
 factually, with appropriate attribution, and give the app an original icon. The
-menu bar shows the SF Symbol `balloon`, and a distinct symbol while a check runs.
+menu bar and the panel's header show a kite: a custom symbol in
+`Kite/Assets.xcassets`, made from Apple's custom-symbol template, which Ryan chose
+on 2026-12-14 (fahlman/Kite#6). While a check runs, the menu bar shows circling
+arrows instead.
 The name does not change the approved `com.fahlsing.DDNS` bundle identifier.
 If Ryan chooses a separate download repository, confirm its name before
 creating it. Issue fahlman/Kite#3 records the naming decisions; its earlier
@@ -196,10 +199,10 @@ Module responsibilities:
 
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
-| KiteEngine (package) | Non-secret configuration validation, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, the network policy, cross-process locking, saved settings and status in a folder its host chooses, sanitized diagnostics as typed reasons (never user-facing sentences) | Apple system frameworks and injected services only; no SwiftUI, app/helper lifecycle, or Kite identity, App Group, Keychain or XPC |
+| KiteEngine (package) | Non-secret configuration validation, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, the network policy, check scheduling rules shared by both executables (`CheckScheduler`, including the pending network-change rule), cross-process locking, saved settings and status in a folder its host chooses, sanitized diagnostics as typed reasons (never user-facing sentences) | Apple system frameworks and injected services only; no SwiftUI, app/helper lifecycle, or Kite identity, App Group, Keychain or XPC |
 | `KiteCore` | Kite's identities (`AppIdentity`), the Keychain token (`CredentialStore`), the App Group folder (`SharedStore.live()`), Kite's engine setup (token source and log subsystem), and the helper's XPC messages | KiteEngine and required macOS Security/XPC APIs; no SwiftUI or app/helper lifecycle ownership |
-| Menu bar app | SwiftUI menu and Settings UI, Kite Help (`Kite/Kite.help`), presentation state, the localized words for the engine's typed reasons (`Kite/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, local-mode scheduling, helper registration/status controls | `KiteCore`, KiteEngine and required macOS UI/Service Management/XPC APIs |
-| Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and scheduled/manual checks in background mode | `KiteCore`, KiteEngine and required macOS service APIs; no dependency on the app UI |
+| Menu bar app | SwiftUI menu and Settings UI, Kite Help (`Kite/Kite.help`), presentation state, the localized words for the engine's typed reasons (`Kite/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls | `KiteCore`, KiteEngine and required macOS UI/Service Management/XPC APIs |
+| Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and starting and stopping scheduled/manual checks in background mode | `KiteCore`, KiteEngine and required macOS service APIs; no dependency on the app UI |
 
 Both executables use KiteEngine's update rules, set up through `KiteCore`.
 Neither owns a second copy of those rules. KiteEngine and `KiteCore` must not
@@ -232,11 +235,11 @@ localization support in applicable features.
 
 Settings holds settings and status. Explanations, including privacy, belong in
 Kite Help, an Apple Help Book that Tips shows. The panel, each Settings tab
-and the record sheet have a Help button that opens the matching page by anchor:
-`kite-help`, `kite-cloudflare`, `kite-records`, `kite-updates`,
-`kite-diagnostics` (and `kite-privacy`, linked from the pages). Link to
-Cloudflare's guides instead of repeating their steps, which change with
-Cloudflare's screens (fahlman/Kite#8).
+and the record sheet have a Help button that opens the matching page, through
+`AppHelp` in `Kite/Services/AppHelp.swift`: `index.html`, `cloudflare.html`,
+`records.html`, `updates.html` or `diagnostics.html`. The pages link to
+`privacy.html`. Link to Cloudflare's guides instead of repeating their steps,
+which change with Cloudflare's screens (fahlman/Kite#8).
 
 - The book lives in `Kite/Kite.help`. Xcode copies it whole into the app's
   Resources, and `CFBundleHelpBookFolder` and `CFBundleHelpBookName` in
@@ -244,12 +247,14 @@ Cloudflare's screens (fahlman/Kite#8).
   there is no bundled index or build phase. Pages share `Shared/help.css`.
 - When pages change, raise `CFBundleVersion` and `CFBundleShortVersionString` in
   `Kite/Kite.help/Contents/Info.plist`.
-- The Kite rename uses development app/helper version `0.1.1` (build `2`) and
-  Help Book version `8`. The app version change gives Tips a new cache entry
-  instead of showing the earlier Aerostat pages under the stable book ID.
-- The app registers the book at launch, because helpd indexes a newly
-  registered book in the background (about 20 seconds in fahlman/Kite#11's
-  runs). A Help click before that finds nothing.
+- The Kite rename uses development app/helper version `0.1.1` (build `2`). The
+  app version change gives Tips a new cache entry instead of showing the earlier
+  Aerostat pages under the stable book ID.
+- The app registers the book at launch. helpd then indexes it in the background
+  (about 20 seconds in fahlman/Kite#11's runs), and until then an anchor lookup
+  finds nothing. So Help buttons open pages by path with `AHGotoPage`, from
+  Carbon's Help framework, rather than by anchor with SwiftUI's
+  `HelpLink(anchor:)` (Codex-12-F1 on fahlman/Kite#12).
 - helpd copies the book into Tips' cache, one copy per app ID, book ID and
   app version, and Tips keeps showing that copy. Users get a fresh copy with
   each new app version. On a development Mac, edited pages won't appear under
@@ -331,6 +336,98 @@ repository. Mac App Store
 builds use store signing/submission and store-delivered updates. Exact release
 commands remain pending distribution acceptance and publication approval.
 
+## Choosing the checks
+
+Ryan asked on 2026-12-16 for testing in proportion to each change
+([fahlman/AgentGuidelines#45](https://github.com/fahlman/AgentGuidelines/issues/45)).
+That's section 4 of `AGENTS.md` applied here, in three steps:
+
+1. Run every check that this file or another maintained document requires for
+   the change or its stage, including checks required only in certain cases,
+   such as an issue's acceptance steps or a release's checks.
+2. Then add only the checks that could catch what the change might break,
+   directly or indirectly. A build setting can stop Kite from launching, or the
+   helper from reaching its App Group or Keychain item, while every unit test
+   passes.
+3. Choose the smallest set of the checks below that covers those risks, and run
+   each once, on the clean committed head.
+
+A change to the app's, the engine's or the helper's behavior comes with tests
+that check the new behavior and would fail without it, even when none of the
+extra checks below fits. The author names the checks in the PR, with what was
+left out and why. The reviewer reads the change and its recorded results rather
+than rerunning them, and can require more with a finding that names what the
+change could break that those checks miss.
+
+| Change | Checks |
+| --- | --- |
+| Documents only, such as this file, the plan, the README or `Docs/VALIDATION.md` | The documentation check |
+| A new Xcode, SDK or minimum macOS, with no other change | The fast check |
+| Settings that reach how Kite is signed, identified or launched, or what the helper can reach, such as entitlements, identifiers, the App Group or `Info.plist` keys | The fast check, plus the native scenario the setting could break |
+| App, engine or helper code | The fast check, plus each extra check below that guards what the change touches |
+
+**The documentation check** builds and runs nothing. Read the change as GitHub
+renders it, and check that each command, path, name, version and link it gives
+exists and matches the code.
+
+**The fast check** is one clean build and the unit tests: the **Build** and
+**Tests** commands below, in a fresh worktree or with a new `-derivedDataPath`
+folder, so nothing comes from an earlier build. Give both commands the same
+folder, and open any app for that change from it too, or an older build can
+answer instead. Record `xcodebuild -version`, `swift --version` and `sw_vers`
+with the result.
+
+**Extra checks.** Run each one only when the change touches what it guards.
+
+- *A Help page's text:* read the page inside the built app.
+- *How Help opens* (a Help button, the book's identity or its registration):
+  one Help click from each place the change touches, on a build whose book
+  macOS hasn't indexed yet, so the first click is a real first click.
+- *The panel, Settings, windows, shortcuts, appearance or VoiceOver:* one look
+  at what changed in the app from **Build and launch**, and Ryan's on-screen
+  check where the look or behavior is his to accept.
+- *The helper, XPC, Service Management, the Keychain or shared storage:* the
+  native scenario the change affects, recorded in `Docs/VALIDATION.md`,
+  following the helper notes under the commands below.
+- *Fault patches:* for a change that fixes a bug or adds or changes a rule the
+  tests guard. For each such rule, apply a temporary patch that breaks it, run
+  the tests, and confirm from the log that the guarding tests fail on their
+  assertions because of the fault. Then revert the patch, confirm the tree is
+  clean, and never commit it.
+- *Repeats:* for a change to timing or concurrency, to show a race is gone. Say
+  how many runs and why.
+- *The String Catalog export:* after user-visible text changes.
+
+**Reusing a result.** Keep each result under the commit it ran on, and reuse it
+for the same commit, settings and dependencies instead of running it again. A
+later head that only adds validation records needs no new run. For a later head
+that changes other documents, check its diff and links, cite the earlier run,
+and say why its commands, settings and coverage still apply. When those
+documents require a check that the earlier run didn't cover, that check stays
+unverified until it runs.
+
+**Light and hands-off.** A light check shows nothing on screen and times
+nothing: builds, unit tests, the String Catalog export, and reading files in a
+built app. A hands-off check needs the Mac to itself: anything that launches
+Kite or uses the screen, including Help clicks and Ryan's on-screen checks, and
+anything timed or repeated. Check the
+[shared reservation list](https://github.com/fahlman/AgentGuidelines/issues/22)
+before either kind. A light check waits until no reservation there is active. A
+hands-off check also needs its own reservation, and one that needs Ryan is
+booked with him.
+
+**Until fahlman/Kite#23 lands.** This Mac has only Xcode 27.3 and its macOS 27.3
+SDK, while the project still names the 27.2 SDK. Select Xcode 27.3 where this
+file says 27.2, add `-sdk macosx27.3` to the **Build** and **Tests** commands,
+and record that override with the result. **Build and launch** can't pass the
+SDK, so for a screen check in a reservation, do its steps by hand: quit this
+checkout's running copy, build with the overridden **Build** command, and open
+the app from the same derived-data folder that build used. With the commands'
+default folder, that's
+`open -n .build/DerivedData/Build/Products/Debug/Kite.app`. With another
+folder, such as `.build/DerivedData-27.3`, put it in place of
+`.build/DerivedData`. Remove this paragraph when #23 lands.
+
 ## Build, test, and release commands
 
 Run from the task checkout with Xcode 27.2 selected (`xcode-select`), using its
@@ -371,6 +468,7 @@ queues. Record every attempt and exact revision in issue #1 and/or
 `Docs/VALIDATION.md`. Each section there names the evidence home for its attempts.
 AppKit is used only for workspace lifecycle, app termination, bringing Kite
 forward when the panel opens Settings (`Kite/Services/OwnBundle.swift`),
-registering Kite Help at launch (`NSHelpManager`; SwiftUI's `HelpLink` opens
-a book but can't register one), and permission integration that SwiftUI does
-not expose. No Dock icon is intentional.
+registering Kite Help at launch (`NSHelpManager`; SwiftUI can't register a
+book), and permission integration that SwiftUI does not expose. Help pages open
+by path with Carbon's `AHGotoPage` (`Kite/Services/AppHelp.swift`), since
+SwiftUI and AppKit open Help only by anchor. No Dock icon is intentional.

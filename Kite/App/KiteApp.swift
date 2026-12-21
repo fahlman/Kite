@@ -5,19 +5,18 @@ struct KiteApp: App {
     @State private var model = AppModel()
     @State private var loginItem = LoginItem()
     init() {
-        // AppKit, because SwiftUI's HelpLink opens Kite Help but can't register it.
-        // macOS indexes a newly registered book in the background, which took about 20
-        // seconds in fahlman/Kite#11's runs, and a Help click before then doesn't reach its
-        // topic. Registering at launch starts that work before anyone clicks.
-        _ = NSHelpManager.shared.registerBooks(in: .main)
+        // Before any Help click, so Help can find the book by name (AppHelp).
+        AppHelp.register()
         let model = AppModel()
         _model = State(initialValue: model)
         Task { await model.start() }
     }
     var body: some Scene {
-        MenuBarExtra("Kite", systemImage: model.symbol) {
+        MenuBarExtra {
             MenuContent(model: model)
                 .task { await model.start(); await model.refresh() }
+        } label: {
+            Label { Text("Kite") } icon: { model.menuBarIcon }
         }
         .menuBarExtraStyle(.window)
         Settings {

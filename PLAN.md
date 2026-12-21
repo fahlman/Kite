@@ -52,10 +52,11 @@ Cloudflare DNS records and automates DDNS updates. **DynaLink** was also rejecte
 as too common. Ryan chose Aerostat on 2026-12-04, then replaced it with **Kite**
 on 2026-12-09 ([fahlman/Kite#3](https://github.com/fahlman/Kite/issues/3)). He
 also explicitly requested renaming the local and remote repository and
-everything in Xcode. The existing monochrome `balloon` menu bar symbol remains;
-this decision changes names, not artwork. Earlier informal availability checks
-in the issue were for Aerostat, not Kite. Before public release, run the
-official name search and reserve the name in App Store Connect.
+everything in Xcode. The menu bar first showed the SF Symbol `balloon`. On
+2026-12-14 Ryan chose a kite instead, a custom symbol (fahlman/Kite#6). Earlier
+informal availability checks in the issue were for Aerostat, not Kite. Before
+public release, run the official name search and reserve the name in App Store
+Connect.
 
 The display name, repository name, internal project/target names, and bundle
 identifier are independent choices. The repository is `fahlman/Kite`
