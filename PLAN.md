@@ -714,9 +714,14 @@ and release approval. No archive/notarization/release commands exist yet.
 | --- | --- | --- |
 | Public download repository | Decide whether packaged apps and public release material need a separate repository under `fahlman`, and if so confirm its name | Proposed: `fahlman/Kite-Releases` |
 
-Sparkle's remaining decisions, and the hold on release work until Ryan approves
-a release plan, are recorded in
-[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16).
+Kite's release plan, with its current decisions and holds, is in
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). On 2026-12-21
+Ryan approved doing the plan's work in its order
+([record](https://github.com/fahlman/Kite/issues/16#issuecomment-7919866573)).
+That approval doesn't answer the plan's other questions, Sparkle's remaining
+decisions among them. Nor does it cover signing keys, notarization credentials,
+tag rulesets, tags, uploads, publishing or the update feed's address: each of
+those needs his own decision.
 
 Property lists, native preferences, modern macOS APIs, the five-minute default,
 the approved network modes and default, the MIT License, free pricing,
