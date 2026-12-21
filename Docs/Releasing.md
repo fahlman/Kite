@@ -162,7 +162,6 @@ Kite pins:
 - **The update feed and its key.** Sparkle is built in but off (**App updates**
   in [REPO_AGENTS.md](../REPO_AGENTS.md)). It still needs:
   - the feed's address (#16, question 3);
-
   - [Kite's update key](#kites-update-key);
   - a look at the panel's app-update row and Sparkle's windows on screen, which
     needs both of those;
