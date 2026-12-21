@@ -28,6 +28,16 @@ import KiteCore
         #expect(!AppUpdateSettings.areComplete(in: info))
     }
 
+    /// Kite looks for a new version each day without asking first, which Sparkle would do at the
+    /// second launch, and never installs one by itself.
+    @Test func newVersionsAreLookedForButNeverInstalledUnasked() throws {
+        let info = try ConfigFolder.propertyList("Kite-Info.plist")
+        #expect(info["SUEnableAutomaticChecks"] as? Bool == true)
+        #expect(info["SUAllowsAutomaticUpdates"] as? Bool == false)
+        // A day is Sparkle's own interval, so a setting here would be a different one.
+        #expect(info["SUScheduledCheckInterval"] == nil)
+    }
+
     /// A sandboxed app can't replace itself. Sparkle's launcher service does that, and the app
     /// reaches its installer through two service names made from the app's identifier.
     @Test func theSandboxLetsSparkleInstall() throws {
