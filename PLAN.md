@@ -706,7 +706,9 @@ requirements. No production token or live DNS write was used for validation.
 A successful build is not evidence of helper execution, credential sharing, or
 correct DNS updates. Record exact revisions, settings, commands, and outcomes.
 Release only through the subsequently approved process with the required review
-and release approval. No archive/notarization/release commands exist yet.
+and release approval. `script/package_release.swift` builds a signed, notarized
+package and publishes nothing; `Docs/Releasing.md` says how to run it. No
+publishing command exists yet.
 
 ## Decisions still needed from Ryan
 
