@@ -22,12 +22,12 @@ struct SettingsView: View {
 extension View {
     /// Puts a Help button for a Settings tab at the tab's bottom right, where System Settings
     /// puts its own. Explanations live in Kite Help, so Settings holds settings and status.
-    func settingsHelp(_ anchor: NSHelpManager.AnchorName) -> some View {
+    func settingsHelp(_ topic: AppHelp.Topic) -> some View {
         VStack(spacing: 0) {
             self
             HStack {
                 Spacer()
-                HelpLink(anchor: anchor)
+                HelpLink { AppHelp.open(topic) }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
@@ -62,7 +62,7 @@ private struct CloudflareSettings: View {
                 Link("Create a Cloudflare API token", destination: URL(string: "https://dash.cloudflare.com/profile/api-tokens")!)
             }
         }.formStyle(.grouped)
-        .settingsHelp("kite-cloudflare")
+        .settingsHelp(.cloudflare)
         .confirmationDialog("Remove the saved token?", isPresented: $remove, titleVisibility: .visible) {
             Button("Remove Token", role: .destructive) { Task { await model.save(model.configuration, removeToken: true) } }
         } message: { Text("Updates stop until you save another token. Your DNS records stay unchanged.") }
@@ -95,6 +95,6 @@ private struct DiagnosticsSettings: View {
             }
             Button("Refresh Status") { Task { await model.refresh() } }
         }.formStyle(.grouped)
-        .settingsHelp("kite-diagnostics")
+        .settingsHelp(.diagnostics)
     }
 }

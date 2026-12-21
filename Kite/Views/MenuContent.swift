@@ -10,10 +10,11 @@ struct MenuContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Kite").font(.headline)
+                Label { Text("Kite") } icon: { Image.appSymbol.accessibilityHidden(true) }
+                    .font(.headline)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                HelpLink(anchor: "kite-help")
+                HelpLink { AppHelp.open(.start) }
                     .accessibilityLabel("Kite Help")
                     .help("Kite Help")
             }
