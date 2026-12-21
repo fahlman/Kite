@@ -16,6 +16,7 @@ final class AppModel {
     var registration: SMAppService.Status = .notRegistered
     private(set) var helperResponding = false
     var currentNetwork: NetworkBinding?
+    /// The saved settings are loaded, so they can be shown and changed.
     private(set) var ready = false
     private var starting = false
     private var checksRunning = 0
@@ -146,7 +147,8 @@ final class AppModel {
         }
     }
     func save(_ draft: Configuration, token: String? = nil, removeToken: Bool = false) async {
-        guard let store, !isSaving else { return }
+        // Until they load, the draft isn't an edit of the saved settings.
+        guard ready, let store, !isSaving else { return }
         // Stopping checks here keeps a pending network change; the check after
         // the save is still fresh, even if the save fails.
         isSaving = true; scheduler?.stop()
@@ -167,7 +169,7 @@ final class AppModel {
                 defer { withExtendedLifetime(acquired) {} }
                 // Revision first: if Keychain subsequently fails, the saved revision
                 // still invalidates old observations. We reload actual state below.
-                try store.save(value)
+                try store.replaceConfiguration(with: value)
                 if let token { try CredentialStore().replace(token) }
                 if removeToken { try CredentialStore().remove() }
             }.value
