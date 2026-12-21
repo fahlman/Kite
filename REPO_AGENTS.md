@@ -1,19 +1,20 @@
-# Aerostat (macOS DDNS client) — Project Profile
+# Kite (macOS DDNS client) — Project Profile
 
 ## Status and owning documents
 
-Implementation is in progress on `codex/native-app` in the isolated Codex
-checkout. Repository: https://github.com/fahlman/DDNS; work item #1.
+Implementation is in progress in the PR stack tracked by work item #1.
+Repository: https://github.com/fahlman/Kite. The Kite rename is on
+`codex/kite-rename`, stacked on `claude/panel-and-help` (PR #12).
 A tracked Xcode project now contains the app, static shared core, helper, and
 Swift Testing target. Distribution and independent review remain pending.
 
 - Read `AGENTS.md` for the installed shared development rules and their linked
   workflow guides. `CLAUDE.md` points to that same entry point.
-- Read `CLOUDFLARE_DDNS_PLAN.md` for the product scope and requirements.
+- Read `PLAN.md` for the product scope and requirements.
 - This profile records the current plan and shared requirements. Unresolved
   design choices below are pending decisions, not approved implementation.
 - Ryan's requests approved bootstrap and implementation. Current ownership,
-  evidence and handoff are recorded in [fahlman/DDNS#1](https://github.com/fahlman/DDNS/issues/1).
+  evidence and handoff are recorded in [fahlman/Kite#1](https://github.com/fahlman/Kite/issues/1).
 
 ## Purpose, scope, and identity
 
@@ -21,11 +22,12 @@ Build an MIT-licensed Cloudflare Dynamic DNS updater in Swift,
 presented as a native SwiftUI menu bar app. An optional per-user background
 helper performs scheduled updates while the UI app is closed.
 
-- Public product name: **Aerostat**, chosen by Ryan on 2026-12-04
-  ([fahlman/DDNS#3](https://github.com/fahlman/DDNS/issues/3)). The app is built
-  as `Aerostat.app` and shows that name everywhere users see it. The private
-  repository, Xcode project, targets, modules, scheme, bundle identifier and the
-  identifiers derived from it keep the name `DDNS`. Ryan earlier rejected
+- Public product name: **Kite**, chosen by Ryan on 2026-12-09
+  ([fahlman/Kite#3](https://github.com/fahlman/Kite/issues/3)). The app is built
+  as `Kite.app` and shows that name everywhere users see it. Ryan also requested
+  the local and remote repository and everything in Xcode be renamed to Kite.
+  This supersedes Aerostat. The existing bundle identifier and derived service,
+  storage and Keychain identities remain stable. Ryan earlier rejected
   **Tether** because of the existing TetherDNS Cloudflare DDNS project, and
   **DynaLink** as too common.
 - Product type: Mac app with shared business logic and a non-UI helper.
@@ -36,12 +38,14 @@ helper performs scheduled updates while the UI app is closed.
 - Record creation, record deletion, a CLI, other providers, Intel builds, and
   support for macOS versions below the recorded minimum are outside the
   first-release scope.
-- Approved source repository: **`fahlman/DDNS`**, created during bootstrap.
+- Approved source repository: **`fahlman/Kite`**, created during bootstrap as
+  `fahlman/DDNS` and renamed on 2026-12-09. The primary local checkout is
+  `/Users/ryan/Developer/Kite`.
   Keep source/history there. A separate public download repository for packaged
   apps and public release material was proposed to keep downloads reachable
   while source access was restricted. Ryan will decide whether downloads need a
   separate repository and, if so, its name; the proposal was
-  `fahlman/DDNS-Releases`.
+  `fahlman/Kite-Releases`.
 - Approved app bundle identifier: **`com.fahlsing.DDNS`**. The display name does
   not need to match it. Keep this technical identity stable across branding
   changes; internal Xcode project, module, target, and scheme names may also be
@@ -68,17 +72,17 @@ helper performs scheduled updates while the UI app is closed.
 - No third-party dependencies have been selected.
 
 The plan records the naming review, the rejected names, and supporting sources.
-Aerostat is an independent product name: describe Cloudflare compatibility
+Kite is an independent product name: describe Cloudflare compatibility
 factually, with appropriate attribution, and give the app an original icon. The
 menu bar and the panel's header show a kite: a custom symbol in
-`DDNS/Assets.xcassets`, made from Apple's custom-symbol template, which Ryan chose
+`Kite/Assets.xcassets`, made from Apple's custom-symbol template, which Ryan chose
 on 2026-12-14 (fahlman/Kite#6). While a check runs, the menu bar shows circling
 arrows instead.
-The name does not reopen the approved `com.fahlsing.DDNS` bundle identifier or
-`fahlman/DDNS` source destination. If Ryan chooses a separate download
-repository, confirm its name before creating it. The name's informal checks are in
-fahlman/DDNS#3; it is not cleared until the official USPTO search is run and the
-name is reserved in App Store Connect, both before public release.
+The name does not change the approved `com.fahlsing.DDNS` bundle identifier.
+If Ryan chooses a separate download repository, confirm its name before
+creating it. Issue fahlman/Kite#3 records the naming decisions; its earlier
+Aerostat checks do not establish availability of Kite. The official name search
+and App Store Connect reservation remain before-public-release work.
 
 ## Native macOS requirements
 
@@ -142,13 +146,13 @@ list Xcode 27.2 with the macOS 27.2 SDK; the newer listed 27.3 release is a beta
 Apple's [release list](https://support.apple.com/en-us/100100) identifies macOS
 27.2.1 as the current stable macOS release at this inspection.
 
-**Compiler exception.** DDNS builds with the Swift compiler that comes with the
+**Compiler exception.** Kite builds with the Swift compiler that comes with the
 recorded Xcode, Apple Swift 6.4.2 with Xcode 27.2, and not with a newer Swift.org
 toolchain, even though the shared rules ask for the newest Swift release.
 Swift.org's [package installer page](https://www.swift.org/install/macos/package_installer/)
 says App Store submissions must be built with the Swift that ships inside Xcode,
 and the Mac App Store is an approved channel. Ryan decided this on 2026-12-05
-([fahlman/DDNS#2](https://github.com/fahlman/DDNS/pull/2#issuecomment-7433981067)).
+([fahlman/Kite#2](https://github.com/fahlman/Kite/pull/2#issuecomment-7433981067)).
 Don't select a toolchain with `-toolchain` or `TOOLCHAINS`; a compiler upgrade
 comes with a newer stable Xcode.
 
@@ -160,11 +164,11 @@ minimum are distinct settings, not a requirement for an unshipped 27.2.1 SDK.
 
 ## Architecture and ownership
 
-Bootstrap approved by Ryan's “build!” on 2026-11-30. Product name: Aerostat,
-built as `Aerostat.app` by the `DDNS` target, whose module name stays `DDNS`;
-repository `fahlman/DDNS`; tracked project `DDNS.xcodeproj`;
-targets/modules `DDNS`, `DDNSCore`, `DDNSHelper`, and `DDNSCoreTests`, plus
-the test-only command-line tool `DDNSTestLockHolder`, which the lock test
+Bootstrap approved by Ryan's “build!” on 2026-11-30. Product name: Kite,
+built as `Kite.app` by the `Kite` target and module;
+repository `fahlman/Kite`; tracked project `Kite.xcodeproj`;
+targets/modules `Kite`, `KiteCore`, `KiteHelper`, and `KiteCoreTests`, plus
+the test-only command-line tool `KiteTestLockHolder`, which the lock test
 launches as a second process and which is never shipped.
 No third-party runtime or build dependencies are selected. Shared data lives
 in the FileManager-resolved App Group's Application Support directory. Derive
@@ -172,7 +176,10 @@ the Mac App Group as `PUT2KYMV2W.com.fahlsing.DDNS.shared`, shared Keychain
 group `PUT2KYMV2W.com.fahlsing.DDNS`, helper identifier
 `com.fahlsing.DDNS.Helper`, and Mach service
 `PUT2KYMV2W.com.fahlsing.DDNS.shared.helper`. Development-signed shared access and authenticated IPC were verified; release
-signing and cross-channel replacement remain pending.
+signing and cross-channel replacement remain pending. The existing
+`Library/Application Support/DDNS` directory inside the App Group is retained
+so a name change does not discard configuration or status. The Help Book's
+identifier also remains `com.fahlsing.DDNS.help`.
 Both executable targets use App Sandbox, outgoing network access, the App
 Group, and shared Keychain access. Neither requests location access: the
 designated-network match doesn't use the Wi-Fi name, which macOS shows only to
@@ -184,7 +191,7 @@ Module responsibilities:
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
 | Shared core | Non-secret configuration validation, credential access, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, check scheduling rules shared by both executables (`CheckScheduler`, including the pending network-change rule), cross-process locking, sanitized diagnostics as typed reasons (never user-facing sentences) | Appropriate system frameworks and injected services; no SwiftUI or app/helper lifecycle ownership |
-| Menu bar app | SwiftUI menu and Settings UI, Aerostat Help (`DDNS/Aerostat.help`), presentation state, the localized words for the core's typed reasons (`DDNS/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
+| Menu bar app | SwiftUI menu and Settings UI, Kite Help (`Kite/Kite.help`), presentation state, the localized words for the core's typed reasons (`Kite/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls | Shared core and required macOS UI/Service Management/XPC APIs |
 | Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and starting and stopping scheduled/manual checks in background mode | Shared core and required macOS service APIs; no dependency on the app UI |
 
 Both executables use the same core update rules. Neither owns a second copy of
@@ -195,7 +202,7 @@ across both processes. Registration, runtime health, and DNS outcomes are
 separate state; an enabled service alone is not evidence that it is running.
 
 `Status.plist` is schema version 2, which saves typed reasons; version 1, from
-development builds before fahlman/DDNS#2's fixes, saved English sentences.
+development builds before fahlman/Kite#2's fixes, saved English sentences.
 A file from an older version keeps only its scheduling guards: a server
 cooldown, a credential or settings block, and the due date of the settings it
 last checked, which every check must honor. Its sentences aren't read, and the
@@ -203,32 +210,35 @@ next check replaces them. A newer version's file is kept and not read, as the
 plan requires.
 
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
-dedicated Settings scene. Aerostat is one menu-bar-only app, as SwiftGuard is
-([fahlman/DDNS#4](https://github.com/fahlman/DDNS/issues/4)): a launch shows only
+dedicated Settings scene. Kite is one menu-bar-only app, as SwiftGuard is
+([fahlman/Kite#4](https://github.com/fahlman/Kite/issues/4)): a launch shows only
 the menu bar item, and Settings opens from the panel, never by itself at launch
 or from an earlier session. The panel follows SwiftGuard's layout: a header with
 Help, the status and records, then commands in menu-style rows with their
-shortcuts ([fahlman/DDNS#11](https://github.com/fahlman/DDNS/issues/11)). Keep any
+shortcuts ([fahlman/Kite#11](https://github.com/fahlman/Kite/issues/11)). Keep any
 necessary AppKit bridge narrow and document the missing SwiftUI capability.
 Provide keyboard operation, accessibility, light/dark appearance, and
 localization support in applicable features.
 
 Settings holds settings and status. Explanations, including privacy, belong in
-Aerostat Help, an Apple Help Book that Tips shows. The panel, each Settings tab
+Kite Help, an Apple Help Book that Tips shows. The panel, each Settings tab
 and the record sheet have a Help button that opens the matching page, through
-`AppHelp` in `DDNS/Services/AppHelp.swift`: `index.html`, `cloudflare.html`,
+`AppHelp` in `Kite/Services/AppHelp.swift`: `index.html`, `cloudflare.html`,
 `records.html`, `updates.html` or `diagnostics.html`. The pages link to
 `privacy.html`. Link to Cloudflare's guides instead of repeating their steps,
-which change with Cloudflare's screens (fahlman/DDNS#8).
+which change with Cloudflare's screens (fahlman/Kite#8).
 
-- The book lives in `DDNS/Aerostat.help`. Xcode copies it whole into the app's
+- The book lives in `Kite/Kite.help`. Xcode copies it whole into the app's
   Resources, and `CFBundleHelpBookFolder` and `CFBundleHelpBookName` in
-  `Config/DDNS-Info.plist` name it. macOS indexes local Help Books itself, so
+  `Config/Kite-Info.plist` name it. macOS indexes local Help Books itself, so
   there is no bundled index or build phase. Pages share `Shared/help.css`.
 - When pages change, raise `CFBundleVersion` and `CFBundleShortVersionString` in
-  `DDNS/Aerostat.help/Contents/Info.plist`.
+  `Kite/Kite.help/Contents/Info.plist`.
+- The Kite rename uses development app/helper version `0.1.1` (build `2`). The
+  app version change gives Tips a new cache entry instead of showing the earlier
+  Aerostat pages under the stable book ID.
 - The app registers the book at launch. helpd then indexes it in the background
-  (about 20 seconds in fahlman/DDNS#11's runs), and until then an anchor lookup
+  (about 20 seconds in fahlman/Kite#11's runs), and until then an anchor lookup
   finds nothing. So Help buttons open pages by path with `AHGotoPage`, from
   Carbon's Help framework, rather than by anchor with SwiftUI's
   `HelpLink(anchor:)` (Codex-12-F1 on fahlman/Kite#12).
@@ -287,12 +297,12 @@ which change with Cloudflare's screens (fahlman/DDNS#8).
 Bootstrap followed `creating-a-project.md`. The tracked project, source repository,
 and signed development identities now exist. The helper is an embedded background-only
 app wrapper so it can carry the profile required for shared Keychain access; its
-LaunchAgent still uses SMAppService. The public display name, Aerostat, doesn't
+LaunchAgent still uses SMAppService. The public display name, Kite, doesn't
 need to match these identifiers.
 
 One decision remains in the plan: whether downloads need a separate public
-repository (proposed `fahlman/DDNS-Releases`). It is independent of approved
-app identity `com.fahlsing.DDNS` and source destination `fahlman/DDNS`.
+repository (proposed `fahlman/Kite-Releases`). It is independent of approved
+app identity `com.fahlsing.DDNS` and source destination `fahlman/Kite`.
 
 The plan now defines native persistence, scheduler ownership and transitions,
 runtime-health reporting, bounded retries and intervals, both network policies
@@ -401,31 +411,46 @@ SDK, so for a screen check in a reservation, do its steps by hand: quit this
 checkout's running copy, build with the overridden **Build** command, and open
 the app from the same derived-data folder that build used. With the commands'
 default folder, that's
-`open -n .build/DerivedData/Build/Products/Debug/Aerostat.app`. With another
+`open -n .build/DerivedData/Build/Products/Debug/Kite.app`. With another
 folder, such as `.build/DerivedData-27.3`, put it in place of
-`.build/DerivedData`. From fahlman/Kite#13's rename on, the app is `Kite.app`.
-Remove this paragraph when #23 lands.
+`.build/DerivedData`. Remove this paragraph when #23 lands.
 
 ## Build, test, and release commands
 
 Run from the task checkout with Xcode 27.2 selected (`xcode-select`), using its
 bundled Swift. No packages or third-party dependencies are used; there is no
-dependency resolution file to track. Shared scheme: DDNS.
+dependency resolution file to track. Shared scheme: Kite.
 
-- Build: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
+- Build: `xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
 - Build and launch: `./script/build_and_run.swift --verify` (Codex Run uses the
   same Swift script without `--verify`; `--debug`, `--logs` and `--telemetry`
   are described at the top of the script).
-- Tests: `xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test`
+- Tests: `xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test`
   (Swift Testing, hostless test bundle; the test target also builds
-  `DDNSTestLockHolder`).
-- String Catalog sync: `xcodebuild -exportLocalizations -project DDNS.xcodeproj -scheme DDNS -localizationPath <scratch folder> -exportLanguage en -derivedDataPath .build/DerivedData`.
-  Command-line builds don't add new strings to `DDNS/Localizable.xcstrings`;
+  `KiteTestLockHolder`).
+- String Catalog sync: `xcodebuild -exportLocalizations -project Kite.xcodeproj -scheme Kite -localizationPath <scratch folder> -exportLanguage en -derivedDataPath .build/DerivedData`.
+  Command-line builds don't add new strings to `Kite/Localizable.xcstrings`;
   this export does, in Xcode's format. Run it after changing user-visible text,
   commit the catalog, and discard the exported `.xcloc`.
 - Before rebuilding a changed helper, turn background updates off in Settings and
   save, so Service Management unregisters the old embedded service. Re-enable it
   after launching the new build. Release upgrade/relocation behavior is not yet accepted.
+- Before the first native check of `Kite.app` on a Mac that has run
+  `Aerostat.app`, make sure nothing of Aerostat's is still registered. The two
+  share their identifiers, so a registration Aerostat left could answer in
+  Kite's place. Delete no copy of Aerostat: that needs Ryan's explicit OK for
+  that copy.
+  1. If Aerostat is still there, open its Settings ▸ Updates. Turn off **Open at
+     Login**, which applies at once. Turn off **Keep updating when Aerostat is
+     closed** and click **Save Changes**; only the save unregisters the helper.
+  2. Go on once that tab says "Updates run while Aerostat is open." Then quit
+     Aerostat.
+  3. Whether or not Aerostat was there, run
+     `launchctl print gui/$UID/com.fahlsing.DDNS.Helper`. It must answer "Could
+     not find service". System Settings ▸ General ▸ Login Items must show no
+     Aerostat either.
+  4. If step 2 or 3 shows anything else, the native check isn't clean. Leave
+     everything in place, record what you saw in issue #1 and ask Ryan.
 - Native helper/UI acceptance: inspect the signed running app and use its Settings;
   record each actual scenario in `Docs/VALIDATION.md` and issue #1.
 - Automated GitHub checks: none yet. No runner with the required macOS 27.2.1,
@@ -437,9 +462,37 @@ dependency resolution file to track. Shared scheme: DDNS.
 Before builds/tests, reread the shared reservation list and inspect automatic
 queues. Record every attempt and exact revision in issue #1 and/or
 `Docs/VALIDATION.md`. Each section there names the evidence home for its attempts.
-AppKit is used only for workspace lifecycle, app termination, bringing Aerostat
-forward when the panel opens Settings (`DDNS/Services/OwnBundle.swift`),
-registering Aerostat Help at launch (`NSHelpManager`; SwiftUI can't register a
+AppKit is used only for workspace lifecycle, app termination, bringing Kite
+forward when the panel opens Settings (`Kite/Services/OwnBundle.swift`),
+registering Kite Help at launch (`NSHelpManager`; SwiftUI can't register a
 book), and permission integration that SwiftUI does not expose. Help pages open
-by path with Carbon's `AHGotoPage` (`DDNS/Services/AppHelp.swift`), since
+by path with Carbon's `AHGotoPage` (`Kite/Services/AppHelp.swift`), since
 SwiftUI and AppKit open Help only by anchor. No Dock icon is intentional.
+
+### Tools and where they live
+
+The commands in this file need these tools. Steps marked Ryan's need his
+password, sign-in or keys, and agents never do them for him.
+
+- **Xcode 27.3,** at `/Applications/Xcode.app` and selected with
+  `xcode-select`.
+  - It provides the macOS 27.3 SDK and `xcodebuild`, `swift`, `lldb` and `git`
+    (Apple Git). The commands and `script/build_and_run.swift` start them
+    through the `/usr/bin` commands or `xcrun`, which pass to the selected
+    Xcode.
+  - To recover: reinstall Xcode 27.3 from Apple, then run
+    `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
+- **macOS:** `log`, `open`, `sw_vers`, `hiutil`, `env`, `xcode-select` and
+  `xcrun`, all in `/usr/bin`, and `launchctl` in `/bin`.
+  - There's nothing to install.
+  - Only the launch step in **Until fahlman/Kite#23 lands** uses `open`; take it
+    off this list with that paragraph.
+  - If one is missing or broken, stop and tell Ryan, since repairing macOS is
+    his.
+- **Ryan's login keychain** holds the Apple Development signing identity for
+  team `PUT2KYMV2W`, which Debug builds sign with. Xcode's Accounts settings
+  hold the account that `-allowProvisioningUpdates` uses.
+  - Only Ryan recovers them, through Xcode's Accounts settings or the Apple
+    Developer website.
+  - Agents use them only through the commands here, and never create, export
+    or regenerate them.

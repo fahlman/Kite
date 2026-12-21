@@ -1275,3 +1275,99 @@ EuchreKitBots #558 quality-only worker was running. Its owner explicitly records
 that grades do not depend on time and that it gives way to app tests; no timing
 or performance claim is made for this app's builds/tests, and that worker was
 not changed or stopped.
+
+## Kite repository and Xcode rename — 2026-12-09
+
+Ryan chose Kite and explicitly requested renaming the local and remote repository
+and everything in Xcode. Scope and ownership are recorded in
+[fahlman/Kite#3](https://github.com/fahlman/Kite/issues/3#issuecomment-7567873614).
+Codex session `01a22f65-80a1-7e70-bce5-46bdf9bd99b6` owns `codex/kite-rename` in
+`/Users/ryan/.codex/worktrees/kite-rename/Kite`, based on PR #12 at
+`387b8ae2d0d57603355b83e3d2a47d6cd34580ea`. Product checks below ran on clean,
+committed `f62dea3437998dd8619693e4a9d18da8c9fd406d`. The following commit only
+adds this record. No packages or dependencies changed.
+
+The primary checkout still contains the bootstrap profile, so the current
+profile and commands came from the established owning source in PR #12, amended
+for Ryan's rename. AGENTS.md and CLAUDE.md are tracked links to the installed
+shared master at `/Users/ryan/Developer/AgentGuidelines/guides/AGENTS.md`, master
+revision `d9eddbf3ce7ab174ec02c32d13b67ea095b9962f`.
+
+Environment: Xcode 27.2 (27B52), bundled Apple Swift 6.4.2
+(`swiftlang-6.4.2.1.9`), Swift 6 language mode, macOS SDK 27.2, deployment/host
+macOS 27.2.1, arm64; signing team PUT2KYMV2W. AgentGuidelines#22 was read and
+rechecked before the export and test run. All reservations had explicit releases;
+StrengthExam's active/pending directories were empty, and the Tetris acceptance
+automation was paused. An unrelated unreserved swift-test process was left alone.
+These are correctness checks, with no performance claims. The background helper
+was not registered, so there was no live helper to unregister before rebuilding.
+
+Raw evidence: `/Users/ryan/.codex-agent-work/evidence/Kite/3/`.
+
+| Attempt | Source | Command / result | Evidence |
+| --- | --- | --- | --- |
+| Export K1 | Base `387b8ae` plus the uncommitted rename subsequently committed as `f62dea3` | `xcodebuild -exportLocalizations -project Kite.xcodeproj -scheme Kite -localizationPath .build/Kite-Localization -exportLanguage en -derivedDataPath .build/DerivedData`; exit 0. String Catalog synced; exported scratch removed afterward. | `export-01.log` |
+| Test K2 | Clean `f62dea3` | `xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test`; exit 0. Signed app/helper built, 30 tests in 6 suites passed, including the renamed child-process lock helper. | `test-01.log`; result bundle below |
+| Project K3 | Clean `f62dea3` | `xcodebuild -list -project Kite.xcodeproj`; exit 0. Five Kite-named targets, shared Kite scheme, Debug and Release configurations. | `project-list.log` |
+| Bundle K4 | K2's build | `codesign --verify --deep --strict --verbose=2 .build/DerivedData/Build/Products/Debug/Kite.app`; exit 0. `codesign -d --entitlements :-` extracted both app/helper entitlements. `xcrun swift -swift-version 6 /tmp/kite-bundle-check-01a22f65.swift`; exit 0. Checked app/helper names, stable bundle and Mach-service IDs, executable launch-agent path, stable sandbox/team/App Group/Keychain entitlements, and all six packaged Kite Help anchors. | `signature-01.log`, `app-entitlements.plist`, `helper-entitlements.plist`, `bundle-01.log`; probe retained as `bundle-check.swift` |
+
+K2's result bundle is in the owned checkout:
+`.build/DerivedData/Logs/Test/Test-Kite-2026.12.09_17-31-19--0500.xcresult`.
+The only build warnings were the existing AppIntents metadata notices and the
+signed helper not being stripped. No Swift compiler warnings occurred. Source
+plist/project lint and `git diff --check` passed. Both source entitlement files
+are byte-identical to the base despite their new filenames. The app and helper
+are version 0.1.1 (build 2); the Help Book is version 8, providing a new Tips cache
+entry for Kite while keeping the existing Help Book ID.
+
+Repository operations, separately from source validation:
+
+- GitHub repository `fahlman/DDNS` renamed to `fahlman/Kite` with
+  `gh api --method PATCH repos/fahlman/DDNS -f name=Kite`. Readback confirmed the
+  same repository ID `1478785374`, private visibility and unchanged default branch
+  `main`. The previous URL redirects to Kite.
+- Primary local folder moved to `/Users/ryan/Developer/Kite`; origin now uses
+  `https://github.com/fahlman/Kite.git`. `git worktree repair` updated the nine
+  linked worktree back-pointers. Every pre-existing checkout retained its exact
+  head, branch and clean source status. No existing source or evidence was
+  removed; agent-owned historical paths under DDNS remain valid.
+- Current plan/profile/README, build runner, project, targets, modules, products,
+  source paths, localized app text and Help anchors use Kite. Earlier validation
+  sections retain their original names, commands, commits and evidence paths.
+
+Limits: this rename check did not launch or install the new app, change login or
+background settings, exercise Tips' live cache, perform a DNS request/write,
+merge a PR or publish a release. The existing Aerostat development app was left
+running. Native acceptance and dependency reviews in the earlier PR stack remain
+separate. Claude is next to review this rename's exact pushed head. Existing
+Codex implementation/review checkouts remain protected by their open PRs.
+
+**Restack — 2026-12-21.** `b6f8d68` merges #12's restacked head `b0e2853` into
+this branch at `a1864ee`, in the order recorded on
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7921675366).
+Its 16 conflicts, and how the merge was checked, are in the
+[restack note](https://github.com/fahlman/Kite/pull/13#issuecomment-7921197442).
+
+Run `claude-kite-13-restack-1`
+([booked](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921122728),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7921163215))
+on `b6f8d687c648fca405d7156d61ac4a30a7b335c1`, clean and committed, was the
+fast check on 2026-12-21. It used Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`), and the recorded commands
+with `-sdk macosx27.3`, as the profile's note for building before #23 says, in
+a new derived-data folder. Evidence:
+`~/.claude-agent-work/evidence/Kite/13/restack-1221/`.
+
+- **Build:** 17:42:04–17:42:14 UTC, exit 0, against `MacOSX27.3.sdk`. No
+  compiler warnings. The only notices were the known App Intents ones and the
+  helper's "not stripping binary because it is signed".
+- **Tests:** 17:42:14–17:42:20 UTC, exit 0: 58 tests in 7 suites passed.
+- **Help pages:** the built app's book is version 10. Its pages are identical
+  to the committed ones, and none says "Aerostat".
+- **String Catalog export:** 17:42:20–17:42:25 UTC, exit 0, with 138 strings,
+  none naming Aerostat.
+
+Nothing was installed or launched. As every Xcode build does, the build
+registered the built apps with Launch Services. Later commits on this branch
+add the tool record to `REPO_AGENTS.md`. They change documents only, so they
+got documentation checks, recorded on #13.

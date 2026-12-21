@@ -1,0 +1,100 @@
+import SwiftUI
+import KiteCore
+
+struct SettingsView: View {
+    @Bindable var model: AppModel
+    var loginItem: LoginItem
+    var body: some View {
+        TabView {
+            CloudflareSettings(model: model).tabItem { Label("Cloudflare", systemImage: "key") }
+            RecordsSettings(model: model).tabItem { Label("DNS Records", systemImage: "list.bullet.rectangle") }
+            UpdateSettings(model: model, loginItem: loginItem).tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
+            DiagnosticsSettings(model: model).tabItem { Label("Diagnostics", systemImage: "waveform.path.ecg") }
+        }
+        .padding(16).frame(width: 640, height: 520)
+        .disabled(model.isSaving)
+        .alert("Kite", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+            Button("OK") { model.errorMessage = nil }
+        } message: { if let message = model.errorMessage { Text(message) } }
+    }
+}
+
+extension View {
+    /// Puts a Help button for a Settings tab at the tab's bottom right, where System Settings
+    /// puts its own. Explanations live in Kite Help, so Settings holds settings and status.
+    func settingsHelp(_ topic: AppHelp.Topic) -> some View {
+        VStack(spacing: 0) {
+            self
+            HStack {
+                Spacer()
+                HelpLink { AppHelp.open(topic) }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
+        }
+    }
+}
+
+private struct CloudflareSettings: View {
+    var model: AppModel
+    @State private var token = ""
+    @State private var remove = false
+    var body: some View {
+        Form {
+            Section("Cloudflare API Token") {
+                Label(model.tokenPresent ? "Token saved in Keychain" : "No token saved", systemImage: model.tokenPresent ? "key.fill" : "key")
+                SecureField(model.tokenPresent ? "Replacement token" : "API token", text: $token)
+                    .textContentType(.password)
+                HStack {
+                    Button(model.tokenPresent ? "Replace Token" : "Save Token") {
+                        let value = token.trimmingCharacters(in: .whitespacesAndNewlines)
+                        token = ""
+                        Task { await model.save(model.configuration, token: value) }
+                    }.disabled(token.isEmpty)
+                    Button("Test Saved Token") { Task { await model.testToken() } }
+                        .disabled(!model.tokenPresent || model.isChecking)
+                    Spacer()
+                    Button("Remove…", role: .destructive) { remove = true }.disabled(!model.tokenPresent)
+                }
+                if let message = model.tokenTestMessage { Text(message).font(.callout).foregroundStyle(.secondary).textSelection(.enabled) }
+            }
+            Section {
+                Link("Create a Cloudflare API token", destination: URL(string: "https://dash.cloudflare.com/profile/api-tokens")!)
+            }
+        }.formStyle(.grouped)
+        .settingsHelp(.cloudflare)
+        .confirmationDialog("Remove the saved token?", isPresented: $remove, titleVisibility: .visible) {
+            Button("Remove Token", role: .destructive) { Task { await model.save(model.configuration, removeToken: true) } }
+        } message: { Text("Updates stop until you save another token. Your DNS records stay unchanged.") }
+    }
+}
+
+private struct DiagnosticsSettings: View {
+    var model: AppModel
+    @AppStorage("showObservedAddresses") private var showAddresses = false
+    var body: some View {
+        Form {
+            Section("Latest Check") {
+                Text(model.summary).textSelection(.enabled)
+                if model.isHistorical { Label("Saved results are historical", systemImage: "clock").foregroundStyle(.secondary) }
+                if let date = model.status.lastCheck { LabeledContent("Checked", value: date.formatted()) }
+                if let date = model.status.lastSuccessfulCheck { LabeledContent("Last successful check", value: date.formatted()) }
+                if let date = model.status.lastUpdate { LabeledContent("Last actual update", value: date.formatted()) }
+                if let date = model.status.cooldownUntil, date > Date() { LabeledContent("Waiting until", value: date.formatted()) }
+                Toggle("Show observed public addresses", isOn: $showAddresses)
+            }
+            Section("Records") {
+                if model.status.outcomes.isEmpty { Text("No record results yet.").foregroundStyle(.secondary) }
+                ForEach(model.status.outcomes) { outcome in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(model.configuration.records.first { $0.id == outcome.id }?.name ?? "Removed record").fontWeight(.medium)
+                        Text(outcome.result.message).foregroundStyle(outcome.kind == .failed ? .red : .secondary)
+                        if showAddresses, let address = outcome.address { Text(address).monospaced().textSelection(.enabled) }
+                    }.accessibilityElement(children: .combine)
+                }
+            }
+            Button("Refresh Status") { Task { await model.refresh() } }
+        }.formStyle(.grouped)
+        .settingsHelp(.diagnostics)
+    }
+}

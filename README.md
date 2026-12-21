@@ -1,8 +1,9 @@
-# Aerostat
+# Kite
 
-Aerostat is a native macOS menu bar app that keeps existing Cloudflare A and
+Kite is a native macOS menu bar app that keeps existing Cloudflare A and
 AAAA records aligned with the Mac’s current public addresses. The repository,
-Xcode project, targets and bundle identifier keep the name DDNS. The app is
+Xcode project, scheme and app are named Kite; the bundle identifier remains
+`com.fahlsing.DDNS` so the app keeps its existing identity and data. The app is
 planned to be free through both direct downloads and the Mac App Store. This is
 a development build. Its source code is licensed under the
 [MIT License](LICENSE).
@@ -15,38 +16,38 @@ are required.
 
 ```sh
 ./script/build_and_run.swift --verify
-xcodebuild -project DDNS.xcodeproj -scheme DDNS -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test
+xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test
 ```
 
 The Codex Run action uses the same Swift build-and-run script. You can also open
-`DDNS.xcodeproj` and select the shared DDNS scheme.
+`Kite.xcodeproj` and select the shared Kite scheme.
 If background updates are enabled, turn them off and save in Settings before
 rebuilding a changed helper. Re-enable them after launching the new build.
 
 ## Set up
 
-Aerostat runs in the menu bar only, with no Dock icon, and opens no window when
+Kite runs in the menu bar only, with no Dock icon, and opens no window when
 it starts. Click the kite in the menu bar and choose **Set Up…** to open Settings.
 
-Settings holds settings and status. Aerostat Help, which opens in Tips, explains
-each part, including what Aerostat sends and where. The Help button in the panel,
+Settings holds settings and status. Kite Help, which opens in Tips, explains
+each part, including what Kite sends and where. The Help button in the panel,
 on each Settings tab and in the record sheet opens the matching page.
 
 1. In **Cloudflare**, save a token scoped to DNS editing for your chosen zones.
-   The tab's Help button opens Aerostat Help's token page, which links to
+   The tab's Help button opens Kite Help's token page, which links to
    Cloudflare's own guide to creating API tokens. **Test Saved Token** checks validity and record access without changing DNS;
    it does not prove editing permission.
 2. In **DNS Records**, add the zone ID, exact name and A or AAAA type of each
-   existing record you want Aerostat to update.
+   existing record you want Kite to update.
 3. In **Updates**, choose an interval (five minutes by default). Enable **Dry run**
    to preview first. Saving an enabled record with a valid token and dry run off
    permits actual updates.
-4. Optionally enable **Keep updating when Aerostat is closed**. macOS may require
+4. Optionally enable **Keep updating when Kite is closed**. macOS may require
    approval in Login Items; Settings reports registration and helper health.
-5. Optionally turn on **Open at Login** in **Updates**, so Aerostat appears in the
+5. Optionally turn on **Open at Login** in **Updates**, so Kite appears in the
    menu bar whenever you log in. It takes effect at once, without saving.
 
-Closing Settings leaves Aerostat in the menu bar. Quit explains
+Closing Settings leaves Kite in the menu bar. Quit explains
 whether background updates stay enabled. Updates require an awake Mac and a
 logged-in user. Disabling background updates unregisters the helper.
 
@@ -54,7 +55,7 @@ logged-in user. Disabling background updates unregisters the helper.
 including a VPN or proxy. **Designated network only** pauses unless the saved
 connection and its router match. It doesn't use the Wi-Fi name, so it needs no
 Location permission. Unknown or ambiguous connections fail closed. This Mac’s
-observed IPv6 address does not identify another LAN device. Aerostat never creates
+observed IPv6 address does not identify another LAN device. Kite never creates
 or deletes DNS records or changes TTL, proxy state, comments or tags.
 
 ## Storage and privacy
@@ -74,6 +75,6 @@ DNS write has been used as a check. Wi-Fi/Ethernet restriction transitions,
 locked-Keychain recovery, sleep/login, upgrades, both distribution signatures,
 notarization and Store acceptance still require validation. No release is published.
 
-Requirements: [CLOUDFLARE_DDNS_PLAN.md](CLOUDFLARE_DDNS_PLAN.md).
+Requirements: [PLAN.md](PLAN.md).
 Development profile and commands: [REPO_AGENTS.md](REPO_AGENTS.md).
-Work item: [fahlman/DDNS#1](https://github.com/fahlman/DDNS/issues/1).
+Work item: [fahlman/Kite#1](https://github.com/fahlman/Kite/issues/1).
