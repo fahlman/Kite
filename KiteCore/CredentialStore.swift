@@ -7,18 +7,11 @@ import KiteEngine
 public struct CredentialStore: Sendable {
     public init() {}
     /// Whether a token is saved, even if Keychain won't hand it over now, as while it's locked.
-    public var isSaved: Bool {
-        do { _ = try read(); return true }
-        catch DDNSError.missingToken { return false }
-        catch { return true }
-    }
+    /// It asks for no data, so nothing decrypts the token.
+    public var isSaved: Bool { SecItemCopyMatching(lookup as CFDictionary, nil) != errSecItemNotFound }
     public func read() throws -> String {
-        var query = base
+        var query = lookup
         query[kSecReturnData] = true
-        query[kSecMatchLimit] = kSecMatchLimitOne
-        let context = LAContext()
-        context.interactionNotAllowed = true
-        query[kSecUseAuthenticationContext] = context
         var value: CFTypeRef?
         let result = SecItemCopyMatching(query as CFDictionary, &value)
         if result == errSecItemNotFound { throw DDNSError.missingToken }
@@ -44,6 +37,12 @@ public struct CredentialStore: Sendable {
     public func remove() throws {
         let result = SecItemDelete(base as CFDictionary)
         guard result == errSecSuccess || result == errSecItemNotFound else { throw DDNSError.keychain(result) }
+    }
+    /// Finds the token without ever asking the person for anything.
+    private var lookup: [CFString: Any] {
+        let context = LAContext()
+        context.interactionNotAllowed = true
+        return base.merging([kSecMatchLimit: kSecMatchLimitOne, kSecUseAuthenticationContext: context]) { $1 }
     }
     private var base: [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: AppIdentity.app + ".Cloudflare",

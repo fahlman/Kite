@@ -247,6 +247,10 @@ someone turned off in Login Items. So launching any copy of Kite can change the
 registration that all copies share. Until Kite opens after an update, the old
 helper keeps running, and after a restart macOS may start none.
 
+A helper that can't start its XPC listener exits, and launchd starts it again,
+at most every 30 seconds (`ThrottleInterval` in
+`Config/com.fahlsing.DDNS.Helper.plist`).
+
 **App updates.** Installed copies update through
 [Sparkle](https://sparkle-project.org), which the shared rules require for an
 app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16)).

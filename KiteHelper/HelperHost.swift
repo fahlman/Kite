@@ -14,7 +14,7 @@ struct HelperMain {
             Task { await host.start() }
             withExtendedLifetime(host) { RunLoop.main.run() }
         } catch {
-            Logger(subsystem: AppIdentity.app, category: "Helper").error("Helper could not start.")
+            HelperHost.fail("Helper could not start.")
         }
     }
 }
@@ -69,8 +69,14 @@ final class HelperHost {
             })
             scheduler.schedule(after: 1)
         } catch {
-            Logger(subsystem: AppIdentity.app, category: "Helper").error("Authenticated listener could not start.")
+            Self.fail("Authenticated listener could not start.")
         }
+    }
+    /// Ends a helper that can't work. It would run no checks and answer nobody, while the app
+    /// leaves the checks to it. launchd starts it again, at most every 30 seconds.
+    static func fail(_ reason: StaticString) -> Never {
+        Logger(subsystem: AppIdentity.app, category: "Helper").error("\(reason, privacy: .public)")
+        exit(EXIT_FAILURE)
     }
     private func handle(_ command: HelperRequest.Command) async {
         switch command {
