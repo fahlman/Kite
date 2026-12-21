@@ -51,14 +51,14 @@ import KiteCore
         #expect(info["SUScheduledCheckInterval"] == nil)
     }
 
-    /// A sandboxed app can't replace itself. Sparkle would do it outside the sandbox, and that needs
-    /// Ryan's approval, which he hasn't been asked for yet (fahlman/Kite#16). Until then nothing in
-    /// Kite's sandbox changes for updates.
-    @Test func theSandboxDoesNotLetSparkleInstallYet() throws {
+    /// A sandboxed app can't replace itself. Sparkle's launcher service does that, and the app
+    /// reaches its installer through two service names made from the app's identifier.
+    @Test func theSandboxLetsSparkleInstall() throws {
         let info = try ConfigFolder.propertyList("Kite-Info.plist")
-        #expect(info["SUEnableInstallerLauncherService"] == nil)
+        #expect(info["SUEnableInstallerLauncherService"] as? Bool == true)
         let entitlements = try ConfigFolder.propertyList("Kite.entitlements")
-        #expect(entitlements["com.apple.security.temporary-exception.mach-lookup.global-name"] == nil)
+        let services = entitlements["com.apple.security.temporary-exception.mach-lookup.global-name"] as? [String]
+        #expect(services == [AppIdentity.app + "-spks", AppIdentity.app + "-spki"])
     }
 
     /// The app compares its own build number to know whether the helper changed, so both must

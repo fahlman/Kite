@@ -5,8 +5,10 @@ are on [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16)
 ([the plan](https://github.com/fahlman/Kite/issues/16#issuecomment-7795519471)).
 Ryan started the release work on 2026-12-21
 ([his go](https://github.com/fahlman/Kite/issues/16#issuecomment-7919866573)).
-That go covers doing the plan's work in order. It doesn't cover signing,
-notarizing or publishing.
+That go covers doing the plan's work in order. On the same day he also approved
+signing and notarizing his apps without asking him each time. That covers the
+certificates, profiles and credentials he already has. It doesn't cover making
+new ones, or publishing.
 
 This file covers packaging only, and packaging publishes nothing. Publishing a
 tag, a GitHub release or an update feed comes later, through its own script.
@@ -23,7 +25,8 @@ release rules require.
     so each needs a Developer ID profile.
   - The release is archived and then exported with the `developer-id` method,
     which embeds the profiles.
-  - Their App Group, App Sandbox and launch agent need no profile.
+  - Their App Group, App Sandbox and launch agent need no profile, and neither
+    do the sandbox exceptions that let the app reach Sparkle's installer.
   - The full check is on
     [#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7920040448).
 - **An update feed and its public key,** in `Config/Kite.xcconfig`. A copy
@@ -35,14 +38,16 @@ release rules require.
     `PUT2KYMV2W`, in his login keychain. The current one expires on
     2027-02-01, and nothing can be signed after that without a new one, which
     only he can make. So before the first run he's asked to make a new one,
-    and question 8 asks him to approve the certificate that signs Kite. Its
-    SHA-1 hash goes on the command line.
+    and question 8 asks him which certificate signs Kite. Once he has chosen,
+    a run needs no further approval. The certificate's SHA-1 hash goes on the
+    command line.
   - **The two Developer ID profiles,** made before the first run. He makes them
     on the Apple Developer website, one for each bundle identifier, choosing
     that certificate alone, and opens each one so Xcode installs it. Their
     UUIDs go on the command line. The export can't make or fetch one itself.
   - **The notarization credentials,** in a notarytool keychain profile. Agents
-    use that profile only by name and never see or type the credentials.
+    use that profile only by name and never see or type the credentials. Ryan
+    sets it up.
   - **His presence at the first run,** to allow the keychain prompts for the
     signing key.
 - **A Mac time** booked with the manager on
@@ -131,9 +136,8 @@ Sparkle accepts an update only if it's signed with the private half of the key
 whose public half is in the installed app. On 2026-12-21 Ryan approved one such
 key for each app that uses Sparkle, made when the app's update feature is ready,
 without asking him each time. For Kite, ready means that the Sparkle change is
-built, tested and approved in review, and that Ryan has approved
-[letting Sparkle install](#not-in-place-yet). The approval of the key covers no
-certificate, profile, notarization credential or publishing.
+built, tested and approved in review. The approval covers no certificate,
+profile, notarization credential or publishing.
 
 An agent makes the key, once, with `generate_keys` from the Sparkle release that
 Kite pins:
@@ -158,13 +162,10 @@ Kite pins:
 - **The update feed and its key.** Sparkle is built in but off (**App updates**
   in [REPO_AGENTS.md](../REPO_AGENTS.md)). It still needs:
   - the feed's address (#16, question 3);
-  - Ryan's approval for Sparkle to install updates, which means Sparkle's
-    launcher service and two sandbox exceptions (**App updates** in
-    [REPO_AGENTS.md](../REPO_AGENTS.md)). Until then the script refuses every
-    build, because the app couldn't update itself;
+
   - [Kite's update key](#kites-update-key);
   - a look at the panel's app-update row and Sparkle's windows on screen, which
-    needs all of those;
+    needs both of those;
   - a signed feed (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`),
     which comes with the publish script, since that script writes the feed;
   - Kite Help's privacy page and the README, which say what Kite contacts, to
