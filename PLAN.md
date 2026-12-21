@@ -100,11 +100,11 @@ for native UI.
 - Track an Xcode project, shared schemes, test targets, and required build
   configuration. The KiteEngine Swift package holds the shared engine and its
   tests; the app itself must be built by the Xcode project.
-- Use Apple frameworks first. The development build uses no third-party
-  dependency; its one package is Ryan's own KiteEngine. The planned exception is
-  the Sparkle updater for installed copies, tracked in
-  [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). How it's added,
-  its version, feed, signing key and interface remain decisions under that issue.
+- Use Apple frameworks first. The one third-party dependency is the Sparkle
+  updater for installed copies, tracked in
+  [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). It's built in
+  but off: its feed, signing key and interface remain decisions under that
+  issue. Kite's other package is Ryan's own KiteEngine.
 - Prefer current Swift APIs and Swift concurrency. Keep slow work off the main
   actor, propagate cancellation, and make state ownership explicit.
 - Use native system controls, materials, SF Symbols, semantic colors, keyboard
@@ -373,8 +373,9 @@ stored results as historical when the helper cannot be reached.
 Disabling background updates must stop scheduling, settle or cancel in-flight
 work, unregister the helper, and await termination before local scheduling
 resumes. Use the asynchronous unregister completion when termination ordering
-matters. Plan app upgrades around the documented unregister/re-register
-requirements when an embedded executable or property list changes. Test app
+matters. When an update replaces the embedded helper, the app unregisters the
+old one and registers the new one at its next launch, as Service Management
+requires when an embedded executable or property list changes. Test app
 relocation, replacement, and supported removal flows; do not claim that simply
 trashing an app always executes cleanup code.
 

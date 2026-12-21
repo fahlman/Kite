@@ -1,5 +1,6 @@
 import SwiftUI
 import Observation
+import OSLog
 import ServiceManagement
 import KiteCore
 import KiteEngine
@@ -25,7 +26,7 @@ final class AppModel {
     private var coordinator: UpdateCoordinator?
     private var scheduler: CheckScheduler?
     private var lifecycle: [NotificationCenter.ObservationToken] = []
-    private let service = SMAppService.agent(plistName: AppIdentity.agentPlist)
+    private let helper = HelperRegistration()
 
     /// A check or a token test is running.
     var isChecking: Bool { checksRunning > 0 || testingToken }
@@ -51,8 +52,8 @@ final class AppModel {
         do {
             let store = try await Task.detached { try SharedStore.live() }.value
             self.store = store
-            let coordinator = UpdateCoordinator(store: store, network: network, role: .app) {
-                await MainActor.run { SMAppService.agent(plistName: AppIdentity.agentPlist).status != .enabled }
+            let coordinator = UpdateCoordinator(store: store, network: network, role: .app) { [helper] in
+                await helper.status != .enabled
             }
             self.coordinator = coordinator
             scheduler = CheckScheduler(
@@ -62,10 +63,11 @@ final class AppModel {
                 },
                 delay: { [weak self] outcome in
                     guard let self else { return CheckScheduler.pendingRetry }
-                    return CheckScheduler.appDelay(after: outcome, helperEnabled: self.service.status == .enabled)
+                    return CheckScheduler.appDelay(after: outcome, helperEnabled: self.helper.status == .enabled)
                 },
                 cancelPass: { await coordinator.cancel() })
             try await load()
+            await settleHelper(store)
             ready = true
             await network.start { [weak self] in await self?.scheduler?.networkChanged() }
             let center = NSWorkspace.shared.notificationCenter
@@ -86,7 +88,42 @@ final class AppModel {
             (try store.configuration(), try store.status(), (try? CredentialStore().read()) != nil)
         }.value
         configuration = config; self.status = status; tokenPresent = token
-        registration = service.status
+        registration = helper.status
+    }
+    /// Finishes what a launch can find undone: an update brought a new helper, which macOS must
+    /// register again, or Kite quit during a save, before it changed the registration. A failure
+    /// is only logged: whatever is registered stays, the app shows how the helper answers, and
+    /// the next save or launch tries again.
+    private func settleHelper(_ store: SharedStore) async {
+        let requested = configuration.backgroundUpdatesRequested
+        // A save that's already running settles it too.
+        guard !isSaving, helper.change(requested: requested) != .none else { return }
+        // Settings and Check Now wait, as they do during a save.
+        isSaving = true
+        defer { isSaving = false; registration = helper.status }
+        do {
+            let lock = try await holdChecks(store)
+            defer { withExtendedLifetime(lock) {} }
+            try await helper.settle(requested: requested)
+        } catch {
+            let failure = error as NSError
+            Logger(subsystem: AppIdentity.app, category: "Helper")
+                .error("Registration not settled at launch: error \(failure.domain, privacy: .public) \(failure.code)")
+        }
+    }
+    /// Stops both processes' passes and takes the run lock, so neither checks until the caller
+    /// lets go of it.
+    private func holdChecks(_ store: SharedStore) async throws -> RunLock {
+        await coordinator?.cancel()
+        if helper.status == .enabled { _ = try? await HelperClient.send(HelperRequest(.cancel)) }
+        return try await Task.detached {
+            // A bounded wait lets an acknowledged cancellation release the lock.
+            for _ in 0..<50 {
+                do { return try store.lock() }
+                catch DDNSError.busy { try await Task.sleep(for: .milliseconds(100)) }
+            }
+            throw DDNSError.busy
+        }.value
     }
     func refresh() async {
         guard ready else { return }
@@ -118,7 +155,7 @@ final class AppModel {
         checksRunning += 1
         defer { checksRunning -= 1 }
         do {
-            registration = service.status
+            registration = helper.status
             if registration == .enabled {
                 let reply = try await HelperClient.send(HelperRequest(manual ? .check : .status, revision: configuration.revision))
                 try Task.checkCancellation()
@@ -153,36 +190,27 @@ final class AppModel {
         defer { isSaving = false; scheduler?.schedule(after: 1) }
         do {
             var updated = try draft.validated(); updated.revision = UUID()
-            await coordinator?.cancel()
-            if service.status == .enabled { _ = try? await HelperClient.send(HelperRequest(.cancel)) }
-            let value = updated
-            try await Task.detached {
-                // A bounded wait lets an acknowledged cancellation release the lock.
-                var acquired: RunLock?
-                for _ in 0..<50 {
-                    do { acquired = try store.lock(); break }
-                    catch DDNSError.busy { try await Task.sleep(for: .milliseconds(100)) }
-                }
-                guard let acquired else { throw DDNSError.busy }
-                defer { withExtendedLifetime(acquired) {} }
-                // Revision first: if Keychain subsequently fails, the saved revision
-                // still invalidates old observations. We reload actual state below.
-                try store.save(value)
-                if let token { try CredentialStore().replace(token) }
-                if removeToken { try CredentialStore().remove() }
-            }.value
-            if updated.backgroundUpdatesRequested {
-                if service.status != .enabled && service.status != .requiresApproval { try service.register() }
-            } else if service.status == .enabled || service.status == .requiresApproval {
-                try await service.unregister()
-            }
+            try await apply(updated, token: token, removeToken: removeToken, to: store)
             try await load()
-            if service.status == .enabled { _ = try await HelperClient.send(HelperRequest(.reload, revision: configuration.revision)) }
+            if helper.status == .enabled { _ = try await HelperClient.send(HelperRequest(.reload, revision: configuration.revision)) }
             await refresh()
         } catch {
             errorMessage = DDNSError(error).message
             try? await load()
         }
+    }
+    /// Saves the settings and token, then matches the helper to them, all with checks stopped.
+    private func apply(_ configuration: Configuration, token: String?, removeToken: Bool, to store: SharedStore) async throws {
+        let lock = try await holdChecks(store)
+        defer { withExtendedLifetime(lock) {} }
+        try await Task.detached {
+            // Revision first: if Keychain subsequently fails, the saved revision
+            // still invalidates old observations. We reload actual state below.
+            try store.save(configuration)
+            if let token { try CredentialStore().replace(token) }
+            if removeToken { try CredentialStore().remove() }
+        }.value
+        try await helper.settle(requested: configuration.backgroundUpdatesRequested)
     }
     func testToken() async {
         guard let store, !isChecking, !isSaving else { return }

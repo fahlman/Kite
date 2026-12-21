@@ -23,9 +23,13 @@ release rules require.
     so each needs a Developer ID profile.
   - The release is archived and then exported with the `developer-id` method,
     which embeds the profiles.
-  - Their App Group, App Sandbox and launch agent need no profile.
+  - Their App Group, App Sandbox and launch agent need no profile, and neither
+    does the sandbox exception that lets the app reach Sparkle's installer.
   - The full check is on
     [#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7920040448).
+- **An update feed and its public key,** in `Config/Kite.xcconfig`. A copy
+  released without them could never update itself, so the script refuses to
+  package one. They're the plan's questions 3 and 9.
 - **From Ryan** (the plan's questions 8 and 9):
   - **The certificate:** a Developer ID Application certificate for team
     `PUT2KYMV2W`, in his login keychain. The current one expires on
@@ -82,6 +86,11 @@ The script does six things, and stops at the first step that fails:
      adds. So there's no debugging entitlement and no sandbox exception that
      only development builds get.
    - Each embeds a Developer ID profile and is built for Apple silicon only.
+   - Sparkle's framework and the four programs in it are signed with the
+     approved certificate, the hardened runtime and a secure timestamp. They
+     arrive with no one's signature, and an ordinary build signs only the
+     framework.
+   - The app has an update feed and a public key.
 5. **Notarizes.** It submits the app to Apple's notary service and waits up to
    an hour for "Accepted". Then it staples and validates the ticket, and
    requires Gatekeeper to report `Notarized Developer ID`.
@@ -104,12 +113,23 @@ fix the cause, and package again. Record every attempt, failed ones included,
 with its commit, command and result, in #16 or the release's own issue.
 
 `dist/` is ignored by Git. Each build that's released needs a higher
-`CURRENT_PROJECT_VERSION` (the app's `CFBundleVersion`) than every earlier
-one, because Sparkle compares build numbers.
+`CURRENT_PROJECT_VERSION` in `Config/Kite.xcconfig` than every earlier one.
+It's the build number of both the app and its helper. Sparkle compares it to
+find a newer version, and Kite registers its helper again when it changes.
 
 ## Not in place yet
 
-- **Sparkle and the update feed:** #16, questions 3, 7 and 9.
+- **The update feed, its key and what people see.** Sparkle is built in but
+  off (**App updates** in [REPO_AGENTS.md](../REPO_AGENTS.md)). It still needs:
+  - the feed's address and the key (#16, questions 3 and 9);
+  - where "Check for App Updates…" goes, whether Kite checks by itself
+    (`SUEnableAutomaticChecks`), and how it says that a new version is out
+    (question 7). With no answer to the second in `Config/Kite-Info.plist`,
+    Sparkle would ask the person at Kite's second launch;
+  - a signed feed (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`),
+    which comes with the publish script, since that script writes the feed;
+  - Kite Help's privacy page and the README, which say what Kite contacts, to
+    add where it looks for new versions.
 - **The publish script,** with the release hold switch it reads before each
   write.
 - **The tags and their ruleset.**

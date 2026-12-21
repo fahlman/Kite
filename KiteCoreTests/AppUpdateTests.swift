@@ -1,0 +1,51 @@
+import Foundation
+import Testing
+import KiteCore
+
+/// How Kite's app is set up to update itself through Sparkle.
+@Suite struct AppUpdateTests {
+    /// 32 zero bytes: the size of an Ed25519 key, but nobody's key.
+    private static let key = Data(count: 32).base64EncodedString()
+    private static let feed = "https://example.com/appcast.xml"
+
+    @Test func aFeedAndAKeyTurnUpdatesOn() {
+        #expect(AppUpdateSettings.areComplete(in: ["SUFeedURL": Self.feed, "SUPublicEDKey": Self.key]))
+    }
+
+    /// The empty settings leave "https://" and no key in the Info.plist.
+    @Test(arguments: [
+        ["SUFeedURL": "https://", "SUPublicEDKey": ""],
+        ["SUFeedURL": "https://", "SUPublicEDKey": key],
+        ["SUFeedURL": feed, "SUPublicEDKey": ""],
+        ["SUFeedURL": feed],
+        ["SUPublicEDKey": key],
+        ["SUFeedURL": "http://example.com/appcast.xml", "SUPublicEDKey": key],
+        ["SUFeedURL": feed, "SUPublicEDKey": "not a key"],
+        ["SUFeedURL": feed, "SUPublicEDKey": Data(count: 31).base64EncodedString()],
+        [:],
+    ])
+    func anythingLessKeepsThemOff(info: [String: String]) {
+        #expect(!AppUpdateSettings.areComplete(in: info))
+    }
+
+    /// A sandboxed app can't replace itself. Sparkle's launcher service does that, and the app
+    /// reaches its installer through two service names made from the app's identifier.
+    @Test func theSandboxLetsSparkleInstall() throws {
+        let info = try ConfigFolder.propertyList("Kite-Info.plist")
+        #expect(info["SUEnableInstallerLauncherService"] as? Bool == true)
+        let entitlements = try ConfigFolder.propertyList("Kite.entitlements")
+        let services = entitlements["com.apple.security.temporary-exception.mach-lookup.global-name"] as? [String]
+        #expect(services == [AppIdentity.app + "-spks", AppIdentity.app + "-spki"])
+    }
+
+    /// The app compares its own build number to know whether the helper changed, so both must
+    /// take theirs from the one setting, which no target may override.
+    @Test func theHelperHasTheAppsBuildNumber() throws {
+        for file in ["Kite-Info.plist", "KiteHelper-Info.plist"] {
+            let info = try ConfigFolder.propertyList(file)
+            #expect(info["CFBundleVersion"] as? String == "$(CURRENT_PROJECT_VERSION)")
+        }
+        let project = ConfigFolder.url.deletingLastPathComponent().appending(path: "Kite.xcodeproj/project.pbxproj")
+        #expect(try !String(contentsOf: project, encoding: .utf8).contains("CURRENT_PROJECT_VERSION"))
+    }
+}

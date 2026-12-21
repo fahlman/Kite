@@ -4,6 +4,8 @@ import SwiftUI
 struct KiteApp: App {
     @State private var model = AppModel()
     @State private var loginItem = LoginItem()
+    /// Kept for as long as Kite runs, because Sparkle stops with it.
+    private let updater = AppUpdater()
     init() {
         // Before any Help click, so Help can find the book by name (AppHelp).
         AppHelp.register()
