@@ -236,7 +236,8 @@ func gitHubRelease(_ version: String) throws -> GitHubRelease {
 }
 
 /// The feed that installed copies read now, or nil before the first release. The next feed keeps its entries and signs
-/// them again, so it has to be Kite's own.
+/// them again, so it has to be Kite's own, and offer the newest release. Without that check, a website that's one
+/// release behind would leave that release out of every later feed.
 func currentFeed(of app: PackagedApp) throws -> Data? {
     let published = try gh(["release", "list", "--repo", repository, "--exclude-drafts", "--limit", "1",
                             "--json", "tagName", "--jq", ".[].tagName"])
@@ -247,6 +248,11 @@ func currentFeed(of app: PackagedApp) throws -> Data? {
     }
     guard isFeedSigned(feed, by: app.key) else {
         throw Stop("The feed at \(app.feed) isn't signed with Kite's update key. Find out why before anything else.")
+    }
+    let offered = feedChannel(feed)?.elements(forName: "item").map { text("sparkle:shortVersionString", in: $0) }
+    guard offered?.contains(version) == true else {
+        throw Stop("The feed at \(app.feed) doesn't have Kite \(version), GitHub's newest release. Put that release's " +
+            "feed there first.")
     }
     return feed
 }
