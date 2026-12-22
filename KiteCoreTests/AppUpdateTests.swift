@@ -30,7 +30,7 @@ import KiteCore
         ["SUFeedURL": feed, "SUPublicEDKey": "not a key"],
         ["SUFeedURL": feed, "SUPublicEDKey": Data(count: 31).base64EncodedString()],
         [:],
-    ])
+    ] as [[String: String]])
     func anythingLessKeepsThemOff(info: [String: String]) {
         #expect(!AppUpdateSettings.areComplete(in: Self.info(info)))
     }
@@ -48,7 +48,7 @@ import KiteCore
         #expect(info["SUEnableAutomaticChecks"] as? Bool == true)
         #expect(info["SUAllowsAutomaticUpdates"] as? Bool == false)
         // A day is Sparkle's own interval, so a setting here would be a different one.
-        #expect(info["SUScheduledCheckInterval"] == nil)
+        #expect(!info.keys.contains("SUScheduledCheckInterval"))
     }
 
     /// A sandboxed app can't replace itself. Sparkle's launcher service does that, and the app
