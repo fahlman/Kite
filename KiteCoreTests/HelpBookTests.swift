@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import KiteCore
 
 /// Kite Help, the book in `Kite/Kite.help`. macOS opens nothing, and says nothing, when the app
 /// names its book wrongly, and a link to a missing page does nothing either.
@@ -20,6 +21,7 @@ import Testing
         ],
         "diagnostics.html": [
             "Diagnostics", "Waiting until", "Already matches", "Updated", "Would update",
+            "Confirmed after reconnecting",
             "Saved results are historical", "Refresh Status", "Check Now", "Show observed public addresses",
         ],
         "privacy.html": ["Diagnostics"],
@@ -53,6 +55,12 @@ import Testing
             #expect(names["HPDBookTitle"] as? String == expected, "\(language)")
             #expect(names["CFBundleName"] as? String == expected, "\(language)")
         }
+    }
+
+    /// In English, and so in every language.
+    @Test(arguments: HelpPage.allCases)
+    func everyHelpButtonHasItsPage(page: HelpPage) throws {
+        #expect(try Self.pages(in: "en")[page.rawValue] != nil)
     }
 
     @Test func everyLinkInTheBookLeadsToAFile() throws {

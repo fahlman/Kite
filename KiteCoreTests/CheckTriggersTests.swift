@@ -36,7 +36,7 @@ struct CheckTriggersTests {
         // The observer reports the connection it finds first as a change.
         var results = checks.makeAsyncIterator()
         var check = await results.next(isolation: #isolation)
-        while check?.fresh == false { check = await results.next(isolation: #isolation) }
+        #expect(check?.fresh == true)
         #expect(check?.refused == false)
 
         workspace.post(name: NSWorkspace.willSleepNotification, object: NSWorkspace.shared)

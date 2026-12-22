@@ -15,9 +15,9 @@ says what belongs in it.
   only the file. A folder's `InfoPlist.strings` gives the book its name in that
   language. English's is in the book's `Info.plist`.
 - The panel, each Settings tab and the record sheet have a Help button that opens
-  the matching page, through `AppHelp` in `Kite/Services/AppHelp.swift`:
-  `index.html`, `cloudflare.html`, `records.html`, `updates.html` or
-  `diagnostics.html`. The pages link to `privacy.html`.
+  the matching page, through `AppHelp` in `Kite/Services/AppHelp.swift`.
+  `HelpPage` in `KiteCore` names the pages, and a test checks that they exist.
+  The pages link to `privacy.html`.
 - The app registers the book at launch. helpd then indexes it in the background
   (about 20 seconds in fahlman/Kite#11's runs), and until then an anchor lookup
   finds nothing. So Help buttons open pages by path with `AHGotoPage`, from
