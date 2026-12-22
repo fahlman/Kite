@@ -586,6 +586,17 @@ update feed.
   That script comes with the feed and publishing work on #16.
 - **Until then:** a hold is written, and it binds every path.
 
+### Release tags
+
+Kite's release tags are annotated `X.Y.Z` tags with no `v`, such as `0.1.1`, like
+KiteEngine's. There are none yet.
+
+GitHub keeps a published version where it is: the ruleset "Protect release tags"
+covers every tag (`~ALL`) and lets nobody delete, move or force-update one. It
+has no exclusions and no bypass, and it doesn't stop a new tag. Ryan approved it
+on 2026-12-21, and it's been on since that day. So a tag made by mistake can't be
+taken back: check the commit before pushing one.
+
 ### Tools and where they live
 
 The commands in this file and in `Docs/Releasing.md` need these tools. Steps
