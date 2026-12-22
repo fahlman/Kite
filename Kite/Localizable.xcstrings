@@ -1901,6 +1901,9 @@
         }
       }
     },
+    "Changes saved." : {
+
+    },
     "Check for updates automatically" : {
       "comment" : "A switch about new versions of Kite, not about DNS updates.",
       "localizations" : {

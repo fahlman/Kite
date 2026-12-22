@@ -94,7 +94,8 @@ struct MenuContent: View {
         VStack(spacing: 0) {
             ForEach(model.configuration.records) { record in
                 HStack {
-                    Text(record.name).lineLimit(1).truncationMode(.middle)
+                    // The help tag shows a name that's too long for the row.
+                    Text(record.name).lineLimit(1).truncationMode(.middle).help(record.name)
                     Spacer(minLength: 4)
                     Text(record.type.rawValue).foregroundStyle(.secondary)
                 }
