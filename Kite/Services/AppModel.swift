@@ -31,7 +31,7 @@ final class AppModel {
     private var store: SharedStore?
     private var coordinator: UpdateCoordinator?
     private var scheduler: CheckScheduler?
-    private var lifecycle: [NotificationCenter.ObservationToken] = []
+    private var triggers: CheckTriggers?
     private let helper = HelperRegistration()
 
     /// A check or a token test is running.
@@ -79,7 +79,7 @@ final class AppModel {
                 return CheckOwner(requested: requested, status: await helper.status) == .app
             }
             self.coordinator = coordinator
-            scheduler = CheckScheduler(
+            let scheduler = CheckScheduler(
                 check: { [weak self] manual, fresh in
                     guard let self else { throw CancellationError() }
                     return try await self.performCheck(manual: manual, fresh: fresh, coordinator: coordinator)
@@ -90,20 +90,13 @@ final class AppModel {
                     return CheckScheduler.appDelay(after: outcome, helperEnabled: self.helperChecks)
                 },
                 cancelPass: { await coordinator.cancel() })
+            self.scheduler = scheduler
             try await load()
             await settleHelper(store)
             ready = true; readProblem = nil; errorMessage = nil
-            await network.start { [weak self] in await self?.scheduler?.networkChanged() }
-            let center = NSWorkspace.shared.notificationCenter
-            lifecycle.append(center.addObserver(of: NSWorkspace.shared, for: NSWorkspace.WillSleepMessage.self) { [weak self] _ in
-                guard let self else { return }; self.scheduler?.stop()
-                // The observer reports sleep as a network change, which stops the running pass.
-                Task { await self.network.setSleeping(true) }
-            })
-            lifecycle.append(center.addObserver(of: NSWorkspace.shared, for: NSWorkspace.DidWakeMessage.self) { [weak self] _ in
-                guard let self else { return }; Task { await self.network.setSleeping(false) }
-            })
-            scheduler?.schedule(after: 1)
+            let triggers = CheckTriggers(network: network, scheduler: scheduler)
+            self.triggers = triggers
+            await triggers.start()
         } catch {
             // The panel shows the problem, and Settings, which stays disabled, says it in an alert.
             readProblem = DDNSError(error).message; errorMessage = readProblem

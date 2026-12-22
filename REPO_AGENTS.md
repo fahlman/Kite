@@ -118,9 +118,9 @@ features and APIs, and rejects JSON for app configuration. Apply these choices:
   separately from the helper, and macOS keeps the setting.
 - Use Foundation networking, Network framework change monitoring, typed
   `NSWorkspace` lifecycle messages, Unified Logging, and native testing tools.
-- Keep KiteEngine and `KiteCore` macOS-specific and independent of
-  SwiftUI/lifecycle. Do not introduce portability layers or a generic provider
-  framework.
+- Keep KiteEngine and `KiteCore` macOS-specific and independent of SwiftUI and of
+  when each process starts and stops. Do not introduce portability layers or a
+  generic provider framework.
 
 The product plan owns detailed behavior, defaults, and acceptance criteria;
 update it and this profile together when a scoped decision changes them.
@@ -213,7 +213,7 @@ Module responsibilities:
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
 | KiteEngine (package) | Non-secret configuration validation, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, the network policy, check scheduling rules shared by both executables (`CheckScheduler`, including the pending network-change rule), cross-process locking, saved settings and status in a folder its host chooses, sanitized diagnostics as typed reasons (never user-facing sentences) | Apple system frameworks and injected services only; no SwiftUI, app/helper lifecycle, or Kite identity, App Group, Keychain or XPC |
-| `KiteCore` | Kite's identities (`AppIdentity`), the Keychain token (`CredentialStore`), the App Group folder (`SharedStore.live()`), Kite's engine setup (token source and log subsystem), how changed settings replace saved ones (`replaceConfiguration(with:)`, never over settings it can't read), the helper's XPC messages, which requests it accepts and when a check asked of it has finished, which process runs the checks (`CheckOwner`), what a saved result may still say as it ages (`isHistorical(for:now:)`, `holdReason(for:now:)`), and two rules the app follows: when to change the helper's registration (`HelperRegistrationChange`) and when it may update itself (`AppUpdateSettings`) | KiteEngine and required macOS Security/XPC APIs, and Service Management's status type; no SwiftUI or app/helper lifecycle ownership |
+| `KiteCore` | Kite's identities (`AppIdentity`), the Keychain token (`CredentialStore`), the App Group folder (`SharedStore.live()`), Kite's engine setup (token source and log subsystem), how changed settings replace saved ones (`replaceConfiguration(with:)`, never over settings it can't read), the helper's XPC messages, which requests it accepts and when a check asked of it has finished, which process runs the checks (`CheckOwner`), how the Mac's sleep, wake and network changes reach them (`CheckTriggers`), what a saved result may still say as it ages (`isHistorical(for:now:)`, `holdReason(for:now:)`), and two rules the app follows: when to change the helper's registration (`HelperRegistrationChange`) and when it may update itself (`AppUpdateSettings`) | KiteEngine and required macOS Security/XPC APIs, Service Management's status type, and AppKit's sleep and wake messages; no SwiftUI, and each executable decides when it starts and stops |
 | Menu bar app | SwiftUI menu and Settings UI, Kite Help (`Kite/Kite.help`), presentation state, the localized words for the engine's typed reasons (`Kite/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls (`HelperRegistration`), updating itself (`AppUpdater`) | `KiteCore`, KiteEngine, Sparkle and required macOS UI/Service Management/XPC APIs |
 | Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and starting and stopping scheduled/manual checks in background mode | `KiteCore`, KiteEngine and required macOS service APIs; no dependency on the app UI |
 
@@ -605,8 +605,9 @@ moves that pin, also run KiteEngine's `swift test` at the pinned commit (see its
 Before builds/tests, reread the shared reservation list and inspect automatic
 queues. Record every attempt and exact revision in issue #1 and/or
 `Docs/VALIDATION.md`. Each section there names the evidence home for its attempts.
-AppKit is used only for workspace lifecycle, app termination, bringing Kite
-forward when the panel opens Settings (`Kite/Services/OwnBundle.swift`),
+AppKit is used only for the Mac's sleep and wake (`CheckTriggers`), app
+termination, bringing Kite forward when the panel opens Settings
+(`Kite/Services/OwnBundle.swift`),
 registering Kite Help at launch (`NSHelpManager`; SwiftUI can't register a
 book), showing Kite in the Dock while a new version waits
 (`Kite/Services/NewVersionNotice.swift`; SwiftUI can't show, hide or badge a Dock
