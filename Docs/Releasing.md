@@ -167,8 +167,9 @@ hand.**
      of the ZIP. That adds this version to the feed people get now, and signs
      the ZIP and the whole feed with [Kite's update key](#kites-update-key).
      Ryan has to be there for the keychain prompt.
-   - The feed that people get now has to be signed with the same key. Otherwise
-     it stops, because it would sign whatever is there as Kite's own.
+   - The feed that people get now has to be signed with the same key, and offer
+     GitHub's newest release. Otherwise it stops: it would sign whatever is there
+     as Kite's own, or leave that release out of every later feed.
    - Then it checks the result and stops if anything is wrong. Both signatures
      have to match the public key in the packaged app. The entry has to be the
      newest, have the right version, macOS version, address, size and notes, and
