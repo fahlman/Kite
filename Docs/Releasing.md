@@ -253,7 +253,10 @@ Kite pins:
    private half in Ryan's login keychain and prints only the public half, which
    goes in `Config/Kite.xcconfig`.
 3. **Tell Ryan,** so he can back it up. If it's lost, installed copies can't
-   accept new updates.
+   accept Kite's ZIPs any more. By reading Sparkle 2.11.0, there's one way out,
+   which nobody has tried: a disk image signed with the same team's Developer ID.
+   Sparkle accepts one without the key's signature, but can't do that for a ZIP,
+   which holds no signature of its own.
 
 - **Always name the account.** Without `--account`, the tool uses one account
   for every app, and shows the key it finds there as if it were Kite's.
