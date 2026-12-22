@@ -623,6 +623,8 @@ Required acceptance includes:
   and ambiguous mutation results reconciled before retry.
 - Real signed helper approval/revocation, authenticated IPC rejection, UI-closed
   operation, unattended Keychain access, and safe locked/missing-token failures.
+  Include a check by the helper while the screen is locked: the shared files are
+  saved with a file-protection option that may close them then.
 - Sleep/wake, login, helper restart, disable/unregister, app relocation, upgrade,
   code-signing changes, and the documented removal/recovery procedure.
 - Native Settings/menu behavior, keyboard control, VoiceOver, light/dark appearance,
