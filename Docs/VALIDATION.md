@@ -1548,3 +1548,200 @@ change moves the pin. KiteEngine's session ran it at `ac1fec3` itself on
 `swift build` and `swift test` exited 0, and 58 tests in 8 suites passed. It
 used Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`)
 ([record](https://github.com/fahlman/KiteEngine/issues/13#issuecomment-7922135916)).
+
+## Findings of the review of #2 — 2026-12-22
+
+Work item: [fahlman/Kite#2](https://github.com/fahlman/Kite/pull/2)'s
+independent review, fahlman/Kite#27 (Claude-F16) and fahlman/Kite#9
+(Claude-F8). Owner: Claude. Branch: `claude/native-app-review`, on #23's
+`claude/xcode-27-3`. Evidence:
+`~/.claude-agent-work/evidence/Kite/2/native-app-review/`.
+
+- `9afb89c` saves through `SharedStore.replaceConfiguration(with:)`, which
+  refuses to replace settings or a status it can't read, and keeps Settings
+  disabled until the saved settings load.
+- `155bbef` tests a saved token by reading the saved records, so account API
+  tokens pass too.
+- `506aa3c` says in Kite Help that the test needs a saved record.
+
+Everything ran on `506aa3c7f053c8342f1dd432b2421be2e5848844`, clean and
+committed, with Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`).
+
+- **Fast check,** run `claude-kite-16-sparkle-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950294633),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950313505)), in a new derived-data
+  folder. Build 12:10:00–12:10:13 UTC, exit 0, with no compiler warnings.
+  Tests 12:10:13–12:10:16 UTC, exit 0: 5 tests in 2 suites passed.
+- **Fault patch,** run `claude-kite-rest-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7951104488),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7951236047)), 12:36:49–12:36:54 UTC.
+  Without the two reads in `replaceConfiguration(with:)`,
+  `settingsThatCannotBeReadAreKept` and
+  `goodSettingsAreKeptWhenTheStatusCannotBeRead` failed on their expectations,
+  8 issues in all. The tree was clean again afterwards.
+- **Help page:** the built app's `cloudflare.html` is the source page, and its
+  text was read there.
+- **String Catalog export,** in `claude-kite-rest-1` too, on
+  `claude/app-audit-fixes` at `79755f1`, which contains this branch: exit 0, and
+  the exported texts match its catalog. This branch's one new text is among
+  them. So are all its others, except two that the upper branch rewords.
+
+Not run: Settings with settings it can't load, on screen, and a real account
+API token. No test covers the token test itself, because it needs Cloudflare
+and the Keychain.
+
+## Packaging script — 2026-12-22
+
+Work item: [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16), in
+[fahlman/Kite#26](https://github.com/fahlman/Kite/pull/26). Owner: Claude.
+Branch: `claude/release-script`. Evidence:
+`~/.claude-agent-work/evidence/Kite/16/release-script/focused-3/`.
+
+Run `claude-kite-16-sparkle-1`
+([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950294633),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950313505)), 12:09:59–12:10:10 UTC, on
+`6597f7998e2b0749a124d2cb7b115932ad0fd278`, clean and committed, with Xcode
+27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`): **61 of 61 focused
+checks passed.** They type-check the script and run its own functions, copied
+line for line, with made-up input:
+
+- the command line, 23 forms of it. The script itself ran only with arguments it
+  refuses, and with `--help`;
+- the approved certificate, the two profiles and the export's settings (Codex's
+  C1);
+- the clone it builds from, which leaves ignored and later files out (F1);
+- the finished files, which appear together or not at all and never replace
+  anything (C2);
+- the renamed scripts and the pass-through in `script/`.
+
+The app's code is the branch below, whose build and tests are in the section
+above.
+
+**Still unverified:** a real export, signing, notarization and stapling. The
+script has never run with valid arguments. That waits for the two profiles, a
+notarization login and a booked session.
+
+## App updates with Sparkle — 2026-12-22
+
+Work item: [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16).
+Owner: Claude. Branch: `claude/sparkle-updates`, on `claude/release-script`.
+Evidence: `~/.claude-agent-work/evidence/Kite/16/sparkle/`.
+
+Everything ran on `fbc63dc90d1a2d0fd8d3aff12de77f26f4220ec4`, clean and
+committed, with Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3
+(`26C62`), Sparkle 2.11.0 at `bef2743` and KiteEngine at `ac1fec3`.
+
+- **Fast check,** run `claude-kite-16-sparkle-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950294633),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950313505)), in a new derived-data
+  folder. Build 12:10:16–12:10:29 UTC, exit 0, with no compiler warnings.
+  Tests 12:10:29–12:10:32 UTC, exit 0: 16 tests in 4 suites passed.
+- **Fault patches,** run `claude-kite-rest-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7951104488),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7951236047)), 12:36:54–12:36:59 UTC.
+  Seven faults, in when Kite may update itself, its entitlements and build
+  number, and when the helper is registered again. Ten tests failed on their
+  expectations, 23 issues in all, and the tree was clean again afterwards.
+- **Packaging script,** on the same head with the Debug app above. In
+  `claude-kite-rest-1`, 73 of 75 focused checks passed. Both failures were the
+  checklist's: it expected another message for an unsigned file, which the
+  script did refuse, and it read a ZIP's list with `grep -q`, which stops at
+  the match, so `unzip` sometimes ends with SIGPIPE (2 of 360 tries). The
+  release files were right, and the checklist is corrected.
+- **String Catalog export,** in `claude-kite-rest-1` too, on
+  `claude/app-audit-fixes` at `79755f1`, which contains this branch: exit 0, and
+  the exported texts match its catalog. This branch's six new texts are among
+  them.
+
+**Unverified:** Kite wasn't launched. The update row, the switch, the Dock icon,
+the notification and Sparkle's own windows can't be seen until an update key
+exists. A real update and the helper's renewal after one need a signed release.
+
+## Fixes from the audit — 2026-12-22
+
+Work items: fahlman/Kite#27 to fahlman/Kite#34. Owner: Claude. Branch:
+`claude/app-audit-fixes`, on `claude/sparkle-updates`. Evidence:
+`~/.claude-agent-work/evidence/Kite/audit-1221/`. Same tools as above.
+
+| Run | Head | Result |
+| --- | --- | --- |
+| `run-1`, `claude-kite-16-sparkle-1` | `79755f1` | Clean build with no compiler warnings, 49 tests in 10 suites passed |
+| `faults-1`, `claude-kite-rest-1` | `79755f1` | 12 faults: 22 tests failed on their expectations, 42 issues |
+| `checks-1`, `claude-kite-rest-1` | `79755f1` | String Catalog export matches the catalog's 145 texts. #32's plural forms read right in the built app. The interval's field passed |
+| `run-2`, 12:40:12–12:40:29 UTC | `73ee893` | Clean build. 1 of 54 tests failed, a mistake in the new test: it compared two settings with different revisions |
+| `run-3`, 12:40:48–12:40:53 UTC | `1e75488` | 54 tests in 11 suites passed |
+| `faults-edits-1`, 12:40:53–12:40:57 UTC | `1e75488` | 2 faults: 3 tests of `UpdateEdits` failed on their expectations, 5 issues |
+| `run-4`, `claude-kite-retest-1` | `abe2f12` | 54 tests in 11 suites passed, in a build folder that already held an older build |
+| `run-5`, `claude-kite-clean-1` | `abe2f12` | Clean build with no compiler warnings, 54 tests in 11 suites passed |
+
+`run-4` was meant to use a new folder, so `run-5` repeats it as the clean build
+that `REPO_AGENTS.md` asks for.
+
+`run-3` and `faults-edits-1` ended 16 seconds after the RELEASED entry of
+`claude-kite-rest-1`. No other run was active then, and the next entry corrects it.
+
+**Tabs.** `interval/tab-switch.swift` hosts Settings' tab layout in a window
+that's never shown. First it didn't compile as a loose script. Built as a
+program, it dropped an unsaved change when another tab was opened. With the
+change kept by the window, as `73ee893` does, `tab-switch-fixed.swift` kept it.
+
+**Interval field.** The old field saved "600" typed just before Command-S, so
+the first reason given for this fix was wrong. It kept 300 for an empty field
+and for "abc", and saved "600.5" as 600. The new field refuses all three.
+
+**Unverified:** Kite wasn't launched, so nothing here was seen on screen or
+heard with VoiceOver, and the helper's part wasn't tried on a Mac.
+
+## App icon — 2026-12-22
+
+Work item: [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16).
+Owner: Claude. Branch: `claude/app-icon`, on `claude/app-audit-fixes`.
+Evidence: `~/.claude-agent-work/evidence/Kite/16/icon/`. Same tools as above.
+
+- **`8afc493`,** run `claude-kite-rest-1`: a clean Debug build with no compiler
+  warnings, exit 0; 49 tests in 10 suites passed; and a Release build with
+  development signing, exit 0. The Release app names the icon `Kite`, holds
+  `Kite.icns` and has it in its asset catalog; the branch below's app names
+  none. The Release app's signature verifies. The programs inside Sparkle's
+  framework still have the ad hoc signatures they came with, which only the
+  release export replaces.
+- **`ce01df3`,** run `claude-kite-clean-1`: a clean build with no compiler
+  warnings, exit 0, and 54 tests in 11 suites passed.
+
+**Unverified:** nobody has seen the icon in Finder, Login Items or the Dock.
+
+## Publishing script — 2026-12-22
+
+Work item: [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16).
+Owner: Claude. Branch: `claude/publish-script`, on `claude/app-icon`. Evidence:
+`~/.claude-agent-work/evidence/Kite/16/publish-script/`. Same tools as above.
+
+- **`f510367`,** run `claude-kite-rest-1`: a clean build with no compiler
+  warnings, exit 0, and 50 tests in 10 suites passed. All 103 checks of
+  `publish-release.swift` passed. They run its own steps with stand-ins for
+  GitHub, the website and the update key. 79 of 80 packaging checks passed; the
+  one failure was the checklist's wrong message for an unsigned file.
+- **`48ccee5`,** run `claude-kite-clean-1`: a clean build with no compiler
+  warnings, exit 0, and 55 tests in 11 suites passed. All 80 packaging
+  checks passed in `claude-kite-retest-1`, with the checklist corrected.
+
+**Unverified:** every step for real. Nothing was published, no update key
+exists, and Sparkle's tool hasn't made a real feed for Kite.
+
+## One owner for sleep, wake and network changes — 2026-12-22
+
+Work item: fahlman/Kite#36. Owner: Claude. Branch: `claude/check-triggers`, on
+`claude/publish-script`. Evidence: `~/.claude-agent-work/evidence/Kite/36/`.
+Same tools as above.
+
+- **`abbfa65`,** run `claude-kite-rest-1`: a clean build with no compiler
+  warnings, exit 0, and 51 tests in 11 suites passed. With one fault, sleep and
+  wake no longer reaching the checks,
+  `checksStayOffTheNetworkDuringSleepAndStartFreshAfterIt` failed when its
+  one-minute limit ended, and the tree was clean again afterwards.
+- **`8bd2cc2`,** run `claude-kite-clean-1`: a clean build with no compiler
+  warnings, exit 0, and 56 tests in 12 suites passed.
+
+**Unverified:** a real sleep and wake of the Mac. The test sends macOS's own
+announcements to the real network observer.
