@@ -245,7 +245,6 @@ Kite pins:
     a click on the Dock icon while Settings is open, opening Settings from the
     panel while a version waits (Sparkle's window must stay closed), and what
     happens to an open Settings window when the Dock icon goes away;
-
   - Kite Help's privacy page and the README, which say what Kite contacts, to
     add ryan.fahlsing.com, where it looks for new versions, and GitHub, where it
     downloads them;
