@@ -453,6 +453,9 @@
     "macOS couldn’t confirm the change to Open at Login." : {
 
     },
+    "macOS couldn’t turn on background updates. Updates run while Kite is open." : {
+
+    },
     "More than one matching DNS record exists. Choose an unambiguous record." : {
 
     },
