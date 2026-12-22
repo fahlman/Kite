@@ -8,6 +8,8 @@ struct UpdateSettings: View {
     var updater: AppUpdater
     @Environment(\.scenePhase) private var scenePhase
     @State private var draft = Configuration()
+    /// The check interval as typed. Save Changes reads it, so Command-S saves it without Return or Tab.
+    @State private var interval = ""
     @State private var restrict = false
     var body: some View {
         Form {
@@ -17,7 +19,12 @@ struct UpdateSettings: View {
                 Toggle(isOn: Binding(
                     // A registration waiting for approval can still be turned off here.
                     get: { loginItem.state == .on || loginItem.state == .needsApproval },
-                    set: { opens in Task { await loginItem.setOpensAtLogin(opens) } }
+                    set: { opens in
+                        Task {
+                            await loginItem.setOpensAtLogin(opens)
+                            if loginItem.state == .needsApproval { announce("Allow Kite in Login Items to finish turning this on.") }
+                        }
+                    }
                 )) {
                     Text("Open at Login")
                     Text("Show Kite in the menu bar when you log in to your Mac.")
@@ -46,7 +53,7 @@ struct UpdateSettings: View {
                 }
             }
             Section("Schedule") {
-                TextField("Check interval (seconds)", value: $draft.updateIntervalSeconds, format: .number)
+                TextField("Check interval (seconds)", text: $interval)
                 Toggle("Keep updating when Kite is closed", isOn: $draft.backgroundUpdatesRequested)
                 Text(model.helperMessage).font(.callout).foregroundStyle(.secondary)
                 if model.registration == .requiresApproval {
@@ -81,9 +88,14 @@ struct UpdateSettings: View {
                 Button("Save Changes") {
                     if !restrict { draft.networkPolicy = .followCurrent }
                     if restrict, case .followCurrent = draft.networkPolicy { model.errorMessage = "Choose an identifiable network first."; return }
+                    // Anything but a number counts as 0, which the save refuses, naming the limits.
+                    draft.updateIntervalSeconds = Int(typed: interval) ?? 0
                     Task {
-                        // The line under the switch says it too, but this answers the click.
-                        if await model.save(draft), model.helperRefused { model.errorMessage = model.helperMessage }
+                        guard await model.save(draft) else { return }
+                        // The line under the switch says these too, but this answers the click.
+                        if model.helperRefused { model.errorMessage = model.helperMessage }
+                        else if model.registration == .requiresApproval { announce(model.helperMessage) }
+                        else { announce("Changes saved.") }
                     }
                 }.keyboardShortcut("s")
             }
@@ -101,6 +113,7 @@ struct UpdateSettings: View {
     }
     private func reset() {
         draft = model.configuration
+        interval = draft.updateIntervalSeconds.formatted()
         if case .designated = draft.networkPolicy { restrict = true } else { restrict = false }
     }
 }
