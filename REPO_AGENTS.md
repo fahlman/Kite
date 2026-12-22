@@ -305,7 +305,7 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
     Dock icon, badge or notification.
 - These follow the shared Sparkle standard,
   [AgentGuidelines#85](https://github.com/fahlman/AgentGuidelines/pull/85), as it
-  stood at `3e8d3db`. It isn't merged yet, so compare them with its final text.
+  stood at `6cf0ae3`. It isn't merged yet, so compare them with its final text.
 - Every install is the person's choice (`SUAllowsAutomaticUpdates` is off).
 - **Network access:** Kite looks for updates and downloads them itself, with the
   outgoing network access it already had for DNS updates
