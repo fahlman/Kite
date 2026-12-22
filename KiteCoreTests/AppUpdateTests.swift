@@ -41,11 +41,11 @@ import KiteCore
         return info
     }
 
-    /// Kite looks for a new version each day without asking first, which Sparkle would do at the
-    /// second launch, and never installs one by itself.
-    @Test func newVersionsAreLookedForButNeverInstalledUnasked() throws {
+    /// Kite looks for new versions by itself only after a yes, and never installs one unasked.
+    @Test func newVersionsAreNeitherLookedForNorInstalledUnasked() throws {
         let info = try ConfigFolder.propertyList("Kite-Info.plist")
-        #expect(info["SUEnableAutomaticChecks"] as? Bool == true)
+        // Any value here, true or false, would answer Sparkle's question for the person.
+        #expect(!info.keys.contains("SUEnableAutomaticChecks"))
         #expect(info["SUAllowsAutomaticUpdates"] as? Bool == false)
         // A day is Sparkle's own interval, so a setting here would be a different one.
         #expect(!info.keys.contains("SUScheduledCheckInterval"))
