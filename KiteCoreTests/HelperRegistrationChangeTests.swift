@@ -31,6 +31,13 @@ import KiteCore
         #expect(change(requested: true, .requiresApproval, registeredBuild: registeredBuild) == .none)
     }
 
+    /// Exactly one of them checks. The helper refuses when the settings don't ask for it.
+    @Test(arguments: [SMAppService.Status.notRegistered, .enabled, .requiresApproval, .notFound])
+    func theAppChecksUnlessTheHelperBothMayAndShould(status: SMAppService.Status) {
+        #expect(CheckOwner(requested: true, status: status) == (status == .enabled ? .helper : .app))
+        #expect(CheckOwner(requested: false, status: status) == .app)
+    }
+
     @Test func theHelperGoesWhenNotRequested() {
         #expect(change(requested: false, .enabled) == .unregister)
         #expect(change(requested: false, .enabled, registeredBuild: "1") == .unregister)

@@ -45,4 +45,29 @@ import KiteEngine
         var latest = Self.status(of: configuration, outcomes: 2); latest.configurationRevision = UUID()
         #expect(!latest.isFinishedCheck(after: earlier, of: configuration))
     }
+
+    @Test(arguments: [HelperRequest.Command.check, .reload])
+    func theHelperActsOnlyForTheSettingsTheAppMeant(command: HelperRequest.Command) {
+        #expect(HelperRequest(command, revision: configuration.revision).isAccepted(revision: configuration.revision))
+        #expect(!HelperRequest(command, revision: UUID()).isAccepted(revision: configuration.revision))
+        #expect(!HelperRequest(command).isAccepted(revision: configuration.revision))
+        // Settings the helper can't read are nobody's.
+        #expect(!HelperRequest(command).isAccepted(revision: nil))
+    }
+
+    @Test(arguments: [HelperRequest.Command.status, .cancel])
+    func theHelperAlwaysAnswersAndStops(command: HelperRequest.Command) {
+        #expect(HelperRequest(command).isAccepted(revision: configuration.revision))
+        #expect(HelperRequest(command).isAccepted(revision: nil))
+    }
+
+    /// It answers, but it runs no checks.
+    @Test func aHelperThatCannotReadTheSettingsOrStatusHasAProblem() {
+        func reply(_ revision: UUID?, _ status: UpdateStatus?) -> HelperReply {
+            HelperReply(id: UUID(), accepted: true, revision: revision, status: status, credentialAvailable: true)
+        }
+        #expect(reply(configuration.revision, earlier).problem == nil)
+        #expect(reply(nil, earlier).problem == .storage)
+        #expect(reply(configuration.revision, nil).problem == .storage)
+    }
 }

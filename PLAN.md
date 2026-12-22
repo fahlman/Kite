@@ -425,7 +425,7 @@ development-signed build is not evidence for the distribution build.
 
 | Effective state | Scheduler and manual checks |
 | --- | --- |
-| Background disabled | App schedules while running and performs manual checks through the shared core |
+| Background disabled | App schedules while running and performs manual checks through the shared core, even if macOS still has the helper registered because turning it off failed |
 | Background requested and service enabled | Helper owns scheduling; app sends manual checks over XPC |
 | Registration failed or awaiting approval | App may check while open, clearly labeled as local-only; it yields when Service Management makes the helper eligible |
 | Service enabled but helper unreachable | App shows the problem and attempts bounded reconnection; it does not start a competing scheduler or silently repeat an uncertain request |

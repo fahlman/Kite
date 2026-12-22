@@ -1,5 +1,4 @@
 import SwiftUI
-import ServiceManagement
 
 /// The menu bar panel, laid out like SwiftGuard's: a header with Help, then the status and
 /// records, then commands in menu-style rows.
@@ -68,7 +67,7 @@ struct MenuContent: View {
             Button("Quit Kite") { NSApplication.shared.terminate(nil) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(model.registration == .enabled ? "Background updates remain enabled while you are logged in and your Mac is awake." : "Updates stop until you open Kite again.")
+            Text(model.helperChecks ? "Background updates remain enabled while you are logged in and your Mac is awake." : "Updates stop until you open Kite again.")
         }
     }
 
