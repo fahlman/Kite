@@ -118,12 +118,14 @@ The script does six things, and stops at the first step that fails:
      arrive with no one's signature, and an ordinary build signs only the
      framework.
    - The app has an update feed and a public key, and lets Sparkle install.
+   - The archive has debug symbols for the app and the helper, from exactly these
+     builds.
 5. **Notarizes.** It submits the app to Apple's notary service and waits up to
    an hour for "Accepted". Then it staples and validates the ticket, and
    requires Gatekeeper to report `Notarized Developer ID`.
-6. **Writes the release files,** `Kite-X.Y.Z-macOS-arm64.zip`, its `.sha256`
-   and `COMMIT`, which holds the commit's ID, in
-   `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
+6. **Writes the release files** in `dist/releases/Kite-X.Y.Z-macOS-arm64/`:
+   `Kite-X.Y.Z-macOS-arm64.zip`, its `.sha256`, the debug symbols in
+   `Kite-X.Y.Z-macOS-arm64-dSYMs.zip`, and `COMMIT`, which holds the commit's ID.
    - It writes them in a hidden `.staging` folder in `dist/releases`, then
      moves that folder into place in one step that never replaces anything. So
      they appear together or not at all.
@@ -221,9 +223,17 @@ hand.**
    It downloads the feed and the ZIP with no sign-in, and stops unless both are
    exactly the approved files.
 6. **Record** the tag, the commit, the SHA-256, the notarization's submission ID
-   and the links. Then update an older installed copy through Sparkle, with
-   Ryan. The first release has no older copy, so the update test in #16's plan
-   comes before it.
+   and the links.
+7. **Keep the release's files.** Copy its whole folder from `dist/` to the
+   release's evidence folder, and pin it there.
+   - Its debug symbols are the only thing that turns a crash report from a
+     released copy into function names and line numbers. Building the same commit
+     again doesn't dependably make them. So keep them as long as anyone may be
+     running that version.
+   - Don't upload them. The publish script doesn't either.
+8. **Try the update** from an older installed copy through Sparkle, with Ryan.
+   The first release has no older copy, so the update test in #16's plan comes
+   before it.
 
 ## Kite's update key
 
