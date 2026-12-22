@@ -79,6 +79,6 @@ DNS write has been used as a check. Wi-Fi/Ethernet restriction transitions,
 locked-Keychain recovery, sleep/login, upgrades, Developer ID signing and
 notarization still require validation. No release is published.
 
-Requirements: [PLAN.md](PLAN.md).
-Development profile and commands: [REPO_AGENTS.md](REPO_AGENTS.md).
+What Kite does and why: [PLAN.md](PLAN.md).
+Toolchain, commands, checks and rules for agents: [REPO_AGENTS.md](REPO_AGENTS.md).
 Work item: [fahlman/Kite#1](https://github.com/fahlman/Kite/issues/1).
