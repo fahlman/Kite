@@ -255,11 +255,15 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
   the pin moves.
 - It's off. `AppUpdater` starts Sparkle only when `Config/Kite.xcconfig` gives
   both a feed address and a public key, and `Config/Kite-Info.plist` turns on
-  Sparkle's launcher service. The feed and the key aren't there yet. The address
-  waits for Ryan's answer on #16. He approved the key on 2026-12-21, to be made
-  once this feature is ready ([how](Docs/Releasing.md#kites-update-key)).
-  They're set for Release builds only, so a development copy never updates
-  itself. While it's off, Kite shows nothing about new versions.
+  Sparkle's launcher service. The key isn't there yet: Ryan approved it on
+  2026-12-21, to be made once this feature is ready
+  ([how](Docs/Releasing.md#kites-update-key)). Both are set for Release builds
+  only, so a development copy never updates itself. While it's off, Kite shows
+  nothing about new versions.
+- The feed's address is `https://ryan.fahlsing.com/updates/kite/appcast.xml`,
+  Ryan's choice of 2026-12-21 (#16, question 3). Never change it after the first
+  release: installed copies keep asking there. The downloads it lists are on
+  this repository's Releases page.
 - Once it's on, the panel has **Check for App Updates…** between **Settings…**
   and **Quit Kite**, and Kite looks for a new version once a day
   (`SUEnableAutomaticChecks`). When it finds one, that row becomes
@@ -544,7 +548,7 @@ moves that pin, also run KiteEngine's `swift test` at the pinned commit (see its
     `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
   - It publishes nothing.
   - It refuses a build that couldn't update itself, for want of a feed address
-    or a key.
+    or a key. The key is still missing.
   - `Docs/Releasing.md` says what it checks and what it needs from Ryan.
   - It signs with the certificate Ryan has now, his choice of 2026-12-21, which
     expires on 2027-02-01. The first run waits for the two profiles (#16's
@@ -571,8 +575,11 @@ As of 2026-12-21, nothing publishes a Kite release on its own. The repository
 has no GitHub workflow, and none of its scripts creates a tag, a release or an
 update feed.
 
-- **The only path:** a person with write access creating a tag or a release on
-  GitHub by hand. Agents never do that.
+- **The only path today:** a person with write access creating a tag or a release
+  on GitHub by hand. Agents never do that.
+- **A second path, once a signed release exists:** the update feed on
+  ryan.fahlsing.com. Publishing a change to it there offers the version it lists
+  to every installed copy, so it needs the same approval as the release.
 - **The switch:** publishing will go through one script that reads a release
   hold switch before each write
   ([AgentGuidelines#56](https://github.com/fahlman/AgentGuidelines/pull/56)).

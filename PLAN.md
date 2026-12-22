@@ -100,8 +100,8 @@ for native UI.
 - Use Apple frameworks first. The one third-party dependency is the Sparkle
   updater for installed copies, tracked in
   [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). It's built in
-  but off: its feed, signing key and interface remain decisions under that
-  issue. Kite's other package is Ryan's own KiteEngine.
+  but off until Kite's update key is made. Kite's other package is Ryan's own
+  KiteEngine.
 - Prefer current Swift APIs and Swift concurrency. Keep slow work off the main
   actor, propagate cancellation, and make state ownership explicit.
 - Use native system controls, materials, SF Symbols, semantic colors, keyboard
@@ -709,10 +709,10 @@ Kite's release plan, with its current decisions and holds, is in
 [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). On 2026-12-21
 Ryan approved doing the plan's work in its order
 ([record](https://github.com/fahlman/Kite/issues/16#issuecomment-7919866573)).
-That approval doesn't answer the plan's other questions, Sparkle's remaining
-decisions among them. Nor does it cover signing keys, notarization credentials,
-tag rulesets, tags, uploads or publishing: each of those needs his own
-decision. On the same day he also decided these:
+That approval doesn't answer the plan's other questions. Nor does it cover
+signing keys, notarization credentials, tag rulesets, tags, uploads or
+publishing: each of those needs his own decision. On the same day he also
+decided these:
 
 - signing and notarizing his apps, with what he already has, needs no asking
   each time;
@@ -722,6 +722,9 @@ decision. On the same day he also decided these:
   feature is ready ([how Kite's is made](Docs/Releasing.md#kites-update-key));
 - Kite's downloads are on this repository's own Releases page, and its first
   release is 0.1.1, after KiteEngine's 0.1.0;
+- its update feed is on his website, at
+  `https://ryan.fahlsing.com/updates/kite/appcast.xml`, so each release also
+  needs a change there;
 - Kite is signed with the Developer ID certificate he has now, which expires on
   2027-02-01 ([what that means](Docs/Releasing.md#what-a-release-build-needs)).
 
