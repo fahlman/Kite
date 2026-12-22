@@ -36,16 +36,6 @@ public struct HelperReply: Codable, Sendable {
     public var problem: DDNSError? { revision == nil || status == nil ? .storage : nil }
 }
 
-extension UpdateStatus {
-    /// Whether this is the result of a whole check of these settings that wasn't there in
-    /// `earlier`. During a check the engine saves the records it has finished so far, under a new
-    /// run ID, so a check has ended only once every enabled record has an outcome.
-    public func isFinishedCheck(after earlier: UpdateStatus?, of configuration: Configuration) -> Bool {
-        runID != nil && runID != earlier?.runID && configurationRevision == configuration.revision
-            && outcomes.count >= configuration.records.count(where: \.enabled)
-    }
-}
-
 public enum HelperClient {
     /// Asks the helper, and throws `DDNSError.helperUnavailable` if it doesn't answer, however XPC
     /// words that.

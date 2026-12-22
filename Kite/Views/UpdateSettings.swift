@@ -56,9 +56,7 @@ struct UpdateSettings: View {
                     } else { Text("Choose your current network before saving.").foregroundStyle(.secondary) }
                     Button("Use Current Network") {
                         Task {
-                            await model.identifyNetwork()
-                            // Without a network, an alert says why.
-                            guard let binding = model.currentNetwork else { return }
+                            guard let binding = await model.identifyNetwork() else { return }
                             draft.networkPolicy = .designated(binding)
                             announce(binding.kind.name)
                         }

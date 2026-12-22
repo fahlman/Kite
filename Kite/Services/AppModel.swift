@@ -21,7 +21,6 @@ final class AppModel {
     private var checkProblem: LocalizedStringResource?
     /// The helper's last answer, or nil if it hasn't answered since it was last asked.
     private var helperReply: HelperReply?
-    var currentNetwork: NetworkBinding?
     /// The saved settings are loaded, so they can be shown and changed.
     private(set) var ready = false
     private var starting = false
@@ -313,9 +312,10 @@ final class AppModel {
         // A save stops the test, whose result would be about the token and records before it.
         tokenTestMessage = test.isCancelled ? nil : result
     }
-    func identifyNetwork() async {
-        do { currentNetwork = try await network.currentBinding(types: Set(configuration.records.map(\.type))) }
-        catch { currentNetwork = nil; errorMessage = DDNSError(error).message }
+    /// The network in use now, or nil if Kite can't tell, after an alert that says why.
+    func identifyNetwork() async -> NetworkBinding? {
+        do { return try await network.currentBinding(types: Set(configuration.records.map(\.type))) }
+        catch { errorMessage = DDNSError(error).message; return nil }
     }
     func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
 }
