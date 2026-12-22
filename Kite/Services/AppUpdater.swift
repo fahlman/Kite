@@ -1,27 +1,36 @@
-import Foundation
+import AppKit
 import Observation
 import OSLog
 import Sparkle
+import UserNotifications
 import KiteCore
 
 /// Updates installed copies of Kite, through Sparkle and its standard windows (fahlman/Kite#16).
 /// It's off until `AppUpdateSettings` finds all it needs. While it's off, Sparkle isn't started,
-/// and the panel shows nothing about new versions.
+/// and Kite shows nothing about new versions.
+///
+/// It's also the app's delegate, only because SwiftUI doesn't report a click on the Dock icon.
 @MainActor @Observable
 final class AppUpdater: NSObject {
     /// Whether Kite can look for new versions of itself.
     private(set) var isOn = false
     /// Whether a click can do anything now. It can't while Sparkle checks or downloads by itself.
     private(set) var canCheck = false
-    /// Whether Sparkle has a new version waiting for the person's answer.
-    private(set) var hasNewVersion = false
+    /// Whether Kite looks for new versions by itself. Sparkle keeps this setting, and asks for it
+    /// once, the second time Kite opens.
+    private(set) var checksAutomatically = false
+    /// Whether Kite found a new version by itself, and the person hasn't answered yet.
+    @ObservationIgnored private var newVersionWaits = false
     @ObservationIgnored private var controller: SPUStandardUpdaterController?
-    @ObservationIgnored private var observation: NSKeyValueObservation?
+    @ObservationIgnored private var observations: [NSKeyValueObservation] = []
 
     override init() {
         super.init()
         guard AppUpdateSettings.areComplete(in: Bundle.main.infoDictionary ?? [:]) else { return }
-        let controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: self)
+        // Now, because macOS wants it before Kite finishes launching: a click on the notification
+        // may be what opened Kite.
+        UNUserNotificationCenter.current().delegate = self
+        let controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: self)
         // Letting the controller start the updater would show its own alert after a failure, about
         // something the person can't fix.
         do { try controller.updater.start() } catch {
@@ -32,10 +41,20 @@ final class AppUpdater: NSObject {
         }
         self.controller = controller
         isOn = true
-        // Sparkle changes this property on the main thread only.
-        observation = controller.updater.observe(\.canCheckForUpdates, options: .initial) { [weak self] updater, _ in
-            MainActor.assumeIsolated { self?.canCheck = updater.canCheckForUpdates }
-        }
+        checksAutomatically = controller.updater.automaticallyChecksForUpdates
+        observations = [
+            // Sparkle changes this property on the main thread only.
+            controller.updater.observe(\.canCheckForUpdates, options: .initial) { [weak self] updater, _ in
+                MainActor.assumeIsolated { self?.canCheck = updater.canCheckForUpdates }
+            },
+            // This one follows Kite's saved settings, which can change on any thread.
+            controller.updater.observe(\.automaticallyChecksForUpdates) { [weak self] _, _ in
+                Task { @MainActor [weak self] in
+                    guard let self, let updater = self.controller?.updater else { return }
+                    checksAutomatically = updater.automaticallyChecksForUpdates
+                }
+            },
+        ]
     }
 
     /// Looks for a new version and says what it finds, or shows the one that's waiting.
@@ -43,25 +62,66 @@ final class AppUpdater: NSObject {
         controller?.updater.checkForUpdates()
         Task { await OwnBundle.comeForward() }
     }
+
+    func setChecksAutomatically(_ checks: Bool) {
+        controller?.updater.automaticallyChecksForUpdates = checks
+        checksAutomatically = checks
+    }
 }
 
-/// A new version that the daily check finds is announced in the panel. Left to itself, Sparkle
-/// would open its window at once, and an app with no Dock icon opens it behind the others.
-///
+extension AppUpdater: SPUUpdaterDelegate {
+    /// Sparkle plans a check only for someone who said yes to automatic ones, so Kite asks to send
+    /// notifications no earlier than this.
+    func updater(_ updater: SPUUpdater, willScheduleUpdateCheckAfterDelay delay: TimeInterval) {
+        NewVersionNotice.askToNotify()
+    }
+}
+
 /// Sparkle calls these on the main thread, where its windows are.
 extension AppUpdater: @MainActor SPUStandardUserDriverDelegate {
     var supportsGentleScheduledUpdateReminders: Bool { true }
 
+    /// Never, so Sparkle's window waits for a click. By itself Sparkle would open it behind the
+    /// other apps, or in front of them in the first seconds after Kite opens, such as at login.
     func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool {
         false
     }
 
+    /// Someone who asked for this check gets Sparkle's window at once, so they need no notice.
     func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
-        hasNewVersion = true
+        guard !state.userInitiated else { return }
+        newVersionWaits = true
+        NewVersionNotice.show(version: update.displayVersionString)
     }
 
-    /// The person installed, skipped or put off the new version.
+    /// The person is looking at Sparkle's window. The Dock icon stays until they answer it.
+    func standardUserDriverDidReceiveUserAttention(forUpdate update: SUAppcastItem) {
+        NewVersionNotice.removeNotification()
+    }
+
+    /// The person installed, skipped or put off the new version, or something went wrong.
     func standardUserDriverWillFinishUpdateSession() {
-        hasNewVersion = false
+        guard newVersionWaits else { return }
+        newVersionWaits = false
+        NewVersionNotice.remove()
+    }
+}
+
+extension AppUpdater: NSApplicationDelegate {
+    /// A click on the Dock icon, or opening Kite again in Finder, shows the version that waits.
+    /// Otherwise macOS and SwiftUI do what they always do.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        guard newVersionWaits, !OwnBundle.justAsked else { return true }
+        controller?.updater.checkForUpdates()
+        return false
+    }
+}
+
+extension AppUpdater: UNUserNotificationCenterDelegate {
+    /// macOS doesn't promise which thread this is on.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        if NewVersionNotice.wasOpened(by: response) { Task { @MainActor in check() } }
+        completionHandler()
     }
 }
