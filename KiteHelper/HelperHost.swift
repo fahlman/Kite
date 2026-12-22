@@ -51,9 +51,12 @@ final class HelperHost {
                 request.accept { (message: HelperRequest) -> (any Encodable)? in
                     let config = try? store.configuration()
                     let accepted = message.isAccepted(revision: config?.revision)
+                    // Before the command starts, so the app can tell the check it asks for from the
+                    // one before, even if the new one ends at once.
+                    let reply = HelperReply(id: message.id, accepted: accepted, revision: config?.revision,
+                                            status: try? store.status(), credentialAvailable: (try? CredentialStore().read()) != nil)
                     if accepted { Task { @MainActor in await self?.handle(message.command) } }
-                    return HelperReply(id: message.id, accepted: accepted, revision: config?.revision,
-                                       status: try? store.status(), credentialAvailable: (try? CredentialStore().read()) != nil)
+                    return reply
                 }
             }
             await triggers.start()

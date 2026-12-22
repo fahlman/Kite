@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import KiteCore
 
 /// Kite Help, the book in `Kite/Kite.help`. macOS opens nothing, and says nothing, when the app
 /// names its book wrongly, and a link to a missing page does nothing either.
@@ -14,6 +15,12 @@ import Testing
         #expect(app["CFBundleHelpBookFolder"] as? String == Self.book.lastPathComponent)
         let identifier = try #require(book["CFBundleIdentifier"] as? String)
         #expect(app["CFBundleHelpBookName"] as? String == identifier)
+    }
+
+    @Test(arguments: HelpPage.allCases)
+    func everyHelpButtonHasItsPage(page: HelpPage) {
+        let file = Self.pages.appending(path: page.rawValue)
+        #expect(FileManager.default.fileExists(atPath: file.path(percentEncoded: false)))
     }
 
     @Test func everyLinkInTheBookLeadsToAFile() throws {

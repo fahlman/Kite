@@ -22,13 +22,13 @@ import KiteCore
     /// The empty settings leave "https://" and no key in the Info.plist.
     @Test(arguments: [
         ["SUFeedURL": "https://", "SUPublicEDKey": ""],
-        ["SUFeedURL": "https://", "SUPublicEDKey": key],
-        ["SUFeedURL": feed, "SUPublicEDKey": ""],
-        ["SUFeedURL": feed],
-        ["SUPublicEDKey": key],
-        ["SUFeedURL": "http://example.com/appcast.xml", "SUPublicEDKey": key],
-        ["SUFeedURL": feed, "SUPublicEDKey": "not a key"],
-        ["SUFeedURL": feed, "SUPublicEDKey": Data(count: 31).base64EncodedString()],
+        ["SUFeedURL": "https://", "SUPublicEDKey": Self.key],
+        ["SUFeedURL": Self.feed, "SUPublicEDKey": ""],
+        ["SUFeedURL": Self.feed],
+        ["SUPublicEDKey": Self.key],
+        ["SUFeedURL": "http://example.com/appcast.xml", "SUPublicEDKey": Self.key],
+        ["SUFeedURL": Self.feed, "SUPublicEDKey": "not a key"],
+        ["SUFeedURL": Self.feed, "SUPublicEDKey": Data(count: 31).base64EncodedString()],
         [:],
     ] as [[String: String]])
     func anythingLessKeepsThemOff(info: [String: String]) {
