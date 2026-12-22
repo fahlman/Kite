@@ -178,13 +178,17 @@ Kite pins:
 - **The update feed and its key.** Sparkle is built in but off (**App updates**
   in [REPO_AGENTS.md](../REPO_AGENTS.md)). It still needs:
   - [Kite's update key](#kites-update-key);
+  - a notice that people see when Kite finds a new version, once Ryan has picked
+    one (**App updates** in REPO_AGENTS.md);
   - a look at the panel's app-update row and Sparkle's windows on screen, which
     needs that key;
   - a signed feed (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`),
     which comes with the publish script, since that script writes the feed;
   - Kite Help's privacy page and the README, which say what Kite contacts, to
     add ryan.fahlsing.com, where it looks for new versions, and GitHub, where it
-    downloads them.
+    downloads them;
+  - Kite Help, to say that **Check for Updates…** looks for a new version of
+    Kite, and that **Check Now** is the one that checks DNS records.
 - **The publish script,** with the release hold switch it reads before each
   write. The feed is on Ryan's website, so each release also needs a change
   there, made and reviewed in the website's own project:

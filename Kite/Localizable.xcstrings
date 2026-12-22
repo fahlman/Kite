@@ -95,7 +95,7 @@
         }
       }
     },
-    "Check for App Updates…" : {
+    "Check for Updates…" : {
 
     },
     "Check interval (seconds)" : {
@@ -386,6 +386,9 @@
           }
         }
       }
+    },
+    "Look for a new version of Kite" : {
+
     },
     "macOS can’t tell whether Kite opens at login." : {
 
