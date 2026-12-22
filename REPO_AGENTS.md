@@ -261,3 +261,10 @@ commands, and prove them from a clean checkout. Use the shared workflow for
 initial Git/README/ignore-file setup and for subsequent worktrees and review.
 Before builds or tests that could disturb shared-Mac measurements, follow the
 shared reservation guide. Keep generated build output out of tracked source.
+
+## Checks
+
+`main` holds only documents, so there's nothing here to build or test: read a
+change as GitHub shows it, and check its links. The full section, **Choosing the
+checks**, comes with the app in
+[fahlman/Kite#2](https://github.com/fahlman/Kite/pull/2) and replaces this one.
