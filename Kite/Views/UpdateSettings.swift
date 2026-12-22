@@ -22,7 +22,7 @@ struct UpdateSettings: View {
                     set: { opens in
                         Task {
                             await loginItem.setOpensAtLogin(opens)
-                            if loginItem.state == .needsApproval { announce("Allow Kite in Login Items to finish turning this on.") }
+                            if opens, loginItem.state == .needsApproval { announce("Allow Kite in Login Items to finish turning this on.") }
                         }
                     }
                 )) {
