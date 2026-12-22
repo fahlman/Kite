@@ -9,7 +9,7 @@ struct RecordsSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Existing DNS Records").font(.headline)
+                Text("Existing DNS Records").font(.headline).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { editing = RecordConfiguration() } label: { Label("Add Record", systemImage: "plus") }
                     .keyboardShortcut("n")
@@ -32,6 +32,7 @@ struct RecordsSettings: View {
                             .accessibilityLabel("Edit \(record.name)")
                         Button { deleting = record } label: { Image(systemName: "minus.circle") }
                             .accessibilityLabel("Remove \(record.name) configuration")
+                            .help("Remove \(record.name) configuration")
                     }.padding(.vertical, 4)
                 }
             }
@@ -44,7 +45,7 @@ struct RecordsSettings: View {
             Button("Remove Configuration", role: .destructive) {
                 guard let deleting else { return }
                 var config = model.configuration; config.records.removeAll { $0.id == deleting.id }
-                self.deleting = nil; Task { await model.save(config) }
+                self.deleting = nil; Task { if await model.save(config) { announce("Changes saved.") } }
             }
         } message: { Text("The record stays in Cloudflare. Kite will stop updating it.") }
     }
@@ -59,7 +60,7 @@ private struct RecordEditor: View {
     @State private var saving = false
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("DNS Record").font(.title2.bold())
+            Text("DNS Record").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             Form {
                 TextField("Zone ID", text: $record.zoneID)
                 TextField("DNS name", text: $record.name, prompt: Text("home.example.com"))
@@ -76,7 +77,7 @@ private struct RecordEditor: View {
                     saving = true
                     Task {
                         defer { saving = false }
-                        do { try await save(record); dismiss() }
+                        do { try await save(record); dismiss(); announce("Changes saved.") }
                         catch {
                             let message = DDNSError(error).message
                             self.error = message; announce(message)
