@@ -188,8 +188,9 @@ hand.**
    - Before each of those three writes it reads the
      [release hold](../REPO_AGENTS.md#release-paths-and-the-hold-switch), and
      stops if a hold is set or it can't tell.
-   - If it stops partway, it says what GitHub already has. Leave that as it is
-     and tell the coordinator. The tag can't be moved or deleted.
+   - If it stops partway, it says which of the three it had started. Look at what
+     GitHub has, leave it as it is and tell the coordinator. The tag can't be
+     moved or deleted.
 4. **Offer it to installed copies.** This is a change in the website's own
    project, reviewed there, which puts exactly that `appcast.xml` at
    `https://ryan.fahlsing.com/updates/kite/appcast.xml`. Merging it publishes

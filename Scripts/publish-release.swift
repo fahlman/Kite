@@ -291,12 +291,13 @@ func publish(_ files: ReleaseFiles, commit: String) throws {
     guard main == ["ahead"] || main == ["identical"] else { throw Stop("\(commit) isn't on main.") }
     guard try !isOnGitHub(files.version) else { throw Stop("GitHub already has \(files.version).") }
 
-    var done: [String] = []
+    // Named before each write, because a write that fails can still have changed something.
+    var started: [String] = []
     do {
         try stopIfHeld()
+        started.append("a draft release")
         try gh(["release", "create", files.version, path(files.zip), path(files.checksum), "--repo", repository,
                 "--draft", "--target", commit, "--title", "Kite \(files.version)", "--notes-file", path(files.notes)])
-        done.append("a draft release")
         try withTemporaryFolder { copies in
             try gh(["release", "download", files.version, "--repo", repository, "--dir", path(copies)])
             for file in [files.zip, files.checksum] {
@@ -307,24 +308,25 @@ func publish(_ files: ReleaseFiles, commit: String) throws {
         }
 
         try stopIfHeld()
+        started.append("the tag")
         let tag = try gh(["api", "repos/\(repository)/git/tags", "-f", "tag=\(files.version)",
                           "-f", "message=Kite \(files.version)", "-f", "object=\(commit)", "-f", "type=commit",
                           "--jq", ".sha"])
         try gh(["api", "repos/\(repository)/git/refs", "-f", "ref=refs/tags/\(files.version)",
                 "-f", "sha=\(tag.joined())", "--jq", ".ref"])
-        done.append("the tag")
         guard try gh(["api", "repos/\(repository)/commits/tags/\(files.version)", "--jq", ".sha"]) == [commit] else {
             throw Stop("The tag doesn't point to \(commit).")
         }
 
         try stopIfHeld()
+        started.append("the published release")
         try gh(["release", "edit", files.version, "--repo", repository, "--draft=false", "--latest", "--verify-tag"])
-        done.append("the published release")
         guard try download(files.address) == zip else { throw Stop("The ZIP at \(files.address) differs.") }
-    } catch where !done.isEmpty {
+    } catch where !started.isEmpty {
         throw Stop("""
             \((error as? Stop)?.message ?? error.localizedDescription)
-            GitHub already has \(done.joined(separator: ", ")) for \(files.version). Leave it as it is, and report this.
+            Already started on GitHub for \(files.version): \(started.joined(separator: ", ")). See what's there, \
+            leave it as it is, and report this.
             """)
     }
     say("""
