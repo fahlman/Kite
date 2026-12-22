@@ -21,10 +21,9 @@ release:
   that happens.
 - **The certificate** (question 8) is the Developer ID certificate he has now.
 
-This file covers packaging only, and packaging publishes nothing. Publishing a
-tag, a GitHub release or an update feed comes later, through its own script.
-That script reads a release hold switch before each write, as the shared
-release rules require.
+A release has two parts. **Packaging** makes the signed files and publishes
+nothing. **Publishing** offers them to people, one step at a time, and waits for
+Ryan's approval of that version and commit. Neither has been run yet.
 
 ## What a release build needs
 
@@ -122,11 +121,12 @@ The script does six things, and stops at the first step that fails:
 5. **Notarizes.** It submits the app to Apple's notary service and waits up to
    an hour for "Accepted". Then it staples and validates the ticket, and
    requires Gatekeeper to report `Notarized Developer ID`.
-6. **Writes the release files,** `Kite-X.Y.Z-macOS-arm64.zip` and its
-   `.sha256`, in `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
-   - It writes both in a hidden `.staging` folder in `dist/releases`, then
+6. **Writes the release files,** `Kite-X.Y.Z-macOS-arm64.zip`, its `.sha256`
+   and `COMMIT`, which holds the commit's ID, in
+   `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
+   - It writes them in a hidden `.staging` folder in `dist/releases`, then
      moves that folder into place in one step that never replaces anything. So
-     the pair appears together or not at all.
+     they appear together or not at all.
    - If the move fails, it says why and where the finished files are. A run
      that's stopped can leave its `.staging` folder. Nothing in one is a
      release, and it doesn't stop a later run.
@@ -145,6 +145,67 @@ with its commit, command and result, in #16 or the release's own issue.
 `CURRENT_PROJECT_VERSION` in `Config/Kite.xcconfig` than every earlier one.
 It's the build number of both the app and its helper. Sparkle compares it to
 find a newer version, and Kite registers its helper again when it changes.
+
+## Publishing
+
+Publish from the checkout that packaged the release, because its files are in
+that checkout's `dist/`. `Scripts/publish-release.swift` does each step that
+publishes to GitHub or checks what people get. **Never do a step it does by
+hand.**
+
+1. **Make the update feed.** This publishes nothing:
+
+   ```sh
+   ./Scripts/publish-release.swift feed X.Y.Z --notes <file>
+   ```
+
+   - `<file>` holds the release notes, in Markdown. People see them in Sparkle's
+     window and on GitHub.
+   - It runs Sparkle's `generate_appcast`, from the version Kite pins, on a copy
+     of the ZIP. That adds this version to the feed people get now, and signs
+     the ZIP and the whole feed with [Kite's update key](#kites-update-key).
+     Ryan has to be there for the keychain prompt.
+   - Then it checks the result and stops if anything is wrong. Both signatures
+     have to match the public key in the packaged app. The entry has to be the
+     newest, have the right version, macOS version, address, size and notes, and
+     no partial updates. Every earlier entry has to be there, unchanged.
+   - It puts `appcast.xml` and the notes beside the ZIP.
+2. **Ask Ryan** to approve publishing. Give him the version, the commit, the
+   checks, what he tried and the known limits. Record his answer in #16 or the
+   release's own issue. Without a yes to that version and commit, stop.
+3. **Publish on GitHub:**
+
+   ```sh
+   ./Scripts/publish-release.swift github X.Y.Z --commit <approved-commit>
+   ```
+
+   - It stops unless the ZIP was packaged from that commit, the commit is on
+     `main`, the feed still passes every check, and GitHub has no tag or release
+     for that version.
+   - It makes a draft release with the ZIP and its `.sha256`, downloads both and
+     compares them. Then it makes the tag, checks that it points to the approved
+     commit, and publishes the draft. Last, it downloads the ZIP as anyone can.
+   - Before each of those three writes it reads the
+     [release hold](../REPO_AGENTS.md#release-paths-and-the-hold-switch), and
+     stops if a hold is set or it can't tell.
+   - If it stops partway, it says what GitHub already has. Leave that as it is
+     and tell the coordinator. The tag can't be moved or deleted.
+4. **Offer it to installed copies.** This is a change in the website's own
+   project, reviewed there, which puts exactly that `appcast.xml` at
+   `https://ryan.fahlsing.com/updates/kite/appcast.xml`. Merging it publishes
+   it, so read the release hold first, by hand.
+5. **Check what people get:**
+
+   ```sh
+   ./Scripts/publish-release.swift check X.Y.Z
+   ```
+
+   It downloads the feed and the ZIP with no sign-in, and stops unless both are
+   exactly the approved files.
+6. **Record** the tag, the commit, the SHA-256, the notarization's submission ID
+   and the links. Then update an older installed copy through Sparkle, with
+   Ryan. The first release has no older copy, so the update test in #16's plan
+   comes before it.
 
 ## Kite's update key
 
@@ -183,8 +244,7 @@ Kite pins:
     a click on the Dock icon while Settings is open, opening Settings from the
     panel while a version waits (Sparkle's window must stay closed), and what
     happens to an open Settings window when the Dock icon goes away;
-  - a signed feed (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`),
-    which comes with the publish script, since that script writes the feed;
+
   - Kite Help's privacy page and the README, which say what Kite contacts, to
     add ryan.fahlsing.com, where it looks for new versions, and GitHub, where it
     downloads them;
@@ -192,15 +252,9 @@ Kite pins:
     Kite, that **Check Now** is the one that checks DNS records, and what the
     switch and the Dock icon mean. The README says that Kite has no Dock icon,
     so it needs the exception too.
-- **The publish script,** with the release hold switch it reads before each
-  write. The feed is on Ryan's website, so each release also needs a change
-  there, made and reviewed in the website's own project:
-  - The GitHub release comes first. The feed's entry gives the ZIP's address in
-    that release, so an entry published earlier would offer a download that
-    isn't there.
-  - Publishing the website change is what offers the update to installed copies.
-    It waits for Ryan's approval of that release.
-  - Then check that the feed and the ZIP it lists download without a sign-in.
+- **A real run of the publish script.** It has published nothing yet.
+- **The feed's folder on Ryan's website.** The website's own project adds it,
+  with the first release.
 - **The first tag.** [REPO_AGENTS.md](../REPO_AGENTS.md#release-tags) records
   what Kite's tags look like and how they're protected. Ryan approves each
   release before its tag is made.

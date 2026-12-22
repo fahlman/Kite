@@ -1,8 +1,8 @@
 #!/usr/bin/env -S xcrun swift -swift-version 6
 // Packages a Kite release candidate from the clean, committed tree. It archives the Release app, exports it with
-// Developer ID signing, notarizes and staples it, and writes the ZIP and its SHA-256 file to dist/releases. It
-// publishes nothing: no tag, release, upload or update feed. Docs/Releasing.md says when to run it and what each step
-// needs from Ryan.
+// Developer ID signing, notarizes and staples it, and writes the ZIP, its SHA-256 file and the commit to dist/releases.
+// It publishes nothing: no tag, release, upload or update feed (Scripts/publish-release.swift does). Docs/Releasing.md
+// says when to run it and what each step needs from Ryan.
 //
 // The app and its helper each claim keychain-access-groups, which only a provisioning profile can authorize
 // (fahlman/Kite#16), so a Developer ID build without one wouldn't launch. The export re-signs both bundles with
@@ -385,10 +385,10 @@ guard assessment.status == 0, assessment.output.contains("source=Notarized Devel
     fail("Gatekeeper didn't accept \(path(app)) as notarized Developer ID software:\n\(assessment.output)")
 }
 
-/// Writes the ZIP of `app` and its SHA-256 file in a private folder beside `release`, then moves that folder to
-/// `release` in one rename that refuses to replace anything. So the two files appear together or not at all, and a run
-/// that fails or is stopped leaves at most a hidden `.staging` folder, which no later run reads.
-func writeRelease(of app: URL, to release: URL) {
+/// Writes the ZIP of `app`, its SHA-256 file and the commit it was built from in a private folder beside `release`,
+/// then moves that folder to `release` in one rename that refuses to replace anything. So the files appear together or
+/// not at all, and a run that fails or is stopped leaves at most a hidden `.staging` folder, which no later run reads.
+func writeRelease(of app: URL, from revision: String, to release: URL) {
     let folder = release.deletingLastPathComponent()
     do { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) } catch {
         fail("Could not create \(path(folder)): \(error.localizedDescription)")
@@ -406,8 +406,10 @@ func writeRelease(of app: URL, to release: URL) {
         // The same line `shasum -a 256` writes: the digest, two spaces and the file name.
         try "\(digest.map { String(format: "%02x", $0) }.joined())  \(zip.lastPathComponent)\n"
             .write(to: checksum, atomically: false, encoding: .utf8)
+        // Publishing reads this, so that it can't tag another commit.
+        try "\(revision)\n".write(to: staging.appending(path: "COMMIT"), atomically: false, encoding: .utf8)
     } catch {
-        fail("Could not write \(path(checksum)): \(error.localizedDescription)")
+        fail("Could not write the files that go with \(path(zip)): \(error.localizedDescription)")
     }
     guard renamex_np(path(staging), path(release), UInt32(RENAME_EXCL)) == 0 else {
         let reason = String(cString: strerror(errno))
@@ -417,12 +419,12 @@ func writeRelease(of app: URL, to release: URL) {
             """)
     }
 }
-writeRelease(of: app, to: release)
+writeRelease(of: app, from: revision, to: release)
 say("""
     Kite \(version) (build \(buildNumber)) from \(revision): Developer ID signed, notarized and stapled.
     Certificate: \(approved.identity), the approved one
     Profiles: \(approved.appProfile) for the app and \(approved.helperProfile) for its helper
     App: \(path(app))
-    ZIP and SHA-256: \(path(release))
+    ZIP, SHA-256 and commit: \(path(release))
     Nothing was published.
     """)
