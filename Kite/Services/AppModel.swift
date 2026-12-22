@@ -61,9 +61,14 @@ final class AppModel {
             return helperReply.credentialAvailable ? "Background helper is responding and can read the saved token."
                 : "Background helper is responding. Its token is unavailable."
         }
+        if helperRefused { return "macOS couldn’t turn on background updates. Updates run while Kite is open." }
         return registration == .requiresApproval
             ? "Allow Kite in Login Items. Updates currently run only while this app is open."
             : "Updates run while Kite is open."
+    }
+    /// The settings ask for background updates, but macOS wouldn't register the helper.
+    var helperRefused: Bool {
+        configuration.backgroundUpdatesRequested && registration != .enabled && registration != .requiresApproval
     }
 
     func start() async {
@@ -87,7 +92,10 @@ final class AppModel {
                 delay: { [weak self] outcome in
                     guard let self else { return CheckScheduler.pendingRetry }
                     self.registration = self.helper.status
-                    return CheckScheduler.appDelay(after: outcome, helperEnabled: self.helperChecks)
+                    let wait = CheckScheduler.appDelay(after: outcome, helperEnabled: self.helperChecks)
+                    // The helper checks newly saved settings by itself, so look for that result soon.
+                    let coming = self.helperChecks && self.helperReply != nil && self.status.awaitsCheck(of: self.configuration)
+                    return coming ? min(wait, 5) : wait
                 },
                 cancelPass: { await coordinator.cancel() })
             self.scheduler = scheduler
@@ -111,9 +119,7 @@ final class AppModel {
         registration = helper.status
     }
     /// Finishes what a launch can find undone: an update brought a new helper, which macOS must
-    /// register again, or Kite quit during a save, before it changed the registration. A failure
-    /// is only logged: whatever is registered stays, the app shows how the helper answers, and
-    /// the next save or launch tries again.
+    /// register again, or Kite quit during a save, before it changed the registration.
     private func settleHelper(_ store: SharedStore) async {
         let requested = configuration.backgroundUpdatesRequested
         // A save that's already running settles it too.
@@ -125,11 +131,14 @@ final class AppModel {
             let lock = try await holdChecks(store)
             defer { withExtendedLifetime(lock) {} }
             try await helper.settle(requested: requested)
-        } catch {
-            let failure = error as NSError
-            Logger(subsystem: AppIdentity.app, category: "Helper")
-                .error("Registration not settled at launch: error \(failure.domain, privacy: .public) \(failure.code)")
-        }
+        } catch { logUnsettledHelper(error) }
+    }
+    /// A registration that macOS wouldn't change stops neither a launch nor a save. Whatever is
+    /// registered stays, Settings says what runs the checks, and the next save or launch tries again.
+    private func logUnsettledHelper(_ error: any Error) {
+        let failure = error as NSError
+        Logger(subsystem: AppIdentity.app, category: "Helper")
+            .error("Registration not settled: error \(failure.domain, privacy: .public) \(failure.code)")
     }
     /// Stops both processes' passes and a token test, and takes the run lock, so neither checks
     /// until the caller lets go of it.
@@ -267,7 +276,9 @@ final class AppModel {
             if let token { try CredentialStore().replace(token) }
             if removeToken { try CredentialStore().remove() }
         }.value
-        try await helper.settle(requested: configuration.backgroundUpdatesRequested)
+        // Both are saved by now, so this can't fail the save.
+        do { try await helper.settle(requested: configuration.backgroundUpdatesRequested) }
+        catch { logUnsettledHelper(error) }
     }
     func testToken() async {
         guard let store, !isChecking, !isSaving else { return }

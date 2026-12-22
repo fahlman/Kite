@@ -81,13 +81,21 @@ struct UpdateSettings: View {
                 Button("Save Changes") {
                     if !restrict { draft.networkPolicy = .followCurrent }
                     if restrict, case .followCurrent = draft.networkPolicy { model.errorMessage = "Choose an identifiable network first."; return }
-                    Task { await model.save(draft) }
+                    Task {
+                        // The line under the switch says it too, but this answers the click.
+                        if await model.save(draft), model.helperRefused { model.errorMessage = model.helperMessage }
+                    }
                 }.keyboardShortcut("s")
             }
         }.formStyle(.grouped)
         .settingsHelp(.updates)
         .onAppear { reset(); loginItem.refresh() }
-        .onChange(of: model.configuration.revision) { reset() }
+        // A new revision alone changes nothing on this tab. Until the first save, every reading of
+        // the settings brings one, and so does saving a token.
+        .onChange(of: model.configuration) { old, new in
+            var old = old; old.revision = new.revision
+            if old != new { reset() }
+        }
         // Someone may have changed Open at Login in System Settings meanwhile.
         .onChange(of: scenePhase) { _, phase in if phase == .active { loginItem.refresh() } }
     }
