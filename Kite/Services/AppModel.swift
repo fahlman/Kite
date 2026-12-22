@@ -41,15 +41,19 @@ final class AppModel {
         CheckOwner(requested: configuration.backgroundUpdatesRequested, status: registration) == .helper
     }
     private var problem: LocalizedStringResource? { readProblem ?? checkProblem }
-    var isHistorical: Bool { (helperChecks && helperReply == nil) || status.isHistorical(for: configuration) }
+    private var helperIsSilent: Bool { helperChecks && helperReply == nil }
+    var isHistorical: Bool { helperIsSilent || status.isHistorical(for: configuration) }
     var summary: LocalizedStringResource {
-        if isChecking { return "Checking your connection…" }
-        if let problem { return problem }
-        if needsSetup { return configuration.records.isEmpty ? "Ready to set up" : DDNSError.missingToken.message }
-        // Before "waiting", because no check is coming until this ends (fahlman/Kite#33).
-        if let reason = status.holdReason(for: configuration) { return reason.message }
-        if isHistorical { return "Waiting for a fresh check" }
-        return status.summary.message
+        switch StatusLine(isChecking: isChecking, problem: problem, needsSetup: needsSetup, helperIsSilent: helperIsSilent,
+                          status: status, configuration: configuration) {
+        case .checking: "Checking your connection…"
+        case .problem(let problem): problem
+        case .needsRecord: "Ready to set up"
+        case .needsToken: DDNSError.missingToken.message
+        case .held(let reason): reason.message
+        case .waiting: "Waiting for a fresh check"
+        case .result: status.summary.message
+        }
     }
     var menuBarIcon: Image { isChecking ? Image(systemName: "arrow.triangle.2.circlepath") : .appSymbol }
     /// No token or no record is saved yet, so checks can't run.
