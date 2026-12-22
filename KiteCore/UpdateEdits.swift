@@ -4,7 +4,7 @@ import KiteEngine
 /// What the Updates tab holds until Save Changes: only the settings that tab edits. A record or a token
 /// saved on another tab meanwhile isn't one of them, and saving these keeps it.
 public struct UpdateEdits: Equatable {
-    /// The check interval as typed. Save Changes reads it, so Command-S saves it without Return or Tab.
+    /// The check interval as typed, so a save can refuse what isn't a number.
     public var interval: String
     public var backgroundUpdatesRequested: Bool
     public var restrictsNetwork: Bool
