@@ -797,7 +797,7 @@
         }
       }
     },
-    "Use an interval from 60 to 86,400 seconds and at most 100 records." : {
+    "Use an interval from 60 to %@ seconds and at most 100 records." : {
 
     },
     "Use Current Network" : {
