@@ -7387,7 +7387,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "変更を保存"
+            "value" : "変更内容を保存"
           }
         },
         "ko" : {
