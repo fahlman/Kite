@@ -240,9 +240,9 @@ development builds before fahlman/Kite#2's fixes, saved English sentences.
   replaces them.
 - **A newer version's file** is kept and not read. The same goes for
   `Configuration.plist`.
-- **While Kite can't read its settings or status,** the panel says why, Settings is
-  disabled, and nothing is saved over them
-  ([fahlman/Kite#27](https://github.com/fahlman/Kite/issues/27)).
+- **While Kite can't read its settings or status,** the panel says why, and nothing
+  is saved over them ([fahlman/Kite#27](https://github.com/fahlman/Kite/issues/27)).
+  If that happens at launch, Settings is disabled until Kite can read them.
 
 ### Configuration model
 
