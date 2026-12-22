@@ -10092,72 +10092,72 @@
         }
       }
     },
-    "Use an interval from 60 to 86,400 seconds and at most 100 records." : {
+    "Use an interval from 60 to %@ seconds and at most 100 records." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwende ein Intervall von 60 bis 86.400 Sekunden und höchstens 100 Einträge."
+            "value" : "Verwende ein Intervall von 60 bis %@ Sekunden und höchstens 100 Einträge."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa un intervalo de entre 60 y 86.400 segundos y 100 registros como máximo."
+            "value" : "Usa un intervalo de entre 60 y %@ segundos y 100 registros como máximo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utilisez un intervalle de 60 à 86 400 secondes et 100 enregistrements au maximum."
+            "value" : "Utilisez un intervalle de 60 à %@ secondes et 100 enregistrements au maximum."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa un intervallo da 60 a 86.400 secondi e al massimo 100 record."
+            "value" : "Usa un intervallo da 60 a %@ secondi e al massimo 100 record."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "間隔は60〜86,400秒、レコードは100件以下にしてください。"
+            "value" : "間隔は60〜%@秒、レコードは100件以下にしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "간격은 60~86,400초, 레코드는 최대 100개로 설정하십시오."
+            "value" : "간격은 60~%@초, 레코드는 최대 100개로 설정하십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gebruik een interval van 60 tot 86.400 seconden en maximaal 100 records."
+            "value" : "Gebruik een interval van 60 tot %@ seconden en maximaal 100 records."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use um intervalo de 60 a 86.400 segundos e no máximo 100 registros."
+            "value" : "Use um intervalo de 60 a %@ segundos e no máximo 100 registros."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Используйте интервал от 60 до 86 400 секунд и не более 100 записей."
+            "value" : "Используйте интервал от 60 до %@ секунд и не более 100 записей."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "间隔请设为60至86,400秒，记录最多100条。"
+            "value" : "间隔请设为60至%@秒，记录最多100条。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "間隔請設為60至86,400秒，記錄最多100筆。"
+            "value" : "間隔請設為60至%@秒，記錄最多100筆。"
           }
         }
       }
