@@ -12,8 +12,17 @@ extension UpdateStatus {
     }
 
     /// Whether this is the result of a whole check of these settings that wasn't there in `earlier`.
+    /// The check may have been part way through then: the helper answers a request for a check
+    /// that joins the one it's running with that check's run ID.
     public func isFinishedCheck(after earlier: UpdateStatus?, of configuration: Configuration) -> Bool {
-        runID != nil && runID != earlier?.runID && isWholeCheck(of: configuration)
+        guard runID != nil, isWholeCheck(of: configuration) else { return false }
+        return runID != earlier?.runID || earlier?.isWholeCheck(of: configuration) == false
+    }
+
+    /// Whether a check of these settings hasn't ended yet, and nothing holds it back, so it's
+    /// running or about to.
+    public func awaitsCheck(of configuration: Configuration, now: Date = Date()) -> Bool {
+        !isWholeCheck(of: configuration) && holdReason(for: configuration, now: now) == nil
     }
 
     /// Whether the result may no longer describe the records, so Kite doesn't show it as the state

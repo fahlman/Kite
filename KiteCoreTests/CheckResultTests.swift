@@ -44,6 +44,17 @@ import KiteEngine
         #expect(!status.isHistorical(for: configuration, now: checked))
     }
 
+    /// The app looks again soon only while a result is on its way.
+    @Test func aCheckIsAwaitedUntilItEndsUnlessSomethingHoldsItBack() {
+        #expect(!status(.allMatch).awaitsCheck(of: configuration, now: checked))
+        // Overdue isn't on its way: the helper may not be running.
+        #expect(!status(.allMatch).awaitsCheck(of: configuration, now: checked + 86_400))
+        var saved = status(.allMatch); saved.configurationRevision = UUID()
+        #expect(saved.awaitsCheck(of: configuration, now: checked))
+        saved.cooldownUntil = checked + 60
+        #expect(!saved.awaitsCheck(of: configuration, now: checked))
+    }
+
     /// The engine doesn't check again until an edit or a manual check, so a day later this is still
     /// what the person needs to know.
     @Test(arguments: [DDNSError.authentication, .missingToken, .keychain(-25308)])

@@ -41,6 +41,15 @@ import KiteEngine
         #expect(!Self.status(of: configuration, outcomes: 1).isFinishedCheck(after: earlier, of: configuration))
     }
 
+    /// The helper was already checking when it was asked, so the request joined that check.
+    @Test func theCheckThatWasRunningCountsOnceItEnds() {
+        var running = Self.status(of: configuration, outcomes: 1)
+        let started = running
+        #expect(!running.isFinishedCheck(after: started, of: configuration))
+        running.outcomes.append(RecordOutcome(id: configuration.records[1].id, result: .unchanged))
+        #expect(running.isFinishedCheck(after: started, of: configuration))
+    }
+
     @Test func aCheckOfOtherSettingsDoesNotCount() {
         var latest = Self.status(of: configuration, outcomes: 2); latest.configurationRevision = UUID()
         #expect(!latest.isFinishedCheck(after: earlier, of: configuration))
