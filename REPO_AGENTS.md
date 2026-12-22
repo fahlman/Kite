@@ -268,14 +268,22 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
   Ryan's choice of 2026-12-21 (#16, question 3). Never change it after the first
   release: installed copies keep asking there. The downloads it lists are on
   this repository's Releases page.
-- Once it's on, the panel has **Check for App Updates…** between **Settings…**
-  and **Quit Kite**, and Kite looks for a new version once a day
-  (`SUEnableAutomaticChecks`). When it finds one, that row becomes
-  **Update Kite…**, and Sparkle's window opens only when someone clicks it.
-  Every install is the person's choice (`SUAllowsAutomaticUpdates` is off).
-  These are [the recommendations on #16](https://github.com/fahlman/Kite/issues/16#issuecomment-7927213662),
-  taken under Ryan's go-ahead of 2026-12-21 for choices that can be undone. He
-  can change any of them.
+- Once it's on, the panel has **Check for Updates…** between **Settings…** and
+  **Quit Kite**. Ryan chose the same words for every app that uses Sparkle on
+  2026-12-21, although "updates" elsewhere in Kite are DNS updates. So keep the
+  row apart from **Check Now** and out of Settings ▸ Updates, and keep its help
+  tag, which says it's about Kite itself.
+- Sparkle asks once, the second time Kite opens, whether to look for new
+  versions automatically. That's also Ryan's choice for every app that uses
+  Sparkle, so leave `SUEnableAutomaticChecks` out: any value would answer for
+  the person. After a yes, Kite looks once a day. After a no, only the menu
+  command looks.
+- **Still to change: how Kite says that it found one.** Now the row becomes
+  **Update Kite…**, and Sparkle's window opens only on a click. On 2026-12-21
+  Ryan ruled out a notice that sits quietly in the menu. What replaces it is his
+  pick, for all his menu bar apps
+  ([AgentGuidelines#85](https://github.com/fahlman/AgentGuidelines/pull/85)).
+- Every install is the person's choice (`SUAllowsAutomaticUpdates` is off).
 - **Network access:** Kite looks for updates and downloads them itself, with the
   outgoing network access it already had for DNS updates
   (`com.apple.security.network.client` in `Config/Kite.entitlements`). So
