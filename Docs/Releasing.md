@@ -167,8 +167,9 @@ hand.**
      of the ZIP. That adds this version to the feed people get now, and signs
      the ZIP and the whole feed with [Kite's update key](#kites-update-key).
      Ryan has to be there for the keychain prompt.
-   - The feed that people get now has to be signed with the same key. Otherwise
-     it stops, because it would sign whatever is there as Kite's own.
+   - The feed that people get now has to be signed with the same key, and offer
+     GitHub's newest release. Otherwise it stops: it would sign whatever is there
+     as Kite's own, or leave that release out of every later feed.
    - Then it checks the result and stops if anything is wrong. Both signatures
      have to match the public key in the packaged app. The entry has to be the
      newest, have the right version, macOS version, address, size and notes, and
@@ -253,7 +254,10 @@ Kite pins:
    private half in Ryan's login keychain and prints only the public half, which
    goes in `Config/Kite.xcconfig`.
 3. **Tell Ryan,** so he can back it up. If it's lost, installed copies can't
-   accept new updates.
+   accept Kite's ZIPs any more. By reading Sparkle 2.11.0, there's one way out,
+   which nobody has tried: a disk image signed with the same team's Developer ID.
+   Sparkle accepts one without the key's signature, but can't do that for a ZIP,
+   which holds no signature of its own.
 
 - **Always name the account.** Without `--account`, the tool uses one account
   for every app, and shows the key it finds there as if it were Kite's.
