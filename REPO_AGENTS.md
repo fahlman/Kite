@@ -328,6 +328,11 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
   (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`), so a change to the
   website alone can't alter what installed copies are told. That's stricter than
   the shared standard, which leaves it to each app.
+  - Sparkle has one limit to that, on purpose, so that a lost key doesn't strand
+    anyone. A copy that has found only wrongly signed feeds for 20 days reads one
+    anyway, without its notes and links. The update itself still has to be signed
+    with Kite's key or Ryan's Developer ID. Kite keeps that default
+    (`SUSignedFeedFailureExpirationInterval`).
 
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
 dedicated Settings scene. Kite is one menu-bar-only app, as SwiftGuard is
