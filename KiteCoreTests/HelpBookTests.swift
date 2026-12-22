@@ -6,7 +6,24 @@ import Testing
 @Suite struct HelpBookTests {
     private static let book = ConfigFolder.url.deletingLastPathComponent()
         .appending(path: "Kite/Kite.help", directoryHint: .isDirectory)
-    private static let pages = book.appending(path: "Contents/Resources/en.lproj", directoryHint: .isDirectory)
+    private static let resources = book.appending(path: "Contents/Resources", directoryHint: .isDirectory)
+
+    /// The names on Kite's buttons, tabs and switches that each page mentions.
+    private static let wordsFromTheApp = [
+        "index.html": ["Set Up…"],
+        "cloudflare.html": ["Save Token", "Test Saved Token", "Replace Token", "Remove…"],
+        "records.html": ["DNS Records", "Add Record", "Enable updates"],
+        "updates.html": [
+            "Updates", "Save Changes", "Open at Login", "Check Now", "Keep updating when Kite is closed",
+            "Follow current connection", "Designated network only", "Use Current Network",
+            "Dry run — preview changes without updating DNS", "Diagnostics",
+        ],
+        "diagnostics.html": [
+            "Diagnostics", "Waiting until", "Already matches", "Updated", "Would update",
+            "Saved results are historical", "Refresh Status", "Check Now", "Show observed public addresses",
+        ],
+        "privacy.html": ["Diagnostics"],
+    ]
 
     @Test func theAppNamesItsBook() throws {
         let app = try ConfigFolder.propertyList("Kite-Info.plist")
@@ -16,18 +33,89 @@ import Testing
         #expect(app["CFBundleHelpBookName"] as? String == identifier)
     }
 
+    @Test func theBookIsInEveryLanguageOfTheApp() throws {
+        let folders = try FileManager.default.contentsOfDirectory(atPath: Self.resources.path(percentEncoded: false))
+        let languages = folders.filter { $0.hasSuffix(".lproj") }.map { String($0.dropLast(".lproj".count)) }
+        #expect(try Set(languages) == Translations.languages())
+        let pages = try Self.pages(in: "en")
+        #expect(Set(pages.keys) == Set(Self.wordsFromTheApp.keys))
+        for language in languages {
+            #expect(try Set(Self.pages(in: language).keys) == Set(pages.keys), "\(language)")
+        }
+    }
+
+    /// The book's name in Tips. English is in the book's `Info.plist`.
+    @Test func theBookHasTheAppsNameForIt() throws {
+        let catalog = try Translations.catalog()
+        for language in try Translations.languages().subtracting(["en"]) {
+            let names = try ConfigFolder.propertyList(at: Self.folder(language).appending(path: "InfoPlist.strings"))
+            let expected = try catalog.text("Kite Help", in: language)
+            #expect(names["HPDBookTitle"] as? String == expected, "\(language)")
+            #expect(names["CFBundleName"] as? String == expected, "\(language)")
+        }
+    }
+
     @Test func everyLinkInTheBookLeadsToAFile() throws {
-        let files = try FileManager.default.contentsOfDirectory(at: Self.pages, includingPropertiesForKeys: nil)
-        let pages = files.filter { $0.pathExtension == "html" }
-        #expect(!pages.isEmpty)
-        for page in pages {
-            let text = try String(contentsOf: page, encoding: .utf8)
-            let links = text.matches(of: /href="([^"]+)"/).map { String($0.output.1) }
-            for link in links where !link.hasPrefix("https://") {
-                let target = Self.pages.appending(path: link).standardizedFileURL
-                #expect(FileManager.default.fileExists(atPath: target.path(percentEncoded: false)),
-                        "\(page.lastPathComponent) links to \(link)")
+        for language in try Translations.languages() {
+            for (name, text) in try Self.pages(in: language) {
+                for link in Self.links(in: text) where !link.hasPrefix("https://") {
+                    let target = Self.folder(language).appending(path: link).standardizedFileURL
+                    #expect(FileManager.default.fileExists(atPath: target.path(percentEncoded: false)),
+                            "\(language) \(name) links to \(link)")
+                }
             }
         }
+    }
+
+    @Test func translatedPagesKeepTheEnglishPagesLinks() throws {
+        let english = try Self.pages(in: "en")
+        for language in try Translations.languages() {
+            for (name, text) in try Self.pages(in: language) {
+                #expect(text.contains("<html lang=\"\(language)\">"), "\(language) \(name)")
+                // In any order, since languages put the parts of a sentence in different places.
+                #expect(Self.links(in: text).sorted() == Self.links(in: english[name] ?? "").sorted(),
+                        "\(language) \(name)")
+            }
+        }
+    }
+
+    /// Help that calls a button something else than the app does sends people looking for it.
+    @Test func helpUsesTheAppsWords() throws {
+        let catalog = try Translations.catalog()
+        for language in try Translations.languages() {
+            for (name, text) in try Self.pages(in: language) {
+                for key in Self.wordsFromTheApp[name] ?? [] {
+                    let words = try Self.name(from: catalog.text(key, in: language))
+                    #expect(Self.withoutSpaces(text).contains(Self.withoutSpaces(words)),
+                            "\(language) \(name) doesn't say “\(words)”")
+                }
+            }
+        }
+    }
+
+    private static func folder(_ language: String) -> URL {
+        resources.appending(path: "\(language).lproj", directoryHint: .isDirectory)
+    }
+
+    /// The text of each page in a language, by file name.
+    private static func pages(in language: String) throws -> [String: String] {
+        let files = try FileManager.default.contentsOfDirectory(at: folder(language), includingPropertiesForKeys: nil)
+        return try Dictionary(uniqueKeysWithValues: files.filter { $0.pathExtension == "html" }
+            .map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8)) })
+    }
+
+    private static func links(in page: String) -> [String] {
+        page.matches(of: /href="([^"]+)"/).map { String($0.output.1) }
+    }
+
+    /// What Help calls a control: its label without the dots that say it asks for more, and
+    /// without the explanation that follows “Dry run”.
+    private static func name(from label: String) -> String {
+        label.prefix { !"—–:：…⋯".contains($0) }.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Chinese has a space beside Latin letters in Help, as in Apple's guides, but not in the app.
+    private static func withoutSpaces(_ text: String) -> String {
+        text.filter { !$0.isWhitespace }
     }
 }

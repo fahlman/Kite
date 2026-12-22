@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="it"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Indica a Kite quali record esistenti tenere aggiornati." />
+<title>Scegliere i record DNS</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Aiuto Kite</a></header>
+<main><h1>Scegliere i record DNS</h1>
+<p class="summary">Indica a Kite quali record esistenti tenere aggiornati.</p>
+<p>Kite aggiorna l’indirizzo nei record A (IPv4) e AAAA (IPv6) esistenti. Non crea né elimina mai record e non ne modifica TTL, stato del proxy, commenti o tag.</p>
+<section><h2>Aggiungere un record</h2>
+<p>Nelle impostazioni di Kite, apri “Record DNS” e scegli “Aggiungi record”. Inserisci l’ID della zona, il nome esatto del record, ad esempio home.example.com, e il tipo. Il record deve già esistere in Cloudflare. Cloudflare mostra dove trovare l’ID di una zona nella sua <a href="https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/">guida agli ID di account e zone</a>.</p>
+<p>Disattiva “Attiva aggiornamenti” per mantenere un record nell’elenco senza aggiornarlo.</p>
+</section>
+<section><h2>Rimuovere un record</h2>
+<p>Un record rimosso da Kite resta in Cloudflare. Kite smette semplicemente di aggiornarlo.</p>
+</section>
+</main></body></html>

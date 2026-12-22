@@ -348,6 +348,18 @@ Closing Settings leaves the app running. Quit clearly communicates whether
 background updates remain available. Do not ask for notification permission or
 introduce extra OS integrations unless a defined feature needs them.
 
+### Appearance and languages
+
+Ryan decided both for all his apps on 2026-12-21.
+
+- **Appearance:** Kite follows the Mac's light or dark appearance, Kite Help
+  included, and offers no setting of its own.
+- **Languages:** the app, Kite Help and notifications come in the twelve languages
+  that the profile lists ([Languages](REPO_AGENTS.md#languages)). macOS picks one
+  from the Mac's language settings, and someone can choose another for Kite in
+  System Settings, so Kite has no language setting either. Sparkle's windows come
+  with Sparkle's own translations.
+
 ## App updates
 
 Installed copies update through [Sparkle](https://sparkle-project.org), which the

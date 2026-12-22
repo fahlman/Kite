@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Indiquez à Kite quels enregistrements existants maintenir à jour." />
+<title>Choisir des enregistrements DNS</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Aide Kite</a></header>
+<main><h1>Choisir des enregistrements DNS</h1>
+<p class="summary">Indiquez à Kite quels enregistrements existants maintenir à jour.</p>
+<p>Kite met à jour l’adresse d’enregistrements A (IPv4) et AAAA (IPv6) existants. L’app ne crée et ne supprime jamais d’enregistrements dans Cloudflare, et ne modifie ni leur TTL, ni leur état de proxy, ni leurs commentaires, ni leurs balises.</p>
+<section><h2>Ajouter un enregistrement</h2>
+<p>Dans les réglages de Kite, ouvrez « Enregistrements DNS », puis choisissez « Ajouter un enregistrement ». Saisissez l’ID de zone, le nom exact de l’enregistrement, tel que home.example.com, et son type. L’enregistrement doit déjà exister dans Cloudflare. Cloudflare indique où trouver un ID de zone dans son <a href="https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/">guide sur les ID de compte et de zone</a>.</p>
+<p>Désactivez « Activer les mises à jour » pour conserver un enregistrement dans la liste sans le mettre à jour.</p>
+</section>
+<section><h2>Supprimer un enregistrement de Kite</h2>
+<p>Un enregistrement supprimé de Kite reste dans Cloudflare. Kite cesse simplement de le mettre à jour.</p>
+</section>
+</main></body></html>

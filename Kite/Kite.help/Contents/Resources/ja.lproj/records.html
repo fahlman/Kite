@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="最新の状態に保つ既存のレコードをKiteに設定します。" />
+<title>DNSレコードを選択する</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Kiteヘルプ</a></header>
+<main><h1>DNSレコードを選択する</h1>
+<p class="summary">最新の状態に保つ既存のレコードをKiteに設定します。</p>
+<p>Kiteは、既存のAレコード（IPv4）とAAAAレコード（IPv6）のアドレスを更新します。Cloudflareのレコードを作成または削除することはなく、TTL、プロキシの状態、コメント、タグも変更しません。</p>
+<section><h2>レコードを追加する</h2>
+<p>Kiteの設定で“DNSレコード”を開き、“レコードを追加”を選択します。ゾーンID、レコードの正確な名前（home.example.comなど）、およびタイプを入力します。レコードはCloudflareにすでに存在している必要があります。ゾーンIDの確認方法は、Cloudflareの<a href="https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/">アカウントIDとゾーンIDのガイド</a>で説明されています。</p>
+<p>レコードを更新せずにリストに残しておくには、“更新を有効にする”をオフにします。</p>
+</section>
+<section><h2>Kiteからレコードを削除する</h2>
+<p>Kiteからレコードを削除しても、Cloudflareには残ります。Kiteによる更新が停止するだけです。</p>
+</section>
+</main></body></html>

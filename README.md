@@ -51,6 +51,10 @@ on each Settings tab and in the record sheet opens the matching page.
 5. Optionally turn on **Open at Login** in **Updates**, so Kite appears in the
    menu bar whenever you log in. It takes effect at once, without saving.
 
+Kite follows the Mac's light or dark appearance and its language. It comes in
+English, German, Spanish, French, Italian, Japanese, Korean, Dutch, Brazilian
+Portuguese, Russian, and Simplified and Traditional Chinese.
+
 Closing Settings leaves Kite in the menu bar. Quit explains
 whether background updates stay enabled. Updates require an awake Mac and a
 logged-in user. Disabling background updates unregisters the helper.

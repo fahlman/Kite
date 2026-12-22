@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Quand Kite effectue ses vérifications, et quelle adresse il publie." />
+<title>Fonctionnement des mises à jour</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Aide Kite</a></header>
+<main><h1>Fonctionnement des mises à jour</h1>
+<p class="summary">Quand Kite effectue ses vérifications, et quelle adresse il publie.</p>
+<p>Les modifications apportées dans « Mises à jour » prennent effet lorsque vous choisissez « Enregistrer les modifications », sauf « Ouvrir avec la session », qui change immédiatement.</p>
+<section><h2>Planification</h2>
+<p>Kite effectue une vérification toutes les cinq minutes, sauf si vous choisissez un autre intervalle, de 60 secondes à 24 heures. Si votre Mac est en veille pendant plusieurs vérifications, Kite n’en effectue qu’une à la sortie de veille. Pour vérifier immédiatement, cliquez sur Kite dans la barre des menus, puis choisissez « Vérifier maintenant ».</p>
+</section>
+<section><h2>Lorsque Kite est fermé</h2>
+<p>Activez « Continuer les mises à jour lorsque Kite est fermé » pour qu’un programme d’arrière-plan poursuive les vérifications après que vous avez quitté Kite. macOS peut d’abord vous demander d’autoriser Kite dans « Ouverture ». Les mises à jour ne s’effectuent que si votre Mac n’est pas en veille et que votre session est ouverte.</p>
+<p>Activez « Ouvrir avec la session » pour afficher Kite dans la barre des menus à chaque ouverture de session.</p>
+</section>
+<section><h2>Quelle adresse Kite publie</h2>
+<p>Avec « Suivre la connexion actuelle », Kite publie les adresses publiques que voient les services internet lorsque ce Mac s’y connecte. Si vous utilisez un VPN ou un proxy, il peut s’agir des adresses du VPN ou du proxy. Chaque appareil de votre réseau possède généralement sa propre adresse IPv6, et Kite ne peut pas identifier celle d’un autre appareil. Kite ne peut pas non plus savoir si ce Mac est joignable aux adresses publiées.</p>
+<p>Avec « Uniquement sur le réseau désigné », Kite ne met à jour le DNS que si ce Mac utilise la connexion et le routeur que vous avez choisis avec « Utiliser le réseau actuel ». Lorsque Kite ne parvient pas à identifier le réseau, ou que celui-ci ne correspond pas, les mises à jour sont mises en pause. Si vous remplacez votre routeur, choisissez à nouveau le réseau. Kite distingue les réseaux sans utiliser le nom du réseau Wi-Fi et n’a donc pas besoin d’accéder à votre position.</p>
+</section>
+<section><h2>Prévisualiser les modifications</h2>
+<p>Activez « Simulation » pour voir ce que Kite modifierait, sans modifier le DNS. Les résultats apparaissent dans <a href="diagnostics.html">Diagnostic</a>.</p>
+</section>
+</main></body></html>
