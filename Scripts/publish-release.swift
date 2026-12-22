@@ -4,7 +4,8 @@
 //
 //   feed    Makes the update feed that offers the release, signs it with Kite's update key, and checks it. It
 //           publishes nothing.
-//   github  Publishes the release and its tag on GitHub. No other step publishes anything.
+//   github  Publishes the release and its tag on GitHub. No other step publishes anything. If it stops partway, the
+//           same command goes on from what GitHub has, once it has checked that.
 //   check   Downloads what installed copies will, after the feed is on Ryan's website, and compares it.
 //
 // This script never puts the feed on the website: that's a change in the website's own project. It comes after the
@@ -14,7 +15,7 @@
 // reads it before each write and stops if it can't.
 //
 // Usage: ./Scripts/publish-release.swift feed VERSION --notes FILE
-//        ./Scripts/publish-release.swift github VERSION --commit APPROVED_COMMIT
+//        ./Scripts/publish-release.swift github VERSION --commit APPROVED_COMMIT --feed APPROVED_FEED_SHA256
 //        ./Scripts/publish-release.swift check VERSION
 import CryptoKit
 import Foundation
@@ -72,15 +73,23 @@ func contents(of file: URL) throws -> Data {
 }
 
 /// What anyone can download from `address`: with no sign-in, and nothing from this Mac's own curl settings. It tries
-/// again for half a minute, because a file that was just published can take a moment to appear.
+/// again for half a minute, because a file that was just published can take a moment to appear. It goes through a file,
+/// because curl can take back what a failed try wrote only there.
 func download(_ address: String) throws -> Data {
+    let file = FileManager.default.temporaryDirectory.appending(path: "Kite-download-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: file) }
     try run("/usr/bin/curl", ["--disable", "--fail", "--silent", "--show-error", "--location", "--proto", "=https",
-                              "--retry", "5", "--retry-all-errors", address])
+                              "--retry", "5", "--retry-all-errors", "--output", path(file), address])
+    return try contents(of: file)
+}
+
+func sha256(_ data: Data) -> String {
+    SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
 }
 
 // MARK: The release's files
 
-/// The files of one release. Packaging writes the first three, and `feed` adds the other two.
+/// The files of one release that publishing uses. Packaging writes them, except for the feed.
 struct ReleaseFiles {
     let version: String
     let folder: URL
@@ -88,7 +97,7 @@ struct ReleaseFiles {
     var zip: URL { folder.appending(path: "\(name).zip") }
     var checksum: URL { folder.appending(path: "\(name).zip.sha256") }
     var commit: URL { folder.appending(path: "COMMIT") }
-    var notes: URL { folder.appending(path: "\(name).md") }
+    /// It holds the release notes too, and the ZIP's size and signature.
     var feed: URL { folder.appending(path: "appcast.xml") }
     /// Where GitHub has the ZIP once the release is published.
     var address: String { "https://github.com/\(repository)/releases/download/\(version)/\(name).zip" }
@@ -106,8 +115,7 @@ struct PackagedApp {
 
 /// Reads the app's Info.plist from the ZIP, and stops unless the ZIP is the one that packaging wrote.
 func packagedApp(in files: ReleaseFiles) throws -> PackagedApp {
-    let digest = SHA256.hash(data: try contents(of: files.zip)).map { String(format: "%02x", $0) }.joined()
-    let line = "\(digest)  \(files.zip.lastPathComponent)\n"
+    let line = "\(sha256(try contents(of: files.zip)))  \(files.zip.lastPathComponent)\n"
     guard try contents(of: files.checksum) == Data(line.utf8) else {
         throw Stop("\(path(files.zip)) doesn't match its SHA-256 file.")
     }
@@ -140,6 +148,11 @@ func isSigned(_ data: Data, with signature: Data, by key: Data) -> Bool {
     (try? Curve25519.Signing.PublicKey(rawRepresentation: key))?.isValidSignature(signature, for: data) ?? false
 }
 
+func isFeedSigned(_ feed: Data, by key: Data) -> Bool {
+    guard let signed = signedContent(of: feed) else { return false }
+    return isSigned(signed.content, with: signed.signature, by: key)
+}
+
 /// The feed's channel, or nil if it can't be read as a feed.
 func feedChannel(_ feed: Data) -> XMLElement? {
     (try? XMLDocument(data: feed, options: .nodeLoadExternalEntitiesNever))?.rootElement()?
@@ -156,13 +169,7 @@ func problems(with feed: Data, after earlier: Data?, offering app: PackagedApp, 
               at address: String) -> [String] {
     guard let channel = feedChannel(feed) else { return ["It can't be read as a feed."] }
     var problems: [String] = []
-    if let signed = signedContent(of: feed) {
-        if !isSigned(signed.content, with: signed.signature, by: app.key) {
-            problems.append("Its signature doesn't match the app's public key.")
-        }
-    } else {
-        problems.append("It isn't signed.")
-    }
+    if !isFeedSigned(feed, by: app.key) { problems.append("It isn't signed with Kite's update key.") }
     if !channel.elements(forName: "sparkle:bundleIdentifier").contains(where: { $0.stringValue == identifier }) {
         problems.append("It doesn't name \(identifier).")
     }
@@ -203,28 +210,53 @@ func problems(with feed: Data, after earlier: Data?, offering app: PackagedApp, 
     return problems
 }
 
-// MARK: What GitHub and the website have
-
-/// Whether GitHub has this version's tag, or a release for it, drafts included.
-func isOnGitHub(_ version: String) throws -> Bool {
-    let tags = try gh(["api", "repos/\(repository)/git/matching-refs/tags/\(version)", "--jq", ".[].ref"])
-    let releases = try gh(["api", "--paginate", "repos/\(repository)/releases", "--jq", ".[].tag_name"])
-    return tags.contains("refs/tags/\(version)") || releases.contains(version)
+/// The release notes that `feed` shows for `app`.
+func notes(for app: PackagedApp, in feed: Data) throws -> String {
+    let items = feedChannel(feed)?.elements(forName: "item") ?? []
+    guard let item = items.first(where: { text("sparkle:version", in: $0) == app.build }),
+          let notes = text("description", in: item) else { throw Stop("The feed has no notes for \(app.version).") }
+    return notes
 }
 
-/// The feed that installed copies read now, or nil before the first release.
+// MARK: What GitHub and the website have
+
+func hasTag(_ version: String) throws -> Bool {
+    try gh(["api", "repos/\(repository)/git/matching-refs/tags/\(version)", "--jq", ".[].ref"])
+        .contains("refs/tags/\(version)")
+}
+
+/// What GitHub has as a version's release. The public can't see a draft.
+enum GitHubRelease { case absent, draft, published }
+
+func gitHubRelease(_ version: String) throws -> GitHubRelease {
+    let drafts = try gh(["api", "--paginate", "repos/\(repository)/releases",
+                         "--jq", ".[] | select(.tag_name == \"\(version)\") | .draft"])
+    guard drafts.count < 2 else { throw Stop("GitHub has \(drafts.count) releases for \(version).") }
+    return drafts.first.map { $0 == "true" ? .draft : .published } ?? .absent
+}
+
+/// The feed that installed copies read now, or nil before the first release. The next feed keeps its entries and signs
+/// them again, so it has to be Kite's own.
 func currentFeed(of app: PackagedApp) throws -> Data? {
     let published = try gh(["release", "list", "--repo", repository, "--exclude-drafts", "--limit", "1",
                             "--json", "tagName", "--jq", ".[].tagName"])
-    return published.isEmpty ? nil : try download(app.feed)
+    guard let version = published.first else { return nil }
+    let feed: Data
+    do { feed = try download(app.feed) } catch {
+        throw Stop("Could not read \(app.feed). GitHub has Kite \(version), so its feed has to be there first.")
+    }
+    guard isFeedSigned(feed, by: app.key) else {
+        throw Stop("The feed at \(app.feed) isn't signed with Kite's update key. Find out why before anything else.")
+    }
+    return feed
 }
 
 /// Stops while a release hold is set, or when that can't be read. Without its two labels nobody could set one, so a
-/// missing label stops it too.
+/// missing label stops it too. It doesn't use `gh issue list`, which asks GitHub's search when it's given labels, and
+/// search can miss a label that was just added.
 func stopIfHeld() throws {
     for label in ["release", "hold"] { try gh(["api", "repos/\(repository)/labels/\(label)", "--jq", ".name"]) }
-    let holds = try gh(["issue", "list", "--repo", repository, "--state", "open",
-                        "--label", "release", "--label", "hold", "--json", "url", "--jq", ".[].url"])
+    let holds = try gh(["api", "repos/\(repository)/issues?state=open&labels=release,hold", "--jq", ".[].html_url"])
     guard holds.isEmpty else { throw Stop("Releases are on hold: \(holds.joined(separator: ", "))") }
 }
 
@@ -238,10 +270,12 @@ func withTemporaryFolder(_ work: (URL) throws -> Void) throws {
     try work(folder)
 }
 
-/// Makes the feed that offers this release, and puts it and its notes beside the ZIP once the feed passes every check.
+/// Makes the feed that offers this release, and puts it beside the ZIP once it passes every check.
 func makeFeed(for files: ReleaseFiles, notes: URL, project: URL) throws {
     let app = try packagedApp(in: files)
-    guard try !isOnGitHub(files.version) else { throw Stop("GitHub already has \(files.version).") }
+    guard try !hasTag(files.version), try gitHubRelease(files.version) == .absent else {
+        throw Stop("GitHub already has \(files.version).")
+    }
     let notes = try contents(of: notes)
     let zip = try contents(of: files.zip)
     let earlier = try currentFeed(of: app)
@@ -257,7 +291,7 @@ func makeFeed(for files: ReleaseFiles, notes: URL, project: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
         let feed = folder.appending(path: files.feed.lastPathComponent)
         try zip.write(to: folder.appending(path: files.zip.lastPathComponent))
-        try notes.write(to: folder.appending(path: files.notes.lastPathComponent))
+        try notes.write(to: folder.appending(path: "\(files.name).md"))
         try earlier?.write(to: feed)
         // Zero versions means that it keeps every earlier one.
         try run(path(tool), ["--account", identifier, "--embed-release-notes", "--maximum-versions", "0",
@@ -267,66 +301,81 @@ func makeFeed(for files: ReleaseFiles, notes: URL, project: URL) throws {
         let made = try contents(of: feed)
         let found = problems(with: made, after: earlier, offering: app, zip: zip, at: files.address)
         guard found.isEmpty else { throw Stop("The new feed can't be used:\n\(found.joined(separator: "\n"))") }
-        try notes.write(to: files.notes, options: .atomic)
         try made.write(to: files.feed, options: .atomic)
+        say("""
+            Made and checked the feed for Kite \(app.version) (build \(app.build)): \(path(files.feed))
+            Its SHA-256, which stands for the ZIP and the release notes too: \(sha256(made))
+            Nothing was published. Ryan's approval comes next, for this version, that feed and the commit in \
+            \(path(files.commit)).
+            """)
     }
-    say("""
-        Made and checked the feed for Kite \(app.version) (build \(app.build)): \(path(files.feed))
-        Nothing was published. Ryan's approval comes next, for this version and the commit in \(path(files.commit)).
-        """)
 }
 
 /// Publishes the release on GitHub. What can still be undone comes first: a draft, which the public can't see. Then
-/// come the tag, which nobody can move or delete, and the release itself.
-func publish(_ files: ReleaseFiles, commit: String) throws {
+/// come the tag, which nobody can move or delete, and the release itself. A draft or a tag that's there already is from
+/// a run that stopped, and has to pass the same checks as a new one.
+func publish(_ files: ReleaseFiles, commit: String, feed approvedFeed: String) throws {
     let app = try packagedApp(in: files)
     let zip = try contents(of: files.zip)
-    let found = problems(with: try contents(of: files.feed), after: try currentFeed(of: app), offering: app, zip: zip,
-                         at: files.address)
+    let feed = try contents(of: files.feed)
+    guard sha256(feed) == approvedFeed else { throw Stop("\(path(files.feed)) isn't the approved feed.") }
+    let found = problems(with: feed, after: try currentFeed(of: app), offering: app, zip: zip, at: files.address)
     guard found.isEmpty else { throw Stop("The feed can't be used:\n\(found.joined(separator: "\n"))") }
     guard try contents(of: files.commit) == Data("\(commit)\n".utf8) else {
         throw Stop("Kite \(files.version) wasn't packaged from \(commit), the commit you gave as approved.")
     }
     let main = try gh(["api", "repos/\(repository)/compare/\(commit)...main", "--jq", ".status"])
     guard main == ["ahead"] || main == ["identical"] else { throw Stop("\(commit) isn't on main.") }
-    guard try !isOnGitHub(files.version) else { throw Stop("GitHub already has \(files.version).") }
+    let release = try gitHubRelease(files.version)
+    guard release != .published else { throw Stop("GitHub already has the release \(files.version).") }
+    // Given again when the draft is published, so a draft from an earlier run can't keep other words.
+    let words = ["--title", "Kite \(files.version)", "--notes", try notes(for: app, in: feed)]
 
     // Named before each write, because a write that fails can still have changed something.
     var started: [String] = []
     do {
-        try stopIfHeld()
-        started.append("a draft release")
-        try gh(["release", "create", files.version, path(files.zip), path(files.checksum), "--repo", repository,
-                "--draft", "--target", commit, "--title", "Kite \(files.version)", "--notes-file", path(files.notes)])
+        if release == .absent {
+            try stopIfHeld()
+            started.append("a draft release")
+            try gh(["release", "create", files.version, path(files.zip), path(files.checksum), "--repo", repository,
+                    "--draft", "--target", commit] + words)
+        }
         try withTemporaryFolder { copies in
             try gh(["release", "download", files.version, "--repo", repository, "--dir", path(copies)])
-            for file in [files.zip, files.checksum] {
+            let assets = [files.zip, files.checksum]
+            guard try Set(FileManager.default.contentsOfDirectory(atPath: path(copies)))
+                    == Set(assets.map(\.lastPathComponent)) else {
+                throw Stop("GitHub's draft doesn't have exactly the ZIP and its SHA-256 file.")
+            }
+            for file in assets {
                 guard try contents(of: copies.appending(path: file.lastPathComponent)) == contents(of: file) else {
                     throw Stop("GitHub's copy of \(file.lastPathComponent) differs.")
                 }
             }
         }
 
-        try stopIfHeld()
-        started.append("the tag")
-        let tag = try gh(["api", "repos/\(repository)/git/tags", "-f", "tag=\(files.version)",
-                          "-f", "message=Kite \(files.version)", "-f", "object=\(commit)", "-f", "type=commit",
-                          "--jq", ".sha"])
-        try gh(["api", "repos/\(repository)/git/refs", "-f", "ref=refs/tags/\(files.version)",
-                "-f", "sha=\(tag.joined())", "--jq", ".ref"])
+        if try !hasTag(files.version) {
+            try stopIfHeld()
+            started.append("the tag")
+            let tag = try gh(["api", "repos/\(repository)/git/tags", "-f", "tag=\(files.version)",
+                              "-f", "message=Kite \(files.version)", "-f", "object=\(commit)", "-f", "type=commit",
+                              "--jq", ".sha"])
+            try gh(["api", "repos/\(repository)/git/refs", "-f", "ref=refs/tags/\(files.version)",
+                    "-f", "sha=\(tag.joined())", "--jq", ".ref"])
+        }
         guard try gh(["api", "repos/\(repository)/commits/tags/\(files.version)", "--jq", ".sha"]) == [commit] else {
             throw Stop("The tag doesn't point to \(commit).")
         }
 
         try stopIfHeld()
         started.append("the published release")
-        try gh(["release", "edit", files.version, "--repo", repository, "--draft=false", "--latest", "--verify-tag"])
+        try gh(["release", "edit", files.version, "--repo", repository, "--draft=false", "--latest"] + words)
         guard try download(files.address) == zip else { throw Stop("The ZIP at \(files.address) differs.") }
     } catch where !started.isEmpty {
         throw Stop("""
             \((error as? Stop)?.message ?? error.localizedDescription)
-            Already started on GitHub for \(files.version): \(started.joined(separator: ", ")). See what's there, \
-            leave it as it is, and report this.
+            Already started on GitHub for \(files.version): \(started.joined(separator: ", ")). Change nothing there \
+            by hand. Docs/Releasing.md says what comes next.
             """)
     }
     say("""
@@ -353,7 +402,7 @@ func checkPublished(_ files: ReleaseFiles) throws {
 
 enum Step {
     case feed(version: String, notes: String)
-    case github(version: String, commit: String)
+    case github(version: String, commit: String, feed: String)
     case check(version: String)
 }
 
@@ -365,13 +414,17 @@ func step(from arguments: [String]) -> Step? {
     guard numbers.count == 3, numbers.allSatisfy({ number in
         !number.isEmpty && number.allSatisfy { $0.isASCII && $0.isNumber } && (number == "0" || !number.hasPrefix("0"))
     }) else { return nil }
-    switch (arguments[0], arguments.count, arguments.dropFirst(2).first, arguments.last) {
-    case ("feed", 4, "--notes"?, let notes?) where !notes.isEmpty && !notes.hasPrefix("-"):
-        return .feed(version: version, notes: notes)
-    case ("github", 4, "--commit"?, let commit?)
-        where commit.count == 40 && commit.allSatisfy({ $0.isASCII && $0.isHexDigit && !$0.isUppercase }):
-        return .github(version: version, commit: commit)
-    case ("check", 2, _, _):
+    func isHash(_ text: String, length: Int) -> Bool {
+        text.count == length && text.allSatisfy { $0.isASCII && $0.isHexDigit && !$0.isUppercase }
+    }
+    let rest = Array(arguments.dropFirst(2))
+    switch arguments[0] {
+    case "feed" where rest.count == 2 && rest[0] == "--notes" && !rest[1].isEmpty && !rest[1].hasPrefix("-"):
+        return .feed(version: version, notes: rest[1])
+    case "github" where rest.count == 4 && rest[0] == "--commit" && isHash(rest[1], length: 40)
+        && rest[2] == "--feed" && isHash(rest[3], length: 64):
+        return .github(version: version, commit: rest[1], feed: rest[3])
+    case "check" where rest.isEmpty:
         return .check(version: version)
     default:
         return nil
@@ -380,7 +433,7 @@ func step(from arguments: [String]) -> Step? {
 
 let usage = """
     Usage: ./Scripts/publish-release.swift feed VERSION --notes FILE
-           ./Scripts/publish-release.swift github VERSION --commit APPROVED_COMMIT
+           ./Scripts/publish-release.swift github VERSION --commit APPROVED_COMMIT --feed APPROVED_FEED_SHA256
            ./Scripts/publish-release.swift check VERSION
     """
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -400,8 +453,8 @@ do {
     case .feed(let version, let notes):
         try makeFeed(for: files(of: version), notes: URL(filePath: notes),
                      project: root.appending(path: "Kite.xcodeproj"))
-    case .github(let version, let commit):
-        try publish(files(of: version), commit: commit)
+    case .github(let version, let commit, let feed):
+        try publish(files(of: version), commit: commit, feed: feed)
     case .check(let version):
         try checkPublished(files(of: version))
     }

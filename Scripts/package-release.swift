@@ -1,8 +1,8 @@
 #!/usr/bin/env -S xcrun swift -swift-version 6
 // Packages a Kite release candidate from the clean, committed tree. It archives the Release app, exports it with
-// Developer ID signing, notarizes and staples it, and writes the ZIP, its SHA-256 file and the commit to dist/releases.
-// It publishes nothing: no tag, release, upload or update feed (Scripts/publish-release.swift does). Docs/Releasing.md
-// says when to run it and what each step needs from Ryan.
+// Developer ID signing, notarizes and staples it, and writes the ZIP, its SHA-256 file, its debug symbols and the
+// commit to dist/releases. It publishes nothing: no tag, release, upload or update feed
+// (Scripts/publish-release.swift does). Docs/Releasing.md says when to run it and what each step needs from Ryan.
 //
 // The app and its helper each claim keychain-access-groups, which only a provisioning profile can authorize
 // (fahlman/Kite#16), so a Developer ID build without one wouldn't launch. The export re-signs both bundles with
@@ -64,13 +64,13 @@ func capture(_ tool: String, _ arguments: [String], includingErrors: Bool = fals
 
 func path(_ url: URL) -> String { url.path(percentEncoded: false) }
 
-/// Writes a ZIP of `app` at `destination`, the kind Apple's notary service and Finder take. ditto reports a file it
+/// Writes a ZIP of `folder` at `destination`, the kind Apple's notary service and Finder take. ditto reports a file it
 /// can't read but still exits 0, so any message from it stops the script rather than let an incomplete ZIP through.
-func makeZIP(of app: URL, at destination: URL) {
-    let result = capture("/usr/bin/ditto", ["-c", "-k", "--keepParent", path(app), path(destination)],
+func makeZIP(of folder: URL, at destination: URL) {
+    let result = capture("/usr/bin/ditto", ["-c", "-k", "--keepParent", path(folder), path(destination)],
                          includingErrors: true)
     guard result.status == 0, result.output.isEmpty else {
-        fail("Could not make a complete ZIP of \(path(app)); ditto exited with \(result.status):\n\(result.output)")
+        fail("Could not make a complete ZIP of \(path(folder)); ditto exited with \(result.status):\n\(result.output)")
     }
 }
 
@@ -327,6 +327,32 @@ func checkRelease(_ bundle: URL, executable: String, declared: String, profile: 
 checkRelease(app, executable: "Kite", declared: "Config/Kite.entitlements", profile: appProfile)
 checkRelease(helper, executable: "KiteHelper", declared: "Config/KiteHelper.entitlements", profile: helperProfile)
 
+/// The identifiers of the build in a program or in its debug symbols, one for each architecture.
+func buildUUIDs(in file: URL) -> Set<String> {
+    let result = capture("/usr/bin/xcrun", ["dwarfdump", "--uuid", path(file)])
+    guard result.status == 0 else { fail("Could not read the build's identifier in \(path(file)).") }
+    // Each line is "UUID: <identifier> (<architecture>) <file>".
+    return Set(result.output.split(separator: "\n").compactMap { line in
+        let words = line.split(separator: " ")
+        return words.count >= 2 && words[0] == "UUID:" ? String(words[1]) : nil
+    })
+}
+
+/// Stops unless `symbols` belong to the build in `program`. A crash report from a released copy can be read only with
+/// the symbols of that exact build, and building the same commit again doesn't dependably make them.
+func checkSymbols(_ symbols: URL, of program: URL) {
+    guard FileManager.default.fileExists(atPath: path(symbols)) else {
+        fail("The archive has no debug symbols for \(path(program)): \(path(symbols)) is missing.")
+    }
+    let builds = buildUUIDs(in: program)
+    guard !builds.isEmpty, buildUUIDs(in: symbols) == builds else {
+        fail("\(path(symbols)) belongs to another build than \(path(program)).")
+    }
+}
+let symbols = archive.appending(path: "dSYMs")
+checkSymbols(symbols.appending(path: "Kite.app.dSYM"), of: app.appending(path: "Contents/MacOS/Kite"))
+checkSymbols(symbols.appending(path: "KiteHelper.app.dSYM"), of: helper.appending(path: "Contents/MacOS/KiteHelper"))
+
 // Sparkle's framework and the programs in it that install updates. They arrive with ad hoc signatures, and an
 // ordinary build signs only the framework again. The export signs each one, and this checks that it did.
 let sparkle = app.appending(path: "Contents/Frameworks/Sparkle.framework")
@@ -385,10 +411,11 @@ guard assessment.status == 0, assessment.output.contains("source=Notarized Devel
     fail("Gatekeeper didn't accept \(path(app)) as notarized Developer ID software:\n\(assessment.output)")
 }
 
-/// Writes the ZIP of `app`, its SHA-256 file and the commit it was built from in a private folder beside `release`,
-/// then moves that folder to `release` in one rename that refuses to replace anything. So the files appear together or
-/// not at all, and a run that fails or is stopped leaves at most a hidden `.staging` folder, which no later run reads.
-func writeRelease(of app: URL, from revision: String, to release: URL) {
+/// Writes the ZIP of `app`, its SHA-256 file, the ZIP of its debug symbols and the commit it was built from in a
+/// private folder beside `release`, then moves that folder to `release` in one rename that refuses to replace anything.
+/// So the files appear together or not at all, and a run that fails or is stopped leaves at most a hidden `.staging`
+/// folder, which no later run reads.
+func writeRelease(of app: URL, symbols: URL, from revision: String, to release: URL) {
     let folder = release.deletingLastPathComponent()
     do { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) } catch {
         fail("Could not create \(path(folder)): \(error.localizedDescription)")
@@ -400,6 +427,7 @@ func writeRelease(of app: URL, from revision: String, to release: URL) {
     }
     let zip = staging.appending(path: "\(release.lastPathComponent).zip")
     makeZIP(of: app, at: zip)
+    makeZIP(of: symbols, at: staging.appending(path: "\(release.lastPathComponent)-dSYMs.zip"))
     let checksum = staging.appending(path: "\(zip.lastPathComponent).sha256")
     do {
         let digest = SHA256.hash(data: try Data(contentsOf: zip, options: .mappedIfSafe))
@@ -419,12 +447,12 @@ func writeRelease(of app: URL, from revision: String, to release: URL) {
             """)
     }
 }
-writeRelease(of: app, from: revision, to: release)
+writeRelease(of: app, symbols: symbols, from: revision, to: release)
 say("""
     Kite \(version) (build \(buildNumber)) from \(revision): Developer ID signed, notarized and stapled.
     Certificate: \(approved.identity), the approved one
     Profiles: \(approved.appProfile) for the app and \(approved.helperProfile) for its helper
     App: \(path(app))
-    ZIP, SHA-256 and commit: \(path(release))
+    ZIP, SHA-256, debug symbols and commit: \(path(release))
     Nothing was published.
     """)

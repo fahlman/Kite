@@ -305,7 +305,7 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
     Dock icon, badge or notification.
 - These follow the shared Sparkle standard,
   [AgentGuidelines#85](https://github.com/fahlman/AgentGuidelines/pull/85), as it
-  stood at `3e8d3db`. It isn't merged yet, so compare them with its final text.
+  stood at `6cf0ae3`. It isn't merged yet, so compare them with its final text.
 - Every install is the person's choice (`SUAllowsAutomaticUpdates` is off).
 - **Network access:** Kite looks for updates and downloads them itself, with the
   outgoing network access it already had for DNS updates
@@ -328,6 +328,11 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
   (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`), so a change to the
   website alone can't alter what installed copies are told. That's stricter than
   the shared standard, which leaves it to each app.
+  - Sparkle has one limit to that, on purpose, so that a lost key doesn't strand
+    anyone. A copy that has found only wrongly signed feeds for 20 days reads one
+    anyway, without its notes and links. The update itself still has to be signed
+    with Kite's key or Ryan's Developer ID. Kite keeps that default
+    (`SUSignedFeedFailureExpirationInterval`).
 
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
 dedicated Settings scene. Kite is one menu-bar-only app, as SwiftGuard is
@@ -658,9 +663,9 @@ him.
 - **Xcode 27.3,** at `/Applications/Xcode.app` and selected with
   `xcode-select`.
   - It provides the macOS 27.3 SDK and `xcodebuild`, `swift`, `lldb` and `git`
-    (Apple Git), and for releases `notarytool`, `stapler` and `lipo`. The
-    commands and scripts start them through the `/usr/bin` commands or `xcrun`,
-    which pass to the selected Xcode.
+    (Apple Git), and for releases `notarytool`, `stapler`, `lipo` and
+    `dwarfdump`. The commands and scripts start them through the `/usr/bin`
+    commands or `xcrun`, which pass to the selected Xcode.
   - To recover: reinstall Xcode 27.3 from Apple, then run
     `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
 - **macOS:** `log`, `sw_vers`, `hiutil`, `env`, `xcode-select` and `xcrun`, all
