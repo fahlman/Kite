@@ -59,6 +59,9 @@
         }
       }
     },
+    "A new version of Kite is available" : {
+
+    },
     "A secure connection could not be completed. Check your internet connection." : {
 
     },
@@ -137,6 +140,9 @@
         }
       }
     },
+    "Check for updates automatically" : {
+
+    },
     "Check for Updates…" : {
 
     },
@@ -188,6 +194,9 @@
           }
         }
       }
+    },
+    "Click to choose when to install version %@." : {
+
     },
     "Cloudflare" : {
       "localizations" : {
@@ -433,6 +442,9 @@
       }
     },
     "Look for a new version of Kite" : {
+
+    },
+    "Look for a new version of Kite once a day." : {
 
     },
     "macOS can’t tell whether Kite opens at login." : {
@@ -733,9 +745,6 @@
           }
         }
       }
-    },
-    "Update Kite…" : {
-
     },
     "Update on" : {
       "localizations" : {
