@@ -40,7 +40,8 @@ extension ConfigurationProblem {
         case .zoneID: "Enter the 32-character Cloudflare zone ID."
         case .dnsName: "Enter an exact DNS name."
         case .fullDNSName: "Enter a valid full DNS name, such as home.example.com."
-        case .limits: "Use an interval from 60 to 86,400 seconds and at most 100 records."
+        // Written as the interval's field reads it, which follows the region, not the language.
+        case .limits: "Use an interval from 60 to \(86_400.formatted()) seconds and at most 100 records."
         case .duplicateRecord: "Each zone, name and record type can appear only once."
         case .noNetworkChosen: "Choose an identifiable network before restricting updates."
         case .tokenFormat: "Paste a single API token without spaces."
