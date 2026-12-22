@@ -1,19 +1,30 @@
 import SwiftUI
 import KiteCore
+import KiteEngine
 
 struct SettingsView: View {
     @Bindable var model: AppModel
     var loginItem: LoginItem
     var updater: AppUpdater
+    /// The Updates tab's unsaved changes. The window keeps them, because the tab appears anew each time
+    /// someone comes back to it from another.
+    @State private var edits = UpdateEdits(Configuration())
     var body: some View {
         TabView {
             CloudflareSettings(model: model).tabItem { Label("Cloudflare", systemImage: "key") }
             RecordsSettings(model: model).tabItem { Label("DNS Records", systemImage: "list.bullet.rectangle") }
-            UpdateSettings(model: model, loginItem: loginItem, updater: updater).tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
+            UpdateSettings(model: model, loginItem: loginItem, updater: updater, edits: $edits).tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
             DiagnosticsSettings(model: model).tabItem { Label("Diagnostics", systemImage: "waveform.path.ecg") }
         }
         .padding(16).frame(width: 640, height: 520)
         .disabled(model.isSaving || !model.ready)
+        .onAppear { edits = UpdateEdits(model.configuration) }
+        // Unsaved changes give way only when the settings they're about have changed, not when a record
+        // or a token was saved.
+        .onChange(of: model.configuration) { old, new in
+            let saved = UpdateEdits(new)
+            if UpdateEdits(old) != saved { edits = saved }
+        }
         .alert("Kite", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: { if let message = model.errorMessage { Text(message) } }

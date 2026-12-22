@@ -7,10 +7,7 @@ struct UpdateSettings: View {
     var loginItem: LoginItem
     var updater: AppUpdater
     @Environment(\.scenePhase) private var scenePhase
-    @State private var draft = Configuration()
-    /// The check interval as typed. Save Changes reads it, so Command-S saves it without Return or Tab.
-    @State private var interval = ""
-    @State private var restrict = false
+    @Binding var edits: UpdateEdits
     var body: some View {
         Form {
             // Apply at once, outside Save Changes: macOS and Sparkle keep these settings, not the
@@ -53,45 +50,44 @@ struct UpdateSettings: View {
                 }
             }
             Section("Schedule") {
-                TextField("Check interval (seconds)", text: $interval)
-                Toggle("Keep updating when Kite is closed", isOn: $draft.backgroundUpdatesRequested)
+                TextField("Check interval (seconds)", text: $edits.interval)
+                Toggle("Keep updating when Kite is closed", isOn: $edits.backgroundUpdatesRequested)
                 Text(model.helperMessage).font(.callout).foregroundStyle(.secondary)
                 if model.registration == .requiresApproval {
                     Button("Open Login Items Settings") { model.openLoginItems() }
                 }
             }
             Section("Connection") {
-                Picker("Update on", selection: $restrict) {
+                Picker("Update on", selection: $edits.restrictsNetwork) {
                     Text("Follow current connection").tag(false)
                     Text("Designated network only").tag(true)
                 }
-                if restrict {
-                    if case .designated(let binding) = draft.networkPolicy {
+                if edits.restrictsNetwork {
+                    if let network = edits.network {
                         LabeledContent("Designated network") {
-                            Text(binding.kind.name)
+                            Text(network.kind.name)
                         }
                     } else { Text("Choose your current network before saving.").foregroundStyle(.secondary) }
                     Button("Use Current Network") {
                         Task {
                             guard let binding = await model.identifyNetwork() else { return }
-                            draft.networkPolicy = .designated(binding)
+                            edits.network = binding
                             announce(binding.kind.name)
                         }
                     }
                 }
             }
             Section("Preview") {
-                Toggle("Dry run — preview changes without updating DNS", isOn: $draft.dryRun)
+                Toggle("Dry run — preview changes without updating DNS", isOn: $edits.dryRun)
             }
             HStack {
                 Spacer()
                 Button("Save Changes") {
-                    if !restrict { draft.networkPolicy = .followCurrent }
-                    if restrict, case .followCurrent = draft.networkPolicy { model.errorMessage = "Choose an identifiable network first."; return }
-                    // Anything but a number counts as 0, which the save refuses, naming the limits.
-                    draft.updateIntervalSeconds = Int(typed: interval) ?? 0
+                    guard let settings = edits.applied(to: model.configuration) else { model.errorMessage = "Choose an identifiable network first."; return }
                     Task {
-                        guard await model.save(draft) else { return }
+                        guard await model.save(settings) else { return }
+                        // Shows what was saved, such as the interval with the region's separators.
+                        edits = UpdateEdits(model.configuration)
                         // The line under the switch says these too, but this answers the click.
                         if model.helperRefused { model.errorMessage = model.helperMessage }
                         else if model.registration == .requiresApproval { announce(model.helperMessage) }
@@ -101,19 +97,8 @@ struct UpdateSettings: View {
             }
         }.formStyle(.grouped)
         .settingsHelp(.updates)
-        .onAppear { reset(); loginItem.refresh() }
-        // A new revision alone changes nothing on this tab. Until the first save, every reading of
-        // the settings brings one, and so does saving a token.
-        .onChange(of: model.configuration) { old, new in
-            var old = old; old.revision = new.revision
-            if old != new { reset() }
-        }
+        .onAppear { loginItem.refresh() }
         // Someone may have changed Open at Login in System Settings meanwhile.
         .onChange(of: scenePhase) { _, phase in if phase == .active { loginItem.refresh() } }
-    }
-    private func reset() {
-        draft = model.configuration
-        interval = draft.updateIntervalSeconds.formatted()
-        if case .designated = draft.networkPolicy { restrict = true } else { restrict = false }
     }
 }
