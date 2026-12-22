@@ -44,11 +44,9 @@ helper performs scheduled updates while the UI app is closed.
 - Approved source repository: **`fahlman/Kite`**, created during bootstrap as
   `fahlman/DDNS` and renamed on 2026-12-09. The primary local checkout is
   `/Users/ryan/Developer/Kite`.
-  Keep source/history there. A separate public download repository for packaged
-  apps and public release material was proposed to keep downloads reachable
-  while source access was restricted. Ryan will decide whether downloads need a
-  separate repository and, if so, its name; the proposal was
-  `fahlman/Kite-Releases`.
+  Keep source, history and downloads there. On 2026-12-21 Ryan chose its own
+  Releases page for downloads, so there's no separate download repository
+  ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16), question 2).
 - Approved app bundle identifier: **`com.fahlsing.DDNS`**. The display name does
   not need to match it. Keep this technical identity stable across branding
   changes; internal Xcode project, module, target, and scheme names may also be
@@ -87,8 +85,7 @@ menu bar and the panel's header show a kite: a custom symbol in
 on 2026-12-14 (fahlman/Kite#6). While a check runs, the menu bar shows circling
 arrows instead.
 The name does not change the approved `com.fahlsing.DDNS` bundle identifier.
-If Ryan chooses a separate download repository, confirm its name before
-creating it. Issue fahlman/Kite#3 records the naming decisions; its earlier
+Issue fahlman/Kite#3 records the naming decisions; its earlier
 Aerostat checks do not establish availability of Kite. The official name search
 remains before-public-release work.
 
@@ -205,7 +202,6 @@ Both executable targets use App Sandbox, outgoing network access, the App
 Group, and shared Keychain access. Neither requests location access: the
 designated-network match doesn't use the Wi-Fi name, which macOS shows only to
 a process with Location permission, and the helper can't get that permission.
-No separate download repository has been created.
 
 Module responsibilities:
 
@@ -263,11 +259,15 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
   the pin moves.
 - It's off. `AppUpdater` starts Sparkle only when `Config/Kite.xcconfig` gives
   both a feed address and a public key, and `Config/Kite-Info.plist` turns on
-  Sparkle's launcher service. The feed and the key aren't there yet. The address
-  waits for Ryan's answer on #16. He approved the key on 2026-12-21, to be made
-  once this feature is ready ([how](Docs/Releasing.md#kites-update-key)).
-  They're set for Release builds only, so a development copy never updates
-  itself. While it's off, Kite shows nothing about new versions.
+  Sparkle's launcher service. The key isn't there yet: Ryan approved it on
+  2026-12-21, to be made once this feature is ready
+  ([how](Docs/Releasing.md#kites-update-key)). Both are set for Release builds
+  only, so a development copy never updates itself. While it's off, Kite shows
+  nothing about new versions.
+- The feed's address is `https://ryan.fahlsing.com/updates/kite/appcast.xml`,
+  Ryan's choice of 2026-12-21 (#16, question 3). Never change it after the first
+  release: installed copies keep asking there. The downloads it lists are on
+  this repository's Releases page.
 - Once it's on, the panel has **Check for App Updates…** between **Settings…**
   and **Quit Kite**, and Kite looks for a new version once a day
   (`SUEnableAutomaticChecks`). When it finds one, that row becomes
@@ -388,9 +388,9 @@ app wrapper so it can carry the profile required for shared Keychain access; its
 LaunchAgent still uses SMAppService. The public display name, Kite, doesn't
 need to match these identifiers.
 
-One decision remains in the plan: whether downloads need a separate public
-repository (proposed `fahlman/Kite-Releases`). It is independent of approved
-app identity `com.fahlsing.DDNS` and source destination `fahlman/Kite`.
+Ryan chose where downloads live, the first version number and the signing
+certificate on 2026-12-21 (`Docs/Releasing.md`). What's still his is in
+[the release plan](https://github.com/fahlman/Kite/issues/16#issuecomment-7795519471).
 
 The plan now defines native persistence, scheduler ownership and transitions,
 runtime-health reporting, bounded retries and intervals, both network policies
@@ -405,8 +405,8 @@ during implementation; a plan is not test evidence.
 Kite has one distribution build, released through GitHub. Validate its
 signing/provisioning, helper lifecycle, shared storage, and Keychain access.
 It uses Developer ID signing, hardened runtime, and notarization, with public
-GitHub releases. Ryan will decide whether those releases live in a separate
-download repository. Installed copies will update through Sparkle, tracked in
+releases on this repository's own page. Installed copies will update through
+Sparkle, tracked in
 [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). The packaging
 command is in `Docs/Releasing.md`. Publishing commands remain pending
 distribution acceptance and publication approval.
@@ -554,10 +554,12 @@ moves that pin, also run KiteEngine's `swift test` at the pinned commit (see its
     `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
   - It publishes nothing.
   - It refuses a build that couldn't update itself, for want of a feed address
-    or a key.
+    or a key. The key is still missing.
   - `Docs/Releasing.md` says what it checks and what it needs from Ryan.
-  - The first run waits for his choice of certificate and for the two profiles
-    (#16's questions 8 and 9). It needs a Mac time booked with the manager.
+  - It signs with the certificate Ryan has now, his choice of 2026-12-21, which
+    expires on 2027-02-01. The first run waits for the two profiles (#16's
+    question 9) and the notarization login. It needs a Mac time booked with the
+    manager.
   - On 2026-12-21 Ryan approved signing and notarizing his apps without asking
     him each time. That covers no new certificate, profile or credential, and
     only he types a password. No real run has tested either yet.
@@ -579,8 +581,11 @@ As of 2026-12-21, nothing publishes a Kite release on its own. The repository
 has no GitHub workflow, and none of its scripts creates a tag, a release or an
 update feed.
 
-- **The only path:** a person with write access creating a tag or a release on
-  GitHub by hand. Agents never do that.
+- **The only path today:** a person with write access creating a tag or a release
+  on GitHub by hand. Agents never do that.
+- **A second path, once a signed release exists:** the update feed on
+  ryan.fahlsing.com. Publishing a change to it there offers the version it lists
+  to every installed copy, so it needs the same approval as the release.
 - **The switch:** publishing will go through one script that reads a release
   hold switch before each write
   ([AgentGuidelines#56](https://github.com/fahlman/AgentGuidelines/pull/56)).

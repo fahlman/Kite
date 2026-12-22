@@ -10,6 +10,17 @@ signing and notarizing his apps without asking him each time. That covers the
 certificates, profiles and credentials he already has. It doesn't cover making
 new ones, or publishing.
 
+He also answered these questions of the plan that day. None of them approves a
+release:
+
+- **Downloads** (question 2) are on this repository's own Releases page.
+- **The update feed** (question 3) is on his website, at
+  `https://ryan.fahlsing.com/updates/kite/appcast.xml`.
+- **The first release** (question 4) is Kite 0.1.1.
+- **KiteEngine 0.1.0** (question 5) is released first. He's still asked before
+  that happens.
+- **The certificate** (question 8) is the Developer ID certificate he has now.
+
 This file covers packaging only, and packaging publishes nothing. Publishing a
 tag, a GitHub release or an update feed comes later, through its own script.
 That script reads a release hold switch before each write, as the shared
@@ -31,16 +42,21 @@ release rules require.
     [#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7920040448).
 - **An update feed and its public key,** in `Config/Kite.xcconfig`. A copy
   released without them could never update itself, so the script refuses to
-  package one. The feed's address is the plan's question 3. The key is approved
-  but not made ([Kite's update key](#kites-update-key)).
+  package one. The feed's address is set. It can't change after the first
+  release, because installed copies keep asking there. The key is approved but
+  not made ([Kite's update key](#kites-update-key)).
 - **From Ryan** (the plan's questions 8 and 9):
-  - **The certificate:** a Developer ID Application certificate for team
-    `PUT2KYMV2W`, in his login keychain. The current one expires on
-    2027-02-01, and nothing can be signed after that without a new one, which
-    only he can make. So before the first run he's asked to make a new one,
-    and question 8 asks him which certificate signs Kite. Once he has chosen,
-    a run needs no further approval. The certificate's SHA-1 hash goes on the
-    command line.
+  - **The certificate:** the Developer ID Application certificate for team
+    `PUT2KYMV2W` that's in his login keychain. He chose it on 2026-12-21, so a
+    run needs no further approval. Its SHA-1 hash goes on the command line.
+    - It expires on 2027-02-01. Copies signed before then still install and
+      open afterwards, because
+      [Apple's rules](https://developer.apple.com/support/developer-id/) look at
+      the certificate's date when a copy was signed, and the profiles last 18
+      years.
+    - Nothing can be signed with it after that. A later version, updates
+      included, needs a new certificate and two new profiles, which only he can
+      make. So does the first release, if it isn't signed by then.
   - **The two Developer ID profiles,** made before the first run. He makes them
     on the Apple Developer website, one for each bundle identifier, choosing
     that certificate alone, and opens each one so Xcode installs it. Their
@@ -161,16 +177,23 @@ Kite pins:
 
 - **The update feed and its key.** Sparkle is built in but off (**App updates**
   in [REPO_AGENTS.md](../REPO_AGENTS.md)). It still needs:
-  - the feed's address (#16, question 3);
   - [Kite's update key](#kites-update-key);
   - a look at the panel's app-update row and Sparkle's windows on screen, which
-    needs both of those;
+    needs that key;
   - a signed feed (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`),
     which comes with the publish script, since that script writes the feed;
   - Kite Help's privacy page and the README, which say what Kite contacts, to
-    add where it looks for new versions.
+    add ryan.fahlsing.com, where it looks for new versions, and GitHub, where it
+    downloads them.
 - **The publish script,** with the release hold switch it reads before each
-  write.
+  write. The feed is on Ryan's website, so each release also needs a change
+  there, made and reviewed in the website's own project:
+  - The GitHub release comes first. The feed's entry gives the ZIP's address in
+    that release, so an entry published earlier would offer a download that
+    isn't there.
+  - Publishing the website change is what offers the update to installed copies.
+    It waits for Ryan's approval of that release.
+  - Then check that the feed and the ZIP it lists download without a sign-in.
 - **The tags and their ruleset.**
   - Kite's tags are annotated `X.Y.Z` tags with no `v`, like KiteEngine's
     planned `0.1.0`. Each stays on the commit it was made on.
