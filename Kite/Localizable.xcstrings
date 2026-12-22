@@ -5205,13 +5205,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOSでバックグラウンド更新をオンにできませんでした。Kiteが開いている間、更新されます。"
+            "value" : "macOSでバックグラウンド更新を有効にできませんでした。Kiteが開いている間、更新されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS에서 백그라운드 업데이트를 켤 수 없습니다. Kite가 열려 있는 동안 업데이트됩니다."
+            "value" : "macOS에서 백그라운드 업데이트를 활성화할 수 없습니다. Kite가 열려 있는 동안 업데이트됩니다."
           }
         },
         "nl" : {
@@ -5235,13 +5235,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS无法打开后台更新。Kite打开时会进行更新。"
+            "value" : "macOS无法启用后台更新。Kite打开时会进行更新。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS無法開啟背景更新。Kite打開時會進行更新。"
+            "value" : "macOS無法啟用背景更新。Kite打開時會進行更新。"
           }
         }
       }
