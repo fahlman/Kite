@@ -23,7 +23,9 @@ import KiteCore
             "Diagnostics", "Waiting until", "Already matches", "Updated", "Would update",
             "Confirmed after reconnecting", "Refresh Status", "Check Now", "Show observed public addresses",
         ],
-        "privacy.html": ["Diagnostics"],
+        "privacy.html": [
+            "Diagnostics", "Updates", "Keep updating when Kite is closed", "Save Changes", "Remove…",
+        ],
     ]
     /// Labels that a page explains under a heading with the same words.
     private static let headingsFromTheApp = ["diagnostics.html": ["Saved results are historical"]]
