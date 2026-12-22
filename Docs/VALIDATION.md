@@ -1548,3 +1548,76 @@ change moves the pin. KiteEngine's session ran it at `ac1fec3` itself on
 `swift build` and `swift test` exited 0, and 58 tests in 8 suites passed. It
 used Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`)
 ([record](https://github.com/fahlman/KiteEngine/issues/13#issuecomment-7922135916)).
+
+## Findings of the review of #2 — 2026-12-22
+
+Work item: [fahlman/Kite#2](https://github.com/fahlman/Kite/pull/2)'s
+independent review, fahlman/Kite#27 (Claude-F16) and fahlman/Kite#9
+(Claude-F8). Owner: Claude. Branch: `claude/native-app-review`, on #23's
+`claude/xcode-27-3`. Evidence:
+`~/.claude-agent-work/evidence/Kite/2/native-app-review/`.
+
+- `9afb89c` saves through `SharedStore.replaceConfiguration(with:)`, which
+  refuses to replace settings or a status it can't read, and keeps Settings
+  disabled until the saved settings load.
+- `155bbef` tests a saved token by reading the saved records, so account API
+  tokens pass too.
+- `506aa3c` says in Kite Help that the test needs a saved record.
+
+Everything ran on `506aa3c7f053c8342f1dd432b2421be2e5848844`, clean and
+committed, with Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`).
+
+- **Fast check,** run `claude-kite-16-sparkle-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950294633),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950313505)), in a new derived-data
+  folder. Build 12:10:00–12:10:13 UTC, exit 0, with no compiler warnings.
+  Tests 12:10:13–12:10:16 UTC, exit 0: 5 tests in 2 suites passed.
+- **Fault patch,** run `claude-kite-rest-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7951104488),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7951236047)), 12:36:49–12:36:54 UTC.
+  Without the two reads in `replaceConfiguration(with:)`,
+  `settingsThatCannotBeReadAreKept` and
+  `goodSettingsAreKeptWhenTheStatusCannotBeRead` failed on their expectations,
+  8 issues in all. The tree was clean again afterwards.
+- **Help page:** the built app's `cloudflare.html` is the source page, and its
+  text was read there.
+- **String Catalog export,** in `claude-kite-rest-1` too, on
+  `claude/app-audit-fixes` at `79755f1`, which contains this branch: exit 0, and
+  the exported texts match its catalog. This branch's one new text is among
+  them. So are all its others, except two that the upper branch rewords.
+
+Not run: Settings with settings it can't load, on screen, and a real account
+API token. No test covers the token test itself, because it needs Cloudflare
+and the Keychain.
+
+## Packaging script — 2026-12-22
+
+Work item: [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16), in
+[fahlman/Kite#26](https://github.com/fahlman/Kite/pull/26). Owner: Claude.
+Branch: `claude/release-script`. Evidence:
+`~/.claude-agent-work/evidence/Kite/16/release-script/focused-3/`.
+
+Run `claude-kite-16-sparkle-1`
+([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950294633),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950313505)), 12:09:59–12:10:10 UTC, on
+`6597f7998e2b0749a124d2cb7b115932ad0fd278`, clean and committed, with Xcode
+27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`): **61 of 61 focused
+checks passed.** They type-check the script and run its own functions, copied
+line for line, with made-up input:
+
+- the command line, 23 forms of it. The script itself ran only with arguments it
+  refuses, and with `--help`;
+- the approved certificate, the two profiles and the export's settings (Codex's
+  C1);
+- the clone it builds from, which leaves ignored and later files out (F1);
+- the finished files, which appear together or not at all and never replace
+  anything (C2);
+- the renamed scripts and the pass-through in `script/`.
+
+The app's code is the branch below, whose build and tests are in the section
+above.
+
+**Still unverified:** a real export, signing, notarization and stapling. The
+script has never run with valid arguments. That waits for the two profiles, a
+notarization login and a booked session.
