@@ -5175,6 +5175,77 @@
         }
       }
     },
+    "macOS couldn’t turn on background updates. Updates run while Kite is open." : {
+      "comment" : "Shown when macOS refuses to run Kite's background helper. Both updates are of DNS.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS konnte die Aktualisierung im Hintergrund nicht aktivieren. Es wird aktualisiert, solange Kite geöffnet ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no ha podido activar las actualizaciones en segundo plano. Las actualizaciones se realizan mientras Kite está abierto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS n’a pas pu activer les mises à jour en arrière-plan. Les mises à jour s’effectuent lorsque Kite est ouvert."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non ha potuto attivare gli aggiornamenti in background. Gli aggiornamenti avvengono mentre Kite è aperto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSでバックグラウンド更新をオンにできませんでした。Kiteが開いている間、更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS에서 백그라운드 업데이트를 켤 수 없습니다. Kite가 열려 있는 동안 업데이트됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS kon het bijwerken op de achtergrond niet inschakelen. Er wordt bijgewerkt zolang Kite openstaat."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS não conseguiu ativar as atualizações em segundo plano. As atualizações ocorrem enquanto o Kite está aberto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS не удалось включить обновления в фоновом режиме. Обновления выполняются, пока приложение Kite открыто."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS无法打开后台更新。Kite打开时会进行更新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS無法開啟背景更新。Kite打開時會進行更新。"
+          }
+        }
+      }
+    },
     "More than one matching DNS record exists. Choose an unambiguous record." : {
       "localizations" : {
         "de" : {
