@@ -21,11 +21,12 @@ import KiteCore
         ],
         "diagnostics.html": [
             "Diagnostics", "Waiting until", "Already matches", "Updated", "Would update",
-            "Confirmed after reconnecting",
-            "Saved results are historical", "Refresh Status", "Check Now", "Show observed public addresses",
+            "Confirmed after reconnecting", "Refresh Status", "Check Now", "Show observed public addresses",
         ],
         "privacy.html": ["Diagnostics"],
     ]
+    /// Labels that a page explains under a heading with the same words.
+    private static let headingsFromTheApp = ["diagnostics.html": ["Saved results are historical"]]
 
     @Test func theAppNamesItsBook() throws {
         let app = try ConfigFolder.propertyList("Kite-Info.plist")
@@ -94,8 +95,12 @@ import KiteCore
             for (name, text) in try Self.pages(in: language) {
                 for key in Self.wordsFromTheApp[name] ?? [] {
                     let words = try Self.name(from: catalog.text(key, in: language))
-                    #expect(Self.withoutSpaces(text).contains(Self.withoutSpaces(words)),
-                            "\(language) \(name) doesn't say “\(words)”")
+                    #expect(Self.page(text, names: words, in: language), "\(language) \(name) doesn't name “\(words)”")
+                }
+                for key in Self.headingsFromTheApp[name] ?? [] {
+                    let words = try catalog.text(key, in: language)
+                    #expect(Self.withoutSpaces(text).contains("<h2>\(Self.withoutSpaces(words))</h2>"),
+                            "\(language) \(name) has no heading “\(words)”")
                 }
             }
         }
@@ -114,6 +119,16 @@ import KiteCore
 
     private static func links(in page: String) -> [String] {
         page.matches(of: /href="([^"]+)"/).map { String($0.output.1) }
+    }
+
+    /// Whether a page names a control with these words. Translated pages put a name in quotation
+    /// marks or make it a link, so the same word in a sentence or a heading doesn't count. English
+    /// pages have no marks to look for.
+    private static func page(_ text: String, names words: String, in language: String) -> Bool {
+        let text = withoutSpaces(text), words = withoutSpaces(words)
+        guard language != "en" else { return text.contains(words) }
+        let marks = [("„", "“"), ("“", "”"), ("«", "»"), ("‘", "’"), ("「", "」"), (">", "</a>")]
+        return marks.contains { opening, closing in text.contains(opening + words + closing) }
     }
 
     /// What Help calls a control: its label without the dots that say it asks for more, and

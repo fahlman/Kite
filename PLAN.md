@@ -358,7 +358,7 @@ Ryan decided both for all his apps on 2026-12-21.
   that the profile lists ([Languages](REPO_AGENTS.md#languages)). macOS picks one
   from the Mac's language settings, and someone can choose another for Kite in
   System Settings, so Kite has no language setting either. Sparkle's windows come
-  with Sparkle's own translations.
+  with Sparkle's own translations, which leave some rarer messages in English.
 
 ## App updates
 

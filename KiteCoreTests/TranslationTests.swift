@@ -101,8 +101,9 @@ enum Translations {
         }
     }
 
-    /// Which of the text's arguments it shows: `%@` and `%lld` take them in order, `%2$lld` takes
-    /// the second, and `%#@name@` the one its substitution counts.
+    /// Which of the text's arguments it shows: `%@` and `%lld` take them in order, and `%2$lld` takes
+    /// the second. `%#@name@` stands for words that its substitution picks by an argument. It shows
+    /// that argument only if all its forms do.
     private static func arguments(
         in text: String, _ substitutions: [String: Translations.Substitution]
     ) -> Set<Int> {
@@ -110,8 +111,14 @@ enum Translations {
         var found: Set<Int> = []
         for match in text.matches(of: /%(?:(\d+)\$)?(?:@|lld|#@(\w+)@)/) {
             if let name = match.output.2 {
-                // 0 is no argument, so a name without a substitution fails the comparison.
-                found.insert(substitutions[String(name)]?.argNum ?? 0)
+                guard let counted = substitutions[String(name)] else {
+                    // No argument has this number, so a name without a substitution fails the comparison.
+                    found.insert(0)
+                    continue
+                }
+                if counted.variations.plural.values.allSatisfy({ $0.stringUnit.value.contains("%arg") }) {
+                    found.insert(counted.argNum)
+                }
             } else if let number = match.output.1.flatMap({ Int($0) }) {
                 found.insert(number)
             } else {
