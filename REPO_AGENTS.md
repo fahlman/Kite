@@ -340,7 +340,8 @@ localization support in applicable features. A result that appears as text in a
 window also goes to `announce(_:)` (`Kite/Views/Announcement.swift`), so
 VoiceOver says it. So does a save that worked. Alerts speak for themselves. A
 field for a number holds text, read when it's saved, because one bound to the
-number may miss what was typed until Return or Tab.
+number keeps the old number when the text isn't one, and drops decimals, without
+a word.
 
 Settings holds settings and status. Explanations, including privacy, belong in
 Kite Help, an Apple Help Book that Tips shows. The panel, each Settings tab
