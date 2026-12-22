@@ -1621,3 +1621,39 @@ above.
 **Still unverified:** a real export, signing, notarization and stapling. The
 script has never run with valid arguments. That waits for the two profiles, a
 notarization login and a booked session.
+
+## App updates with Sparkle — 2026-12-22
+
+Work item: [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16).
+Owner: Claude. Branch: `claude/sparkle-updates`, on `claude/release-script`.
+Evidence: `~/.claude-agent-work/evidence/Kite/16/sparkle/`.
+
+Everything ran on `fbc63dc90d1a2d0fd8d3aff12de77f26f4220ec4`, clean and
+committed, with Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3
+(`26C62`), Sparkle 2.11.0 at `bef2743` and KiteEngine at `ac1fec3`.
+
+- **Fast check,** run `claude-kite-16-sparkle-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950294633),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950313505)), in a new derived-data
+  folder. Build 12:10:16–12:10:29 UTC, exit 0, with no compiler warnings.
+  Tests 12:10:29–12:10:32 UTC, exit 0: 16 tests in 4 suites passed.
+- **Fault patches,** run `claude-kite-rest-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7951104488),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7951236047)), 12:36:54–12:36:59 UTC.
+  Seven faults, in when Kite may update itself, its entitlements and build
+  number, and when the helper is registered again. Ten tests failed on their
+  expectations, 23 issues in all, and the tree was clean again afterwards.
+- **Packaging script,** on the same head with the Debug app above. In
+  `claude-kite-rest-1`, 73 of 75 focused checks passed. Both failures were the
+  checklist's: it expected another message for an unsigned file, which the
+  script did refuse, and it read a ZIP's list with `grep -q`, which stops at
+  the match, so `unzip` sometimes ends with SIGPIPE (2 of 360 tries). The
+  release files were right, and the checklist is corrected.
+- **String Catalog export,** in `claude-kite-rest-1` too, on
+  `claude/app-audit-fixes` at `79755f1`, which contains this branch: exit 0, and
+  the exported texts match its catalog. This branch's five new texts are among
+  them.
+
+**Unverified:** Kite wasn't launched. The update row, the switch, the Dock icon,
+the notification and Sparkle's own windows can't be seen until an update key
+exists. A real update and the helper's renewal after one need a signed release.
