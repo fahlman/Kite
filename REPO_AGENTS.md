@@ -401,4 +401,5 @@ taken back: check the commit before pushing one.
   `announce(_:)` (`Kite/Views/Announcement.swift`), so VoiceOver says it. So does
   a save that worked. Alerts speak for themselves.
 - **Number fields** hold text, read when it's saved, because a field bound to the
-  number may miss what was typed until Return or Tab.
+  number keeps the old number when the text isn't one, and drops decimals,
+  without a word.
