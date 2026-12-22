@@ -4,7 +4,7 @@ import KiteCore
 
 /// What the check interval's field makes of what was typed.
 @Suite struct TypedNumberTests {
-    @Test(arguments: [("600", "en_US", 600), (" 600 ", "en_US", 600), ("86400", "en_US", 86400), ("86400", "de_DE", 86400), ("86 400", "fr_FR", 86400)])
+    @Test(arguments: [("600", "en_US", 600), (" 600 ", "en_US", 600), ("86400", "en_US", 86400), ("86400", "de_DE", 86400), ("86 400", "fr_FR", 86400), ("８６４００", "ja_JP", 86400)])
     func aNumberIsReadAsTyped(_ text: String, _ region: String, _ number: Int) {
         #expect(Int(typed: text, locale: Locale(identifier: region)) == number)
     }
@@ -26,6 +26,7 @@ import KiteCore
     @Test(arguments: [
         ("600.5", "en_US"), ("600,5", "en_US"), ("86.400", "en_US"), ("60.000", "en_US"),
         ("86,400", "en_DE"), ("60,000", "de_DE"), ("86.400", "es_MX"), ("86.400", "de_CH"), ("86.400", "fr_FR"),
+        ("86．400", "ja_JP"),
     ])
     func aNumberIsNeverCutShort(_ text: String, _ region: String) {
         #expect(Int(typed: text, locale: Locale(identifier: region)) == nil)
