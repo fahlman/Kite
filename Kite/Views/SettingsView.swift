@@ -48,8 +48,8 @@ private struct CloudflareSettings: View {
                 HStack {
                     Button(model.tokenPresent ? "Replace Token" : "Save Token") {
                         let value = token.trimmingCharacters(in: .whitespacesAndNewlines)
-                        token = ""
-                        Task { await model.save(model.configuration, token: value) }
+                        // Cloudflare shows a token only once, so it stays here if it couldn't be saved.
+                        Task { if await model.save(model.configuration, token: value) { token = "" } }
                     }.disabled(token.isEmpty)
                     Button("Test Saved Token") {
                         Task {

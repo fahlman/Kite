@@ -68,6 +68,12 @@ import KiteEngine
         #expect(try settings.saving(edited).records.map(\.name) == ["c.example.com", "b.example.com"])
     }
 
+    /// It's refused before Keychain is asked for anything.
+    @Test(arguments: ["", "two words", "line\nbreak", String(repeating: "a", count: 4097)])
+    func aTokenThatCannotBeOneIsRefused(token: String) {
+        #expect(throws: DDNSError.invalidConfiguration(.tokenFormat)) { try CredentialStore().replace(token) }
+    }
+
     /// The record sheet shows these reasons and stays open.
     @Test func aRecordThatCannotBeSavedIsRefused() throws {
         let settings = try Configuration().saving(Self.record("a.example.com"))

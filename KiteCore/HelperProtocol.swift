@@ -9,6 +9,15 @@ public struct HelperRequest: Codable, Sendable {
     public var command: Command
     public var revision: UUID?
     public init(_ command: Command, revision: UUID? = nil) { id = UUID(); self.command = command; self.revision = revision }
+
+    /// Whether the helper does this, when the settings it reads have `revision`, or nil if it can't
+    /// read them. It checks and reloads only for the settings the app meant.
+    public func isAccepted(revision: UUID?) -> Bool {
+        switch command {
+        case .status, .cancel: true
+        case .check, .reload: revision != nil && self.revision == revision
+        }
+    }
 }
 
 public struct HelperReply: Codable, Sendable {
@@ -21,6 +30,10 @@ public struct HelperReply: Codable, Sendable {
         self.id = id; self.accepted = accepted; self.revision = revision; self.status = status
         self.credentialAvailable = credentialAvailable
     }
+
+    /// Why the helper can't check, though it answers. It leaves out the settings' revision or the
+    /// status only when it can't read them.
+    public var problem: DDNSError? { revision == nil || status == nil ? .storage : nil }
 }
 
 extension UpdateStatus {
@@ -34,7 +47,15 @@ extension UpdateStatus {
 }
 
 public enum HelperClient {
+    /// Asks the helper, and throws `DDNSError.helperUnavailable` if it doesn't answer, however XPC
+    /// words that.
     public static func send(_ request: HelperRequest) async throws -> HelperReply {
+        do { return try await exchange(request) }
+        catch let error as DDNSError { throw error }
+        catch let error as CancellationError { throw error }
+        catch { throw DDNSError.helperUnavailable }
+    }
+    private static func exchange(_ request: HelperRequest) async throws -> HelperReply {
         let session = try XPCSession(machService: AppIdentity.service, options: .inactive,
                                     requirement: .isFromSameTeam(andMatchesSigningIdentifier: AppIdentity.helper))
         try session.activate()

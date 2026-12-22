@@ -4,9 +4,12 @@ import KiteEngine
 /// What Kite may still say about a saved result as time passes.
 extension UpdateStatus {
     /// Whether the result may no longer describe the records, so Kite doesn't show it as the state
-    /// now: nothing was checked yet, it was a check of other settings, or a check is overdue.
+    /// now: nothing was checked yet, it was a check of other settings, a check is overdue, or one
+    /// is part way through. That one has the earlier check's summary beside the records it has
+    /// finished so far.
     public func isHistorical(for configuration: Configuration, now: Date = Date()) -> Bool {
-        guard let lastCheck, configurationRevision == configuration.revision else { return true }
+        guard let lastCheck, configurationRevision == configuration.revision,
+              outcomes.count >= configuration.records.count(where: \.enabled) else { return true }
         return now.timeIntervalSince(lastCheck) > Double(configuration.updateIntervalSeconds + 60)
     }
 

@@ -32,7 +32,7 @@ struct KiteApp: App {
         .commands {
             CommandGroup(replacing: .appTermination) {
                 Button { NSApplication.shared.terminate(nil) } label: {
-                    if model.registration == .enabled { Text("Quit Kite; Keep Background On") }
+                    if model.helperChecks { Text("Quit Kite; Keep Background On") }
                     else { Text("Quit Kite and Stop Updates") }
                 }.keyboardShortcut("q")
             }
