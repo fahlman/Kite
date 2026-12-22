@@ -1584,8 +1584,8 @@ committed, with Xcode 27.3 (`27C47`), Apple Swift 6.4.4
   text was read there.
 - **String Catalog export,** in `claude-kite-rest-1` too, on
   `claude/app-audit-fixes` at `79755f1`, which contains this branch: exit 0, and
-  the exported texts match its catalog. Every text in this branch's catalog is
-  among them, the new one included.
+  the exported texts match its catalog. This branch's one new text is among
+  them. So are all its others, except two that the upper branch rewords.
 
 Not run: Settings with settings it can't load, on screen, and a real account
 API token. No test covers the token test itself, because it needs Cloudflare
