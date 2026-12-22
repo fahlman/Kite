@@ -4,11 +4,12 @@ import KiteCore
 struct SettingsView: View {
     @Bindable var model: AppModel
     var loginItem: LoginItem
+    var updater: AppUpdater
     var body: some View {
         TabView {
             CloudflareSettings(model: model).tabItem { Label("Cloudflare", systemImage: "key") }
             RecordsSettings(model: model).tabItem { Label("DNS Records", systemImage: "list.bullet.rectangle") }
-            UpdateSettings(model: model, loginItem: loginItem).tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
+            UpdateSettings(model: model, loginItem: loginItem, updater: updater).tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
             DiagnosticsSettings(model: model).tabItem { Label("Diagnostics", systemImage: "waveform.path.ecg") }
         }
         .padding(16).frame(width: 640, height: 520)

@@ -4,8 +4,8 @@ import SwiftUI
 struct KiteApp: App {
     @State private var model: AppModel
     @State private var loginItem = LoginItem()
-    /// Kept for as long as Kite runs, because Sparkle stops with it.
-    private let updater = AppUpdater()
+    /// SwiftUI makes it and keeps it for as long as Kite runs. Sparkle would stop with it.
+    @NSApplicationDelegateAdaptor(AppUpdater.self) private var updater
     init() {
         // Before any Help click, so Help can find the book by name (AppHelp).
         AppHelp.register()
@@ -22,7 +22,7 @@ struct KiteApp: App {
         }
         .menuBarExtraStyle(.window)
         Settings {
-            SettingsView(model: model, loginItem: loginItem)
+            SettingsView(model: model, loginItem: loginItem, updater: updater)
                 .task { await model.start(); await model.refresh() }
         }
         // A launch shows only the menu bar item. Settings opens from the panel, never by

@@ -276,18 +276,36 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
 - Once it's on, the panel has **Check for Updates…** between **Settings…** and
   **Quit Kite**. Ryan chose the same words for every app that uses Sparkle on
   2026-12-21, although "updates" elsewhere in Kite are DNS updates. So keep the
-  row apart from **Check Now** and out of Settings ▸ Updates, and keep its help
-  tag, which says it's about Kite itself.
+  row apart from **Check Now,** and keep its help tag, which says it's about Kite
+  itself.
 - Sparkle asks once, the second time Kite opens, whether to look for new
   versions automatically. That's also Ryan's choice for every app that uses
   Sparkle, so leave `SUEnableAutomaticChecks` out: any value would answer for
   the person. After a yes, Kite looks once a day. After a no, only the menu
-  command looks.
-- **Still to change: how Kite says that it found one.** Now the row becomes
-  **Update Kite…**, and Sparkle's window opens only on a click. On 2026-12-21
-  Ryan ruled out a notice that sits quietly in the menu. What replaces it is his
-  pick, for all his menu bar apps
-  ([AgentGuidelines#85](https://github.com/fahlman/AgentGuidelines/pull/85)).
+  command looks. **Check for updates automatically,** in Settings ▸ Updates next
+  to Open at Login, changes the answer later. Its second line says it's about
+  Kite itself. Ryan chose that switch for every app too.
+- **When Kite finds a new version by itself,** it shows a Dock icon with a badge
+  and sends one notification. A click on either opens Sparkle's window in front.
+  The Dock icon stays until the person installs the version, puts it off or
+  skips it. Ryan chose this on 2026-12-21 for every app of his that lives only in
+  the menu bar, because a notice inside the menu is easy to miss.
+  - It's the one exception to Kite having no Dock icon. `NewVersionNotice` owns
+    how it looks, following
+    [Sparkle's guide](https://sparkle-project.org/documentation/gentle-reminders).
+  - Kite never opens Sparkle's window unasked. By itself, Sparkle would open it
+    behind the other apps, or in front of them in the first seconds after Kite
+    opens, such as at login.
+  - SwiftUI doesn't report a click on the Dock icon, so `AppUpdater` is also the
+    app's delegate. macOS reports Kite's own request to come forward the same
+    way (`OwnBundle`), so for two seconds after one a click doesn't count.
+  - Kite asks to send notifications only after a yes to automatic checks. The
+    badge needs that permission too, and the Dock icon doesn't.
+  - Someone who chooses **Check for Updates…** gets the window at once, with no
+    Dock icon, badge or notification.
+- These follow the shared Sparkle standard,
+  [AgentGuidelines#85](https://github.com/fahlman/AgentGuidelines/pull/85), as it
+  stood at `3e8d3db`. It isn't merged yet, so compare them with its final text.
 - Every install is the person's choice (`SUAllowsAutomaticUpdates` is off).
 - **Network access:** Kite looks for updates and downloads them itself, with the
   outgoing network access it already had for DNS updates
@@ -311,9 +329,11 @@ Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
 dedicated Settings scene. Kite is one menu-bar-only app, as SwiftGuard is
 ([fahlman/Kite#4](https://github.com/fahlman/Kite/issues/4)): a launch shows only
 the menu bar item, and Settings opens from the panel, never by itself at launch
-or from an earlier session. The panel follows SwiftGuard's layout: a header with
-Help, the status and records, then commands in menu-style rows with their
-shortcuts ([fahlman/Kite#11](https://github.com/fahlman/Kite/issues/11)). Keep any
+or from an earlier session. Kite has a Dock icon only while a new version of
+itself waits for an answer (**App updates** above). The panel follows
+SwiftGuard's layout: a header with Help, the status and records, then commands
+in menu-style rows with their shortcuts
+([fahlman/Kite#11](https://github.com/fahlman/Kite/issues/11)). Keep any
 necessary AppKit bridge narrow and document the missing SwiftUI capability.
 Provide keyboard operation, accessibility, light/dark appearance, and
 localization support in applicable features. A result that appears as text in a
@@ -584,9 +604,13 @@ queues. Record every attempt and exact revision in issue #1 and/or
 AppKit is used only for workspace lifecycle, app termination, bringing Kite
 forward when the panel opens Settings (`Kite/Services/OwnBundle.swift`),
 registering Kite Help at launch (`NSHelpManager`; SwiftUI can't register a
-book), and permission integration that SwiftUI does not expose. Help pages open
+book), showing Kite in the Dock while a new version waits
+(`Kite/Services/NewVersionNotice.swift`; SwiftUI can't show, hide or badge a Dock
+icon, or report a click on it, so `AppUpdater` is the app's delegate), and
+permission integration that SwiftUI does not expose. Help pages open
 by path with Carbon's `AHGotoPage` (`Kite/Services/AppHelp.swift`), since
-SwiftUI and AppKit open Help only by anchor. No Dock icon is intentional.
+SwiftUI and AppKit open Help only by anchor. Having no Dock icon the rest of the
+time is intentional.
 
 ### Release paths and the hold switch
 

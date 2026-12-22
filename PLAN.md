@@ -276,8 +276,12 @@ results for an older configuration.
 ## Menu bar app and Settings
 
 Use a compact window-style `MenuBarExtra` and a separate SwiftUI `Settings`
-scene. Menu-bar-only/no-Dock behavior is deliberate. Keep the popover focused on
-status and actions; put complete record details and diagnostics in Settings.
+scene. Menu-bar-only/no-Dock behavior is deliberate, except while a new version
+of Kite waits for an answer: then Kite shows in the Dock with a badge and sends
+one notification, Ryan's choice of 2026-12-21 for his menu bar apps
+([fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16)). Keep the
+popover focused on status and actions; put complete record details and
+diagnostics in Settings.
 The panel follows SwiftGuard's layout
 ([fahlman/Kite#11](https://github.com/fahlman/Kite/issues/11)): a header with
 the app's name and a Help button, the status and records, then commands in

@@ -51,11 +51,9 @@ struct MenuContent: View {
                 if updater.isOn {
                     // Every app of Ryan's uses these words. "Updates" elsewhere in Kite are DNS
                     // updates, so the help tag says which ones these are.
-                    Button { updater.check() } label: {
-                        if updater.hasNewVersion { Text("Update Kite…") } else { Text("Check for Updates…") }
-                    }
-                    .help("Look for a new version of Kite")
-                    .disabled(!updater.canCheck)
+                    Button("Check for Updates…") { updater.check() }
+                        .help("Look for a new version of Kite")
+                        .disabled(!updater.canCheck)
                 }
                 Button("Quit Kite") { showQuit = true }
                     .keyboardShortcut("q")
