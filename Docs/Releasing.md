@@ -118,12 +118,14 @@ The script does six things, and stops at the first step that fails:
      arrive with no one's signature, and an ordinary build signs only the
      framework.
    - The app has an update feed and a public key, and lets Sparkle install.
+   - The archive has debug symbols for the app and the helper, from exactly these
+     builds.
 5. **Notarizes.** It submits the app to Apple's notary service and waits up to
    an hour for "Accepted". Then it staples and validates the ticket, and
    requires Gatekeeper to report `Notarized Developer ID`.
-6. **Writes the release files,** `Kite-X.Y.Z-macOS-arm64.zip`, its `.sha256`
-   and `COMMIT`, which holds the commit's ID, in
-   `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
+6. **Writes the release files** in `dist/releases/Kite-X.Y.Z-macOS-arm64/`:
+   `Kite-X.Y.Z-macOS-arm64.zip`, its `.sha256`, the debug symbols in
+   `Kite-X.Y.Z-macOS-arm64-dSYMs.zip`, and `COMMIT`, which holds the commit's ID.
    - It writes them in a hidden `.staging` folder in `dist/releases`, then
      moves that folder into place in one step that never replaces anything. So
      they appear together or not at all.
@@ -165,36 +167,53 @@ hand.**
      of the ZIP. That adds this version to the feed people get now, and signs
      the ZIP and the whole feed with [Kite's update key](#kites-update-key).
      Ryan has to be there for the keychain prompt.
+   - The feed that people get now has to be signed with the same key. Otherwise
+     it stops, because it would sign whatever is there as Kite's own.
    - Then it checks the result and stops if anything is wrong. Both signatures
      have to match the public key in the packaged app. The entry has to be the
      newest, have the right version, macOS version, address, size and notes, and
      no partial updates. Every earlier entry has to be there, unchanged.
-   - It puts `appcast.xml` and the notes beside the ZIP.
+   - It puts `appcast.xml` beside the ZIP and prints its SHA-256. The feed holds
+     the notes, and the ZIP's size and signature, so that one hash stands for
+     everything people will get.
+   - Sparkle's tool keeps an unpacked copy of the app in
+     `~/Library/Caches/Sparkle_generate_appcast/`. Never open that copy: opening
+     any copy of Kite can change which helper macOS starts.
 2. **Ask Ryan** to approve publishing. Give him the version, the commit, the
-   checks, what he tried and the known limits. Record his answer in #16 or the
-   release's own issue. Without a yes to that version and commit, stop.
+   release notes, the checks, what he tried and the known limits. Record his
+   answer in #16 or the release's own issue, with the feed's SHA-256. Without a
+   yes to that version and commit, stop. If the feed is made again after his
+   yes, ask again.
 3. **Publish on GitHub:**
 
    ```sh
-   ./Scripts/publish-release.swift github X.Y.Z --commit <approved-commit>
+   ./Scripts/publish-release.swift github X.Y.Z --commit <approved-commit> \
+     --feed <approved-feed-SHA-256>
    ```
 
-   - It stops unless the ZIP was packaged from that commit, the commit is on
-     `main`, the feed still passes every check, and GitHub has no tag or release
-     for that version.
+   - It stops unless the feed is the approved one and still passes every check,
+     the ZIP was packaged from that commit, the commit is on `main`, and GitHub
+     hasn't published that version.
    - It makes a draft release with the ZIP and its `.sha256`, downloads both and
      compares them. Then it makes the tag, checks that it points to the approved
-     commit, and publishes the draft. Last, it downloads the ZIP as anyone can.
+     commit, and publishes the draft with the feed's notes. Last, it downloads
+     the ZIP as anyone can.
    - Before each of those three writes it reads the
      [release hold](../REPO_AGENTS.md#release-paths-and-the-hold-switch), and
      stops if a hold is set or it can't tell.
-   - If it stops partway, it says which of the three it had started. Look at what
-     GitHub has, leave it as it is and tell the coordinator. The tag can't be
-     moved or deleted.
+   - **If it stops partway,** it says why, and which of the three it had started.
+     Record that. Once the cause is gone, such as a lost connection or a hold
+     that was lifted, run the same command again. It checks the draft and the tag
+     that GitHub has, and goes on from there.
+   - Stop and tell the coordinator if it says that the draft's files are wrong or
+     that the tag points to another commit. Nobody can move or delete the tag, so
+     that version number may be used up. If only the last download failed, the
+     release is published: go on, and step 5 checks the ZIP again.
 4. **Offer it to installed copies.** This is a change in the website's own
    project, reviewed there, which puts exactly that `appcast.xml` at
    `https://ryan.fahlsing.com/updates/kite/appcast.xml`. Merging it publishes
-   it, so read the release hold first, by hand.
+   it, so read the release hold first, by hand. The next version's feed starts
+   from this one, so making that one stops until it's there.
 5. **Check what people get:**
 
    ```sh
@@ -204,9 +223,17 @@ hand.**
    It downloads the feed and the ZIP with no sign-in, and stops unless both are
    exactly the approved files.
 6. **Record** the tag, the commit, the SHA-256, the notarization's submission ID
-   and the links. Then update an older installed copy through Sparkle, with
-   Ryan. The first release has no older copy, so the update test in #16's plan
-   comes before it.
+   and the links.
+7. **Keep the release's files.** Copy its whole folder from `dist/` to the
+   release's evidence folder, and pin it there.
+   - Its debug symbols are the only thing that turns a crash report from a
+     released copy into function names and line numbers. Building the same commit
+     again doesn't dependably make them. So keep them as long as anyone may be
+     running that version.
+   - Don't upload them. The publish script doesn't either.
+8. **Try the update** from an older installed copy through Sparkle, with Ryan.
+   The first release has no older copy, so the update test in #16's plan comes
+   before it.
 
 ## Kite's update key
 

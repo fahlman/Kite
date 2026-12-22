@@ -370,7 +370,7 @@ repository's Releases page, so each release also needs a change on his website.
 
 These follow the shared Sparkle standard,
 [AgentGuidelines#85](https://github.com/fahlman/AgentGuidelines/pull/85), as it
-stood at `3e8d3db`. It isn't merged yet, so compare them with its final text.
+stood at `6cf0ae3`. It isn't merged yet, so compare them with its final text.
 
 ### What people see
 
@@ -430,6 +430,11 @@ stood at `3e8d3db`. It isn't merged yet, so compare them with its final text.
   (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`), so a change to the
   website alone can't alter what installed copies are told. That's stricter than the
   shared standard, which leaves it to each app.
+  - Sparkle has one limit to that, on purpose, so that a lost key doesn't strand
+    anyone. A copy that has found only wrongly signed feeds for 20 days reads one
+    anyway, without its notes and links. The update itself still has to be signed
+    with Kite's key or Ryan's Developer ID. Kite keeps that default
+    (`SUSignedFeedFailureExpirationInterval`).
 
 ## Optional background helper and credentials
 

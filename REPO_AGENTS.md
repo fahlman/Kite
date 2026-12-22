@@ -274,9 +274,9 @@ him.
 - **Xcode 27.3,** at `/Applications/Xcode.app` and selected with
   `xcode-select`.
   - It provides the macOS 27.3 SDK and `xcodebuild`, `swift`, `lldb` and `git`
-    (Apple Git), and for releases `notarytool`, `stapler` and `lipo`. The
-    commands and scripts start them through the `/usr/bin` commands or `xcrun`,
-    which pass to the selected Xcode.
+    (Apple Git), and for releases `notarytool`, `stapler`, `lipo` and
+    `dwarfdump`. The commands and scripts start them through the `/usr/bin`
+    commands or `xcrun`, which pass to the selected Xcode.
   - To recover: reinstall Xcode 27.3 from Apple, then run
     `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
 - **macOS:** `log`, `sw_vers`, `hiutil`, `env`, `xcode-select` and `xcrun`, all
