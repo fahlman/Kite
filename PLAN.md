@@ -36,8 +36,7 @@ without pinning a network to its current public IP address.
     [TetherDNS](https://github.com/riiixch/TetherDNS) project already manages
     Cloudflare DNS records and automates DDNS updates, and **DynaLink**, as too
     common.
-  - Before public release, run the official name search. The earlier informal
-    availability checks in fahlman/Kite#3 were for Aerostat, not Kite.
+  - He confirmed the name on 2026-12-22, before the first public release.
 - **Cloudflare's name:** its
   [trademark guidelines](https://www.cloudflare.com/trademark/) prohibit
   incorporating its trademarks into third-party product names and permit factual
