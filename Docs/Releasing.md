@@ -194,12 +194,8 @@ Kite pins:
   - Publishing the website change is what offers the update to installed copies.
     It waits for Ryan's approval of that release.
   - Then check that the feed and the ZIP it lists download without a sign-in.
-- **The tags and their ruleset.**
-  - Kite's tags are annotated `X.Y.Z` tags with no `v`, like KiteEngine's
-    planned `0.1.0`. Each stays on the commit it was made on.
-  - A tag ruleset covering every tag (`~ALL`) keeps them from being deleted,
-    moved or force-updated. Chunksee has one like it, and KiteEngine plans
-    the same.
-  - That ruleset is a repository setting, so it's Ryan's.
+- **The first tag.** [REPO_AGENTS.md](../REPO_AGENTS.md#release-tags) records
+  what Kite's tags look like and how they're protected. Ryan approves each
+  release before its tag is made.
 - **The release checks in #16's plan:** Ryan's look at the signed candidate,
   about 3 days running at login, and the update test.

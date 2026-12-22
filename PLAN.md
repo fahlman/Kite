@@ -714,9 +714,8 @@ Kite's release plan, with its current decisions and holds, is in
 Ryan approved doing the plan's work in its order
 ([record](https://github.com/fahlman/Kite/issues/16#issuecomment-7919866573)).
 That approval doesn't answer the plan's other questions. Nor does it cover
-signing keys, notarization credentials, tag rulesets, tags, uploads or
-publishing: each of those needs his own decision. On the same day he also
-decided these:
+signing keys, notarization credentials, tags, uploads or publishing: each of
+those needs his own decision. On the same day he also decided these:
 
 - signing and notarizing his apps, with what he already has, needs no asking
   each time;
@@ -729,6 +728,8 @@ decided these:
 - its update feed is on his website, at
   `https://ryan.fahlsing.com/updates/kite/appcast.xml`, so each release also
   needs a change there;
+- GitHub keeps every version tag from being deleted or moved
+  ([the rule](REPO_AGENTS.md#release-tags));
 - Kite is signed with the Developer ID certificate he has now, which expires on
   2027-02-01 ([what that means](Docs/Releasing.md#what-a-release-build-needs)).
 
