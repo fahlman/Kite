@@ -1651,7 +1651,7 @@ committed, with Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3
   release files were right, and the checklist is corrected.
 - **String Catalog export,** in `claude-kite-rest-1` too, on
   `claude/app-audit-fixes` at `79755f1`, which contains this branch: exit 0, and
-  the exported texts match its catalog. This branch's five new texts are among
+  the exported texts match its catalog. This branch's six new texts are among
   them.
 
 **Unverified:** Kite wasn't launched. The update row, the switch, the Dock icon,
