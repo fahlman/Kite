@@ -1548,3 +1548,45 @@ change moves the pin. KiteEngine's session ran it at `ac1fec3` itself on
 `swift build` and `swift test` exited 0, and 58 tests in 8 suites passed. It
 used Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`)
 ([record](https://github.com/fahlman/KiteEngine/issues/13#issuecomment-7922135916)).
+
+## Findings of the review of #2 — 2026-12-22
+
+Work item: [fahlman/Kite#2](https://github.com/fahlman/Kite/pull/2)'s
+independent review, fahlman/Kite#27 (Claude-F16) and fahlman/Kite#9
+(Claude-F8). Owner: Claude. Branch: `claude/native-app-review`, on #23's
+`claude/xcode-27-3`. Evidence:
+`~/.claude-agent-work/evidence/Kite/2/native-app-review/`.
+
+- `9afb89c` saves through `SharedStore.replaceConfiguration(with:)`, which
+  refuses to replace settings or a status it can't read, and keeps Settings
+  disabled until the saved settings load.
+- `155bbef` tests a saved token by reading the saved records, so account API
+  tokens pass too.
+- `506aa3c` says in Kite Help that the test needs a saved record.
+
+Everything ran on `506aa3c7f053c8342f1dd432b2421be2e5848844`, clean and
+committed, with Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`).
+
+- **Fast check,** run `claude-kite-16-sparkle-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950294633),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950313505)), in a new derived-data
+  folder. Build 12:10:00–12:10:13 UTC, exit 0, with no compiler warnings.
+  Tests 12:10:13–12:10:16 UTC, exit 0: 5 tests in 2 suites passed.
+- **Fault patch,** run `claude-kite-rest-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7951104488),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7951236047)), 12:36:49–12:36:54 UTC.
+  Without the two reads in `replaceConfiguration(with:)`,
+  `settingsThatCannotBeReadAreKept` and
+  `goodSettingsAreKeptWhenTheStatusCannotBeRead` failed on their expectations,
+  8 issues in all. The tree was clean again afterwards.
+- **Help page:** the built app's `cloudflare.html` is the source page, and its
+  text was read there.
+- **String Catalog export,** in `claude-kite-rest-1` too, on
+  `claude/app-audit-fixes` at `79755f1`, which contains this branch: exit 0, and
+  the exported texts match its catalog. Every text in this branch's catalog is
+  among them, the new one included.
+
+Not run: Settings with settings it can't load, on screen, and a real account
+API token. No test covers the token test itself, because it needs Cloudflare
+and the Keychain.
