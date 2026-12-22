@@ -45,11 +45,12 @@ import KiteEngine
         var edits = UpdateEdits(Configuration())
         edits.restrictsNetwork = true
         #expect(edits.applied(to: Configuration()) == nil)
-        edits = UpdateEdits(Self.settings())
+        let settings = Self.settings()
+        edits = UpdateEdits(settings)
         edits.restrictsNetwork = false
-        #expect(edits.applied(to: Self.settings())?.networkPolicy == .followCurrent)
+        #expect(edits.applied(to: settings)?.networkPolicy == .followCurrent)
         edits.restrictsNetwork = true
-        #expect(edits.applied(to: Self.settings()) == Self.settings())
+        #expect(edits.applied(to: settings) == settings)
     }
 
     /// The save refuses it and names the limits, instead of keeping the old number without a word.
