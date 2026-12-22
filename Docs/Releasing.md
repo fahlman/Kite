@@ -237,8 +237,8 @@ Kite pins:
 
 ## Not in place yet
 
-- **The update feed and its key.** Sparkle is built in but off (**App updates**
-  in [REPO_AGENTS.md](../REPO_AGENTS.md)). It still needs:
+- **The update feed and its key.** Sparkle is built in but off
+  ([App updates](../PLAN.md#app-updates)). It still needs:
   - [Kite's update key](#kites-update-key);
   - a look at the app-update row, the Settings switch, the Dock icon, the
     notification and Sparkle's windows on screen, which needs that key. Include
