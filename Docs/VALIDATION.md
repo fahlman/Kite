@@ -1728,3 +1728,20 @@ Owner: Claude. Branch: `claude/publish-script`, on `claude/app-icon`. Evidence:
 
 **Unverified:** every step for real. Nothing was published, no update key
 exists, and Sparkle's tool hasn't made a real feed for Kite.
+
+## One owner for sleep, wake and network changes — 2026-12-22
+
+Work item: fahlman/Kite#36. Owner: Claude. Branch: `claude/check-triggers`, on
+`claude/publish-script`. Evidence: `~/.claude-agent-work/evidence/Kite/36/`.
+Same tools as above.
+
+- **`abbfa65`,** run `claude-kite-rest-1`: a clean build with no compiler
+  warnings, exit 0, and 51 tests in 11 suites passed. With one fault, sleep and
+  wake no longer reaching the checks,
+  `checksStayOffTheNetworkDuringSleepAndStartFreshAfterIt` failed when its
+  one-minute limit ended, and the tree was clean again afterwards.
+- **`8bd2cc2`,** run `claude-kite-clean-1`: a clean build with no compiler
+  warnings, exit 0, and 56 tests in 12 suites passed.
+
+**Unverified:** a real sleep and wake of the Mac. The test sends macOS's own
+announcements to the real network observer.
