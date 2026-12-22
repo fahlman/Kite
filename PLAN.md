@@ -29,10 +29,8 @@ display name is **Kite**, which doesn't match that identifier. Keep the
 bundle identifier stable if the display name ever changes. Ryan rejected
 **Tether** and **DynaLink**, and superseded Aerostat with Kite on 2026-12-09.
 The approved source repository is
-**`fahlman/Kite`**. A separate public repository for downloads and public
-release information was proposed to keep them reachable while source access
-was restricted; Ryan will decide whether downloads need one and, if so, its
-name. Repository bootstrap is complete. A tracked Xcode project and
+**`fahlman/Kite`**. Its own Releases page holds the downloads, as Ryan chose on
+2026-12-21. Repository bootstrap is complete. A tracked Xcode project and
 first development build now exist. Distribution is through GitHub Releases
 only; Ryan dropped the Mac App Store on 2026-12-13. The approved signing team is
 **Ryan Fahlsing (`PUT2KYMV2W`)**.
@@ -71,9 +69,8 @@ verified. The one Developer ID release configuration still needs acceptance,
 verified for both the app and the embedded helper. Keep the
 existing App Group's `Library/Application Support/DDNS` storage path and Help
 Book identifier `com.fahlsing.DDNS.help` so branding does not reset existing
-data or identity. This plan is now `PLAN.md`. The source destination is settled.
-If Ryan chooses a separate download repository, confirm its name before
-creating it.
+data or identity. This plan is now `PLAN.md`. The source destination is settled,
+and downloads go on the same repository's Releases page.
 
 ## macOS first and only
 
@@ -633,18 +630,13 @@ scoped token; do not mutate production records as a development check.
 ## Distribution
 
 Keep source, source history, Xcode project files, and implementation work in
-**`fahlman/Kite`**, licensed under the MIT License. A separate public download
-repository under `fahlman`, for approved release binaries, release notes, and
-user documentation, was proposed to keep downloads reachable while source
-access was restricted. Ryan will decide whether downloads need a separate
-repository and, if so, its name; the proposal was `fahlman/Kite-Releases`. The
-source repository was created during approved bootstrap; no separate download
-repository has been created. No release has been published.
+**`fahlman/Kite`**, licensed under the MIT License. Downloads and release notes
+go on the same repository's Releases page. A separate download repository was
+proposed while the source was private, and on 2026-12-21 Ryan chose Kite's own
+page instead. No release has been published.
 
-GitHub releases inherit repository read access and automatically offer archives
-of the tagged repository contents. A separate download repository would keep
-those archives limited to public release material, which matters only while
-the source repository is private.
+GitHub also offers the tagged source with each release, which is fine because
+the repository is public.
 [GitHub release behavior](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
 
 Ryan first selected both GitHub Releases and the Mac App Store. On 2026-12-13 he
@@ -652,9 +644,8 @@ chose GitHub only. The app and all planned features are free:
 
 - **GitHub Releases:** Developer ID signed, hardened-runtime-enabled, notarized
   downloads, with the notarization ticket stapled where supported. Document
-  installation and updates through GitHub Releases in the chosen release
-  location: the source repository or, if Ryan chooses one, a separate download
-  repository. Publish packaged apps and public release material only. Installed
+  installation and updates in the source repository. Publish packaged apps and
+  public release material only. Installed
   copies will update through Sparkle, tracked in
   [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16).
 
@@ -713,19 +704,21 @@ publishing command exists yet.
 
 ## Decisions still needed from Ryan
 
-| Decision | Input needed | Proposed starting point |
-| --- | --- | --- |
-| Public download repository | Decide whether packaged apps and public release material need a separate repository under `fahlman`, and if so confirm its name | Proposed: `fahlman/Kite-Releases` |
-
 Kite's release plan, with its current decisions and holds, is in
 [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). On 2026-12-21
 Ryan approved doing the plan's work in its order
 ([record](https://github.com/fahlman/Kite/issues/16#issuecomment-7919866573)).
 That approval doesn't answer the plan's other questions, Sparkle's remaining
 decisions among them. Nor does it cover signing keys, notarization credentials,
-tag rulesets, tags, uploads, publishing or the update feed's address: each of
-those needs his own decision. On the same day he also approved signing and
-notarizing his apps, with what he already has, without asking him each time.
+tag rulesets, tags, uploads or publishing: each of those needs his own
+decision. On the same day he also decided these:
+
+- signing and notarizing his apps, with what he already has, needs no asking
+  each time;
+- Kite's downloads are on this repository's own Releases page, and its first
+  release is 0.1.1, after KiteEngine's 0.1.0;
+- Kite is signed with the Developer ID certificate he has now, which expires on
+  2027-02-01 ([what that means](Docs/Releasing.md#what-a-release-build-needs)).
 
 Property lists, native preferences, modern macOS APIs, the five-minute default,
 the approved network modes and default, the MIT License, free pricing,

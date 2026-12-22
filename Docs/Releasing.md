@@ -10,6 +10,15 @@ signing and notarizing his apps without asking him each time. That covers the
 certificates, profiles and credentials he already has. It doesn't cover making
 new ones, or publishing.
 
+He also answered these questions of the plan that day. None of them approves a
+release:
+
+- **Downloads** (question 2) are on this repository's own Releases page.
+- **The first release** (question 4) is Kite 0.1.1.
+- **KiteEngine 0.1.0** (question 5) is released first. He's still asked before
+  that happens.
+- **The certificate** (question 8) is the Developer ID certificate he has now.
+
 This file covers packaging only, and packaging publishes nothing. Publishing a
 tag, a GitHub release or an update feed comes later, through its own script.
 That script reads a release hold switch before each write, as the shared
@@ -29,13 +38,17 @@ release rules require.
   - The full check is on
     [#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7920040448).
 - **From Ryan** (the plan's questions 8 and 9):
-  - **The certificate:** a Developer ID Application certificate for team
-    `PUT2KYMV2W`, in his login keychain. The current one expires on
-    2027-02-01, and nothing can be signed after that without a new one, which
-    only he can make. So before the first run he's asked to make a new one,
-    and question 8 asks him which certificate signs Kite. Once he has chosen,
-    a run needs no further approval. The certificate's SHA-1 hash goes on the
-    command line.
+  - **The certificate:** the Developer ID Application certificate for team
+    `PUT2KYMV2W` that's in his login keychain. He chose it on 2026-12-21, so a
+    run needs no further approval. Its SHA-1 hash goes on the command line.
+    - It expires on 2027-02-01. Copies signed before then still install and
+      open afterwards, because
+      [Apple's rules](https://developer.apple.com/support/developer-id/) look at
+      the certificate's date when a copy was signed, and the profiles last 18
+      years.
+    - Nothing can be signed with it after that. A later version, updates
+      included, needs a new certificate and two new profiles, which only he can
+      make. So does the first release, if it isn't signed by then.
   - **The two Developer ID profiles,** made before the first run. He makes them
     on the Apple Developer website, one for each bundle identifier, choosing
     that certificate alone, and opens each one so Xcode installs it. Their
