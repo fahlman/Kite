@@ -1787,6 +1787,9 @@ Same tools as above.
   one-minute limit ended, and the tree was clean again afterwards.
 - **`8bd2cc2`,** run `claude-kite-clean-1`: a clean build with no compiler
   warnings, exit 0, and 56 tests in 12 suites passed.
+- **`212276f`,** run `claude-kite-pin-1` on 2026-12-23, with KiteEngine `cf24256` and
+  Sparkle 2.11.1: a clean build with no compiler warnings, exit 0, and
+  56 tests in 12 suites passed.
 
 **Unverified:** a real sleep and wake of the Mac. The test sends macOS's own
 announcements to the real network observer.
