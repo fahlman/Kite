@@ -1765,6 +1765,11 @@ Owner: Claude. Branch: `claude/publish-script`, on `claude/app-icon`. Evidence:
 - **`48ccee5`,** run `claude-kite-clean-1`: a clean build with no compiler
   warnings, exit 0, and 55 tests in 11 suites passed. All 80 packaging
   checks passed in `claude-kite-retest-1`, with the checklist corrected.
+- **`300753e`,** run `claude-kite-pin-1` on 2026-12-23, with KiteEngine `cf24256` and
+  Sparkle 2.11.1: a clean build with no compiler warnings, exit 0, and
+  55 tests in 11 suites passed. All 75
+  packaging checks passed. The five for debug symbols need a Release build and
+  weren't run again; Sparkle's version doesn't affect them.
 
 **Unverified:** every step for real. Nothing was published, no update key
 exists, and Sparkle's tool hasn't made a real feed for Kite.
