@@ -1710,6 +1710,7 @@ Work items: fahlman/Kite#27 to fahlman/Kite#34. Owner: Claude. Branch:
 | `faults-edits-1`, 12:40:53–12:40:57 UTC | `1e75488` | 2 faults: 3 tests of `UpdateEdits` failed on their expectations, 5 issues |
 | `run-4`, `claude-kite-retest-1` | `abe2f12` | 54 tests in 11 suites passed, in a build folder that already held an older build |
 | `run-5`, `claude-kite-clean-1` | `abe2f12` | Clean build with no compiler warnings, 54 tests in 11 suites passed |
+| `claude-kite-pin-1`, 2026-12-23 | `e10062f` | With KiteEngine `cf24256` and Sparkle 2.11.1: clean build with no compiler warnings, 54 tests in 11 suites passed |
 
 `run-4` was meant to use a new folder, so `run-5` repeats it as the clean build
 that `REPO_AGENTS.md` asks for.
