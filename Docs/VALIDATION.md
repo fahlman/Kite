@@ -1857,3 +1857,22 @@ Its `Sources`, `Tests` and `Package.swift` are the same Git trees as
 that was set back haven't been tried in the running app. **Designated network
 only** still pauses every update, because Kite doesn't have the capability in
 fahlman/Kite#50 yet.
+
+## Release profiles and claimed capabilities — 2026-12-23
+
+Work item: fahlman/Kite#50. Owner: Claude. Branch: `claude/network-capability`,
+on `claude/engine-fixes`. Evidence:
+`~/.claude-agent-work/evidence/Kite/16/next-pin/`. Same tools and run as above.
+
+- **Packaging script,** on `6510c72986466885618f6f2efc3c243a62f60767`, clean and
+  committed, with the Debug app of `4ca3b3b`, whose app sources are the same: all
+  78 focused checks passed. Three are new, on made-up profiles. One that lacks a
+  capability its bundle claims is refused, with what to do about it. One that
+  allows it is accepted, and so is one that allows a capability nothing claims.
+  The five for debug symbols need a Release build and weren't run again; this
+  change doesn't reach them.
+- **Entitlements:** neither `Config/*.entitlements` file claims the capability.
+  The run checked that before it built anything.
+
+**Unverified:** a real Developer ID profile, since none exists yet. The script
+wasn't run with valid arguments, and nothing was signed, exported or notarized.
