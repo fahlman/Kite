@@ -1757,8 +1757,9 @@ Same tools as above.
   clean builds with no compiler warnings, exit 0, and 59 tests in 12 suites
   passed both times. The built app gives its texts, their plural forms and its
   Help book's name in every language. The String Catalog export matches the
-  catalog's 145 texts. With 11 faults in the catalog and the Help pages, 9 tests failed on
-  their expectations, 16 issues, and the tree was clean again afterwards.
+  catalog's 145 texts. With 12 mistakes put into the catalog and the Help pages, 9 tests
+  failed on their expectations, 16 issues, and caught all 12. The tree was clean again
+  afterwards.
 - **`3fc1163`,** run `claude-kite-clean-1`: a clean build with no compiler
   warnings, exit 0, and 64 tests in 13 suites passed. The built app
   has its texts in all twelve languages and no other. `claude-kite-retest-1`
