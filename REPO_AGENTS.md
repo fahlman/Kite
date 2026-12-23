@@ -216,7 +216,7 @@ Module responsibilities:
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
 | KiteEngine (package) | Non-secret configuration validation, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, the network policy, check scheduling rules shared by both executables (`CheckScheduler`, including the pending network-change rule), cross-process locking, saved settings and status in a folder its host chooses, sanitized diagnostics as typed reasons (never user-facing sentences) | Apple system frameworks and injected services only; no SwiftUI, app/helper lifecycle, or Kite identity, App Group, Keychain or XPC |
-| `KiteCore` | Kite's identities (`AppIdentity`), the Keychain token (`CredentialStore`), the App Group folder (`SharedStore.live()`), Kite's engine setup (token source and log subsystem), and the helper's XPC messages | KiteEngine and required macOS Security/XPC APIs; no SwiftUI or app/helper lifecycle ownership |
+| `KiteCore` | Kite's identities (`AppIdentity`), the Keychain token (`CredentialStore`), the App Group folder (`SharedStore.live()`), Kite's engine setup (token source and log subsystem), how changed settings replace saved ones (`replaceConfiguration(with:)`, never over settings it can't read), and the helper's XPC messages | KiteEngine and required macOS Security/XPC APIs; no SwiftUI or app/helper lifecycle ownership |
 | Menu bar app | SwiftUI menu and Settings UI, Kite Help (`Kite/Kite.help`), presentation state, the localized words for the engine's typed reasons (`Kite/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls | `KiteCore`, KiteEngine and required macOS UI/Service Management/XPC APIs |
 | Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and starting and stopping scheduled/manual checks in background mode | `KiteCore`, KiteEngine and required macOS service APIs; no dependency on the app UI |
 
@@ -236,7 +236,9 @@ A file from an older version keeps only its scheduling guards: a server
 cooldown, a credential or settings block, and the due date of the settings it
 last checked, which every check must honor. Its sentences aren't read, and the
 next check replaces them. A newer version's file is kept and not read, as the
-plan requires.
+plan requires. The same goes for `Configuration.plist`: while Kite can't read
+its settings or status, Settings is disabled and says why, and nothing is saved
+over them ([fahlman/Kite#27](https://github.com/fahlman/Kite/issues/27)).
 
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
 dedicated Settings scene. Kite is one menu-bar-only app, as SwiftGuard is

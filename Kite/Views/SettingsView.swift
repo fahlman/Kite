@@ -12,7 +12,7 @@ struct SettingsView: View {
             DiagnosticsSettings(model: model).tabItem { Label("Diagnostics", systemImage: "waveform.path.ecg") }
         }
         .padding(16).frame(width: 640, height: 520)
-        .disabled(model.isSaving)
+        .disabled(model.isSaving || !model.ready)
         .alert("Kite", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: { if let message = model.errorMessage { Text(message) } }

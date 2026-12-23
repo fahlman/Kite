@@ -16,6 +16,7 @@ final class AppModel {
     var registration: SMAppService.Status = .notRegistered
     private(set) var helperResponding = false
     var currentNetwork: NetworkBinding?
+    /// The saved settings are loaded, so they can be shown and changed.
     private(set) var ready = false
     private var starting = false
     private var checksRunning = 0
@@ -146,7 +147,8 @@ final class AppModel {
         }
     }
     func save(_ draft: Configuration, token: String? = nil, removeToken: Bool = false) async {
-        guard let store, !isSaving else { return }
+        // Until they load, the draft isn't an edit of the saved settings.
+        guard ready, let store, !isSaving else { return }
         // Stopping checks here keeps a pending network change; the check after
         // the save is still fresh, even if the save fails.
         isSaving = true; scheduler?.stop()
@@ -167,7 +169,7 @@ final class AppModel {
                 defer { withExtendedLifetime(acquired) {} }
                 // Revision first: if Keychain subsequently fails, the saved revision
                 // still invalidates old observations. We reload actual state below.
-                try store.save(value)
+                try store.replaceConfiguration(with: value)
                 if let token { try CredentialStore().replace(token) }
                 if removeToken { try CredentialStore().remove() }
             }.value
@@ -186,6 +188,12 @@ final class AppModel {
     }
     func testToken() async {
         guard let store, !isChecking, !isSaving else { return }
+        // Reading the records tests user and account API tokens alike. Cloudflare's own token
+        // test needs a different address for each kind (fahlman/Kite#9).
+        guard !configuration.records.isEmpty else {
+            tokenTestMessage = "Add a DNS record first. Kite tests the token by reading your records."
+            return
+        }
         // Like a save, the test holds the lock, so checks wait until it ends.
         testingToken = true; scheduler?.stop()
         defer { testingToken = false; scheduler?.schedule(after: 1) }
@@ -198,7 +206,6 @@ final class AppModel {
                 let client = CloudflareClient(token: try CredentialStore().read())
                 let context = PassContext()
                 do {
-                    try await client.verifyToken(context: context)
                     for record in config.records { try await client.checkRecordAccess(record, context: context) }
                 } catch {
                     if case .rateLimited(let until) = error as? DDNSError {

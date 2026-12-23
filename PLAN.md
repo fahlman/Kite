@@ -467,7 +467,8 @@ Configuration/credential mutations use the same exclusion mechanism.
   retries to two per operation within that pass. Use exponential backoff with
   jitter, capped at 60 seconds; report work not reached before the pass deadline.
 - Honor server retry/cooldown instructions even when they exceed those local
-  delays. Persist cooldowns so manual checks or a second process cannot evade them.
+  delays. A server's wait is capped at one day, the longest update interval.
+  Persist cooldowns so manual checks or a second process cannot evade them.
 - Do not retry invalid configuration or authorization failures in a tight loop.
   Surface the recovery action; a token/configuration change can trigger revalidation.
 - A timeout after a DNS mutation may have an unknown outcome. Read the record
@@ -550,11 +551,12 @@ Kite Help's Privacy page identifies ipify as the discovery service.
 
 ## Cloudflare API contract
 
-Use zone-scoped API tokens with DNS editing permission. Token testing is
-read-only: distinguish token validity, access to each configured zone/record,
-and confirmed permission for mutation. Reading records or obtaining an active
-token status alone must not be labeled proof of write permission. Never issue a
-DNS mutation just to test a credential or run a preview.
+Use zone-scoped API tokens with DNS editing permission. Accept user and account
+API tokens alike ([fahlman/Kite#9](https://github.com/fahlman/Kite/issues/9)):
+test a token by reading each configured record, because Cloudflare's own token
+test needs a different address for each kind. Token testing is read-only.
+Reading records must not be labeled proof of write permission. Never issue a DNS
+mutation just to test a credential or run a preview.
 
 For each enabled record:
 
