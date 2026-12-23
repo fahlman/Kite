@@ -1587,6 +1587,25 @@ committed, with Xcode 27.3 (`27C47`), Apple Swift 6.4.4
   the exported texts match its catalog. This branch's one new text is among
   them. So are all its others, except two that the upper branch rewords.
 
+**The KiteEngine pin, 2026-12-23.** `62b95ee` moves it from `ac1fec3` to
+`cf24256b51b0e652d201c6f29d5aee515603ad9d`, which has KiteEngine#31 (Claude-F15),
+KiteEngine#32 (Claude-F7) and KiteEngine#33. I read all three changes first: no public
+name or type changes. Evidence: `~/.claude-agent-work/evidence/Kite/16/pin-1223/`.
+
+- **Fast check** on `62b95ee985d5a54db2542d1419ded1c45ff01d39`, clean and
+  committed, with the same tools, in a new derived-data folder: run
+  `claude-kite-pin-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7992466354),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7992517570)).
+  Build 12:25:26–12:25:42 UTC, exit 0, with no compiler
+  warnings. Tests 12:25:42–12:25:46 UTC, exit 0: 5 tests in 2 suites passed.
+- **KiteEngine's `swift test` at the pin:** its session ran it on 2026-12-22,
+  12:50:23 UTC, on `96cc2fd`, a local merge whose files are exactly those of
+  `cf24256` (tree `fbd714a48d9271868621136171d41bb72d9c298c`), with Xcode 27.3,
+  Apple Swift 6.4.4 and macOS 27.3. `swift build` and `swift test` exited 0, and
+  63 tests in 8 suites passed. Log:
+  `~/.claude-agent-work/evidence/KiteEngine/audit-2026-12-21/run-pin-1.log`.
+
 Not run: Settings with settings it can't load, on screen, and a real account
 API token. No test covers the token test itself, because it needs Cloudflare
 and the Keychain.
@@ -1653,6 +1672,23 @@ committed, with Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3
   `claude/app-audit-fixes` at `79755f1`, which contains this branch: exit 0, and
   the exported texts match its catalog. This branch's six new texts are among
   them.
+
+**Sparkle 2.11.1 and KiteEngine `cf24256`, 2026-12-23,** on
+`8090a16ad9859bf6a457db30c9bfb13f506865ff`, clean and committed, with the same
+tools. Evidence: `~/.claude-agent-work/evidence/Kite/16/pin-1223/`.
+
+- **Fast check,** run `claude-kite-pin-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7992466354),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7992517570)),
+  in a new derived-data folder. Build 12:25:26–12:25:42 UTC, exit 0, with
+  no compiler warnings. Tests 12:25:42–12:25:46 UTC, exit 0: 16 tests in 4 suites
+  passed. The built app carries Sparkle 2.11.1.
+- **Packaging script,** in the same run and with that app: all 75 focused checks
+  passed. The script finds the four programs inside Sparkle 2.11.1's framework,
+  and refuses their development signatures, as it should.
+- **By reading 2.11.0 to 2.11.1:** nothing changed in how Sparkle checks an update,
+  a disk image or the feed's 20 days, so `Docs/Releasing.md`'s way out for a lost
+  key still holds. The license file is identical.
 
 **Unverified:** Kite wasn't launched. The update row, the switch, the Dock icon,
 the notification and Sparkle's own windows can't be seen until an update key
