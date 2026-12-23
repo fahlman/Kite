@@ -73,10 +73,9 @@ Ryan's approval of that version and commit. Neither has been run yet.
     sets it up.
   - **His presence at the first run,** to allow the keychain prompts for the
     signing key.
-- **A Mac time** booked with the manager on
-  [AgentGuidelines#22](https://github.com/fahlman/AgentGuidelines/issues/22).
-  The build, export and notarization take about 45 minutes, and the first run
-  needs Ryan.
+- **A Mac time** booked with the manager on the shared-Mac reservation list. The
+  build, export and notarization take about 45 minutes, and the first run needs
+  Ryan.
 
 ## Packaging
 
