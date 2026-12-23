@@ -632,9 +632,16 @@ must use the same identified interface. It doesn't use the Wi-Fi name, because
 macOS shows that only to a process with Location permission, and the background
 helper can't get it (fahlman/Kite#2, Claude-F1). So Kite needs no Wi-Fi
 observations and no Location access, and follow-current mode needs no permission
-at all. IPv6-only, unknown and ambiguous contexts pause restricted mode. This Mac
-demonstrated the ambiguous-path pause; successful Wi-Fi/Ethernet binding and the
-full transition matrix remain unaccepted.
+at all. IPv6-only, unknown and ambiguous contexts pause restricted mode.
+
+macOS 27 shows the router's MAC address only to a process with the Network
+Topology Observation capability, so the app and the helper both need it
+([#50](https://github.com/fahlman/Kite/issues/50)). Until they have it, restricted
+mode recognizes no network and pauses every update. The engine's part is in: it
+accepts an interface that macOS lists twice, and never takes a hidden address for
+a router's ([KiteEngine#43](https://github.com/fahlman/KiteEngine/issues/43)).
+Successful Wi-Fi/Ethernet binding and the full transition matrix remain
+unaccepted.
 
 ### Address discovery
 
