@@ -14,6 +14,8 @@ He also answered these questions of the plan that day. None of them approves a
 release:
 
 - **Downloads** (question 2) are on this repository's own Releases page.
+- **The update feed** (question 3) is on his website, at
+  `https://ryan.fahlsing.com/updates/kite/appcast.xml`.
 - **The first release** (question 4) is Kite 0.1.1.
 - **KiteEngine 0.1.0** (question 5) is released first. He's still asked before
   that happens.
@@ -34,9 +36,15 @@ release rules require.
     so each needs a Developer ID profile.
   - The release is archived and then exported with the `developer-id` method,
     which embeds the profiles.
-  - Their App Group, App Sandbox and launch agent need no profile.
+  - Their App Group, App Sandbox and launch agent need no profile, and neither
+    do the sandbox exceptions that let the app reach Sparkle's installer.
   - The full check is on
     [#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7920040448).
+- **An update feed and its public key,** in `Config/Kite.xcconfig`. A copy
+  released without them could never update itself, so the script refuses to
+  package one. The feed's address is set. It can't change after the first
+  release, because installed copies keep asking there. The key is approved but
+  not made ([Kite's update key](#kites-update-key)).
 - **From Ryan** (the plan's questions 8 and 9):
   - **The certificate:** the Developer ID Application certificate for team
     `PUT2KYMV2W` that's in his login keychain. He chose it on 2026-12-21, so a
@@ -108,6 +116,11 @@ The script does six things, and stops at the first step that fails:
      adds. So there's no debugging entitlement and no sandbox exception that
      only development builds get.
    - Each embeds its approved profile and is built for Apple silicon only.
+   - Sparkle's framework and the four programs in it are signed with the
+     approved certificate, the hardened runtime and a secure timestamp. They
+     arrive with no one's signature, and an ordinary build signs only the
+     framework.
+   - The app has an update feed and a public key, and lets Sparkle install.
 5. **Notarizes.** It submits the app to Apple's notary service and waits up to
    an hour for "Accepted". Then it staples and validates the ticket, and
    requires Gatekeeper to report `Notarized Developer ID`.
@@ -131,14 +144,72 @@ fix the cause, and package again. Record every attempt, failed ones included,
 with its commit, command and result, in #16 or the release's own issue.
 
 `dist/` is ignored by Git. Each build that's released needs a higher
-`CURRENT_PROJECT_VERSION` (the app's `CFBundleVersion`) than every earlier
-one, because Sparkle compares build numbers.
+`CURRENT_PROJECT_VERSION` in `Config/Kite.xcconfig` than every earlier one.
+It's the build number of both the app and its helper. Sparkle compares it to
+find a newer version, and Kite registers its helper again when it changes.
+
+## Kite's update key
+
+Sparkle accepts an update only if it's signed with the private half of the key
+whose public half is in the installed app. On 2026-12-21 Ryan approved one such
+key for each app that uses Sparkle, made when the app's update feature is ready,
+without asking him each time. For Kite, ready means that the Sparkle change is
+built, tested and approved in review. The approval covers no certificate,
+profile, notarization credential or publishing.
+
+An agent makes the key, once, with `generate_keys` from the Sparkle release that
+Kite pins:
+
+1. **Look first:** `generate_keys --account com.fahlsing.DDNS -p`. It must say
+   that there's no key. If there is one, or any other answer, stop and ask.
+2. **Make it:** `generate_keys --account com.fahlsing.DDNS`. It saves the
+   private half in Ryan's login keychain and prints only the public half, which
+   goes in `Config/Kite.xcconfig`.
+3. **Tell Ryan,** so he can back it up. If it's lost, installed copies can't
+   accept Kite's ZIPs any more. By reading Sparkle 2.11.1, there's one way out,
+   which nobody has tried: a disk image signed with the same team's Developer ID.
+   Sparkle accepts one without the old key's signature, but can't do that for a
+   ZIP, which holds no signature of its own. It takes three things:
+   - The app inside has a new key's public half.
+   - The feed's entry for the disk image is signed with that new key.
+   - Time: each installed copy refuses the newly signed feed for 20 days after it
+     first sees it.
+
+- **Always name the account.** Without `--account`, the tool uses one account
+  for every app, and shows the key it finds there as if it were Kite's.
+- **Never export, import, print, log or commit the private half.** The tool's
+  `-x` and `-f` options do the first two. The backup is Ryan's to make.
+- **Only Ryan answers a keychain prompt or types a password.** If one appears,
+  leave it and tell the coordinator.
 
 ## Not in place yet
 
-- **Sparkle and the update feed:** #16, questions 3, 7 and 9.
+- **The update feed and its key.** Sparkle is built in but off (**App updates**
+  in [REPO_AGENTS.md](../REPO_AGENTS.md)). It still needs:
+  - [Kite's update key](#kites-update-key);
+  - a look at the app-update row, the Settings switch, the Dock icon, the
+    notification and Sparkle's windows on screen, which needs that key. Include
+    a click on the Dock icon while Settings is open, opening Settings from the
+    panel while a version waits (Sparkle's window must stay closed), and what
+    happens to an open Settings window when the Dock icon goes away;
+  - a signed feed (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`),
+    which comes with the publish script, since that script writes the feed;
+  - Kite Help's privacy page and the README, which say what Kite contacts, to
+    add ryan.fahlsing.com, where it looks for new versions, and GitHub, where it
+    downloads them;
+  - Kite Help, to say that **Check for Updates…** looks for a new version of
+    Kite, that **Check Now** is the one that checks DNS records, and what the
+    switch and the Dock icon mean. The README says that Kite has no Dock icon,
+    so it needs the exception too.
 - **The publish script,** with the release hold switch it reads before each
-  write.
+  write. The feed is on Ryan's website, so each release also needs a change
+  there, made and reviewed in the website's own project:
+  - The GitHub release comes first. The feed's entry gives the ZIP's address in
+    that release, so an entry published earlier would offer a download that
+    isn't there.
+  - Publishing the website change is what offers the update to installed copies.
+    It waits for Ryan's approval of that release.
+  - Then check that the feed and the ZIP it lists download without a sign-in.
 - **The first tag.** [REPO_AGENTS.md](../REPO_AGENTS.md#release-tags) records
   what Kite's tags look like and how they're protected. Ryan approves each
   release before its tag is made.

@@ -1,0 +1,13 @@
+// Settings that Kite's app and helper share, or that a release changes. Each is set only here.
+
+// Raise both for each release. Sparkle compares the second, the build number, and the app
+// registers its helper again when it changes (HelperRegistrationChange).
+MARKETING_VERSION = 0.1.1
+CURRENT_PROJECT_VERSION = 2
+
+// Where installed copies look for new versions of Kite, without "https://", and the public half
+// of the key that signs those versions. Ryan chose the address (fahlman/Kite#16), and it can't
+// change after the first release: installed copies keep asking there. The key waits for the steps
+// in Docs/Releasing.md. The updater stays off without it, and always in Debug builds.
+KITE_APPCAST[config=Release] = ryan.fahlsing.com/updates/kite/appcast.xml
+KITE_APPCAST_PUBLIC_KEY[config=Release] =

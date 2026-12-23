@@ -73,12 +73,9 @@ helper performs scheduled updates while the UI app is closed.
   ([fahlman/Kite#20](https://github.com/fahlman/Kite/issues/20)), replacing his
   earlier choice of no open-source license. Making the repository public follows
   the separate steps in that issue. The app stays free to download and use.
-- The development build uses no third-party dependency. Its one package,
-  KiteEngine, is Ryan's own (see Architecture and ownership). Installed copies
-  are planned to update through the third-party Sparkle updater, tracked in
-  [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). How it's added,
-  its version, feed, signing key and interface are all still decisions under
-  that issue.
+- Kite has one third-party dependency, Sparkle, which updates installed copies
+  (see **App updates** below). Its other package, KiteEngine, is Ryan's own (see
+  Architecture and ownership).
 
 The plan records the naming review, the rejected names, and supporting sources.
 Kite is an independent product name: describe Cloudflare compatibility
@@ -190,9 +187,8 @@ engine is the `KiteEngine` module from the public package `fahlman/KiteEngine`
 an exact commit. Ryan split it out on 2026-12-09 so other Mac apps can use the
 engine without Kite's menu bar design. Its own tests, including the
 cross-process lock test, run in that repository.
-The development build uses no third-party runtime or build dependency; the
-planned Sparkle updater stays pending under
-[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). Shared data lives
+The app target also links Sparkle, the one third-party dependency (see **App
+updates** below); the helper and `KiteCore` don't. Shared data lives
 in the FileManager-resolved App Group's Application Support directory. Derive
 the Mac App Group as `PUT2KYMV2W.com.fahlsing.DDNS.shared`, shared Keychain
 group `PUT2KYMV2W.com.fahlsing.DDNS`, helper identifier
@@ -212,8 +208,8 @@ Module responsibilities:
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
 | KiteEngine (package) | Non-secret configuration validation, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, the network policy, check scheduling rules shared by both executables (`CheckScheduler`, including the pending network-change rule), cross-process locking, saved settings and status in a folder its host chooses, sanitized diagnostics as typed reasons (never user-facing sentences) | Apple system frameworks and injected services only; no SwiftUI, app/helper lifecycle, or Kite identity, App Group, Keychain or XPC |
-| `KiteCore` | Kite's identities (`AppIdentity`), the Keychain token (`CredentialStore`), the App Group folder (`SharedStore.live()`), Kite's engine setup (token source and log subsystem), how changed settings replace saved ones (`replaceConfiguration(with:)`, never over settings it can't read), and the helper's XPC messages | KiteEngine and required macOS Security/XPC APIs; no SwiftUI or app/helper lifecycle ownership |
-| Menu bar app | SwiftUI menu and Settings UI, Kite Help (`Kite/Kite.help`), presentation state, the localized words for the engine's typed reasons (`Kite/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls | `KiteCore`, KiteEngine and required macOS UI/Service Management/XPC APIs |
+| `KiteCore` | Kite's identities (`AppIdentity`), the Keychain token (`CredentialStore`), the App Group folder (`SharedStore.live()`), Kite's engine setup (token source and log subsystem), how changed settings replace saved ones (`replaceConfiguration(with:)`, never over settings it can't read), the helper's XPC messages, and two rules the app follows: when to change the helper's registration (`HelperRegistrationChange`) and when it may update itself (`AppUpdateSettings`) | KiteEngine and required macOS Security/XPC APIs, and Service Management's status type; no SwiftUI or app/helper lifecycle ownership |
+| Menu bar app | SwiftUI menu and Settings UI, Kite Help (`Kite/Kite.help`), presentation state, the localized words for the engine's typed reasons (`Kite/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls (`HelperRegistration`), updating itself (`AppUpdater`) | `KiteCore`, KiteEngine, Sparkle and required macOS UI/Service Management/XPC APIs |
 | Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and starting and stopping scheduled/manual checks in background mode | `KiteCore`, KiteEngine and required macOS service APIs; no dependency on the app UI |
 
 Both executables use KiteEngine's update rules, set up through `KiteCore`.
@@ -236,13 +232,100 @@ plan requires. The same goes for `Configuration.plist`: while Kite can't read
 its settings or status, Settings is disabled and says why, and nothing is saved
 over them ([fahlman/Kite#27](https://github.com/fahlman/Kite/issues/27)).
 
+**The helper after an update.** Replacing the app replaces the helper inside
+it, and macOS may not start the new helper until it's registered again
+(`SMAppService.h`). So the app records the build number that last registered
+the helper. At launch, if that isn't its own, it stops the checks, unregisters
+the old helper, which ends it, and registers the new one. A launch also
+registers a requested helper that's missing, or removes one that's no longer
+requested, as when Kite quit during a save. It leaves a helper alone that
+someone turned off in Login Items. So launching any copy of Kite can change the
+registration that all copies share. Until Kite opens after an update, the old
+helper keeps running, and after a restart macOS may start none.
+
+**App updates.** Installed copies update through
+[Sparkle](https://sparkle-project.org), which the shared rules require for an
+app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16)).
+
+- The project pins 2.11.1 by its commit, `7653e0fd5fedeac1951de8059ca891396f8b808c`.
+  That's also the oldest version Kite accepts. 2.11.0 closed a way out of the
+  sandbox ([GHSA-rw5q-p75w-q253](https://github.com/sparkle-project/Sparkle/security/advisories/GHSA-rw5q-p75w-q253)),
+  and 2.11.1 fixed memory errors in applying partial updates
+  ([GHSA-gp69-q8j4-86h7](https://github.com/sparkle-project/Sparkle/security/advisories/GHSA-gp69-q8j4-86h7)).
+  Sparkle is under the MIT License, with parts under similar ones. The app
+  carries them in `Kite/Licenses/Sparkle License.txt`; replace that file when
+  the pin moves.
+- It's off. `AppUpdater` starts Sparkle only when `Config/Kite.xcconfig` gives
+  both a feed address and a public key, and `Config/Kite-Info.plist` turns on
+  Sparkle's launcher service. The key isn't there yet: Ryan approved it on
+  2026-12-21, to be made once this feature is ready
+  ([how](Docs/Releasing.md#kites-update-key)). Both are set for Release builds
+  only, so a development copy never updates itself. While it's off, Kite shows
+  nothing about new versions.
+- The feed's address is `https://ryan.fahlsing.com/updates/kite/appcast.xml`,
+  Ryan's choice of 2026-12-21 (#16, question 3). Never change it after the first
+  release: installed copies keep asking there. The downloads it lists are on
+  this repository's Releases page.
+- Once it's on, the panel has **Check for Updates…** between **Settings…** and
+  **Quit Kite**. Ryan chose the same words for every app that uses Sparkle on
+  2026-12-21, although "updates" elsewhere in Kite are DNS updates. So keep the
+  row apart from **Check Now,** and keep its help tag, which says it's about Kite
+  itself.
+- Sparkle asks once, the second time Kite opens, whether to look for new
+  versions automatically. That's also Ryan's choice for every app that uses
+  Sparkle, so leave `SUEnableAutomaticChecks` out: any value would answer for
+  the person. After a yes, Kite looks once a day. After a no, only the menu
+  command looks. **Check for updates automatically,** in Settings ▸ Updates next
+  to Open at Login, changes the answer later. Its second line says it's about
+  Kite itself. Ryan chose that switch for every app too.
+- **When Kite finds a new version by itself,** it shows a Dock icon with a badge
+  and sends one notification. A click on either opens Sparkle's window in front.
+  The Dock icon stays until the person installs the version, puts it off or
+  skips it. Ryan chose this on 2026-12-21 for every app of his that lives only in
+  the menu bar, because a notice inside the menu is easy to miss.
+  - It's the one exception to Kite having no Dock icon. `NewVersionNotice` owns
+    how it looks, following
+    [Sparkle's guide](https://sparkle-project.org/documentation/gentle-reminders).
+  - Kite never opens Sparkle's window unasked. By itself, Sparkle would open it
+    behind the other apps, or in front of them in the first seconds after Kite
+    opens, such as at login.
+  - SwiftUI doesn't report a click on the Dock icon, so `AppUpdater` is also the
+    app's delegate. macOS reports Kite's own request to come forward the same
+    way (`OwnBundle`), so for two seconds after one a click doesn't count.
+  - Kite asks to send notifications only after a yes to automatic checks. The
+    badge needs that permission too, and the Dock icon doesn't.
+  - Someone who chooses **Check for Updates…** gets the window at once, with no
+    Dock icon, badge or notification.
+- These follow the shared rules'
+  [One Sparkle standard](https://github.com/fahlman/AgentGuidelines/blob/main/guides/workflows/dependencies-and-releases.md#one-sparkle-standard).
+- Every install is the person's choice (`SUAllowsAutomaticUpdates` is off).
+- **Network access:** Kite looks for updates and downloads them itself, with the
+  outgoing network access it already had for DNS updates
+  (`com.apple.security.network.client` in `Config/Kite.entitlements`). So
+  Sparkle's downloader service stays off. Ryan approved network access for
+  updates on 2026-12-21, for every app that uses Sparkle.
+- **Installing:** a sandboxed app can't replace itself, so Sparkle does it
+  outside the sandbox. That takes its launcher service
+  (`SUEnableInstallerLauncherService`), and two sandbox exceptions that let Kite
+  reach Sparkle's installer, `com.fahlsing.DDNS-spks` and `-spki`
+  ([Sparkle's guide](https://sparkle-project.org/documentation/sandboxing/)).
+  Ryan approved Sparkle's update helper for his sandboxed apps on 2026-12-21, a
+  separate answer from the one on network access. It covers these three settings
+  and no other sandbox exception. Without them Sparkle would download an update
+  and then fail to install it.
+- Sparkle checks an update's signature before it unpacks it
+  (`SUVerifyUpdateBeforeExtraction`), and refuses installer packages
+  (`SUAllowsPackageUpdates`), which Kite never ships.
+
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
 dedicated Settings scene. Kite is one menu-bar-only app, as SwiftGuard is
 ([fahlman/Kite#4](https://github.com/fahlman/Kite/issues/4)): a launch shows only
 the menu bar item, and Settings opens from the panel, never by itself at launch
-or from an earlier session. The panel follows SwiftGuard's layout: a header with
-Help, the status and records, then commands in menu-style rows with their
-shortcuts ([fahlman/Kite#11](https://github.com/fahlman/Kite/issues/11)). Keep any
+or from an earlier session. Kite has a Dock icon only while a new version of
+itself waits for an answer (**App updates** above). The panel follows
+SwiftGuard's layout: a header with Help, the status and records, then commands
+in menu-style rows with their shortcuts
+([fahlman/Kite#11](https://github.com/fahlman/Kite/issues/11)). Keep any
 necessary AppKit bridge narrow and document the missing SwiftUI capability.
 Provide keyboard operation, accessibility, light/dark appearance, and
 localization support in applicable features.
@@ -261,9 +344,10 @@ which change with Cloudflare's screens (fahlman/Kite#8).
   there is no bundled index or build phase. Pages share `Shared/help.css`.
 - When pages change, raise `CFBundleVersion` and `CFBundleShortVersionString` in
   `Kite/Kite.help/Contents/Info.plist`.
-- The Kite rename uses development app/helper version `0.1.1` (build `2`). The
-  app version change gives Tips a new cache entry instead of showing the earlier
-  Aerostat pages under the stable book ID.
+- The Kite rename uses development app/helper version `0.1.1` (build `2`), set
+  once for both in `Config/Kite.xcconfig`. The app version change gives Tips a
+  new cache entry instead of showing the earlier Aerostat pages under the stable
+  book ID.
 - The app registers the book at launch. helpd then indexes it in the background
   (about 20 seconds in fahlman/Kite#11's runs), and until then an anchor lookup
   finds nothing. So Help buttons open pages by path with `AHGotoPage`, from
@@ -435,12 +519,14 @@ booked with him.
 Run from the task checkout with Xcode 27.3 selected (`xcode-select`), using its
 bundled Swift. Shared scheme: Kite.
 
-Kite's one package, KiteEngine, is pinned in `Kite.xcodeproj` to an exact
-commit (`kind = revision`), never a branch, version range or local path.
-Xcode fetches it from the public `fahlman/KiteEngine` repository.
-The pin is the record: `Package.resolved` is ignored, as in SwiftGuard. Kite's
-`main` pins only a reviewed commit on KiteEngine's `main`. When a change moves
-the pin, also run KiteEngine's `swift test` at the pinned commit (see its
+Kite's two packages, KiteEngine and Sparkle, are each pinned in
+`Kite.xcodeproj` to an exact commit (`kind = revision`), never a branch, version
+range or local path. Xcode fetches them from the public `fahlman/KiteEngine` and
+`sparkle-project/Sparkle` repositories. Sparkle's package names a prebuilt
+framework on its GitHub release and that file's checksum, which Xcode checks.
+The pins are the record: `Package.resolved` is ignored, as in SwiftGuard.
+Kite's `main` pins only a reviewed commit on KiteEngine's `main`. When a change
+moves that pin, also run KiteEngine's `swift test` at the pinned commit (see its
 `REPO_AGENTS.md`) and record both results.
 
 - Build: `xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
@@ -451,14 +537,17 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
   (`.codex/environments/environment.toml`) with the old path.
 - Tests: `xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test`
   (Swift Testing, hostless test bundle). It checks that Kite's identities match
-  its launch agent and entitlements; the engine's tests run in KiteEngine.
+  its launch agent and entitlements, and the rules for registering the helper
+  and for updating the app; the engine's tests run in KiteEngine.
 - String Catalog sync: `xcodebuild -exportLocalizations -project Kite.xcodeproj -scheme Kite -localizationPath <scratch folder> -exportLanguage en -derivedDataPath .build/DerivedData`.
   Command-line builds don't add new strings to `Kite/Localizable.xcstrings`;
   this export does, in Xcode's format. Run it after changing user-visible text,
   commit the catalog, and discard the exported `.xcloc`.
-- Before rebuilding a changed helper, turn background updates off in Settings and
-  save, so Service Management unregisters the old embedded service. Re-enable it
-  after launching the new build. Release upgrade/relocation behavior is not yet accepted.
+- Before rebuilding a changed helper under the same build number, turn background
+  updates off in Settings and save, so Service Management unregisters the old
+  embedded service. Re-enable it after launching the new build. With a new build
+  number, the launch registers the new helper itself. Release upgrade/relocation
+  behavior is not yet accepted.
 - Before the first native check of `Kite.app` on a Mac that has run
   `Aerostat.app`, make sure nothing of Aerostat's is still registered. The two
   share their identifiers, so a registration Aerostat left could answer in
@@ -487,6 +576,8 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
     then notarizes and staples it, and writes the ZIP and its `.sha256` in
     `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
   - It publishes nothing.
+  - It refuses a build that couldn't update itself, for want of a feed address
+    or a key. The key is still missing.
   - `Docs/Releasing.md` says what it checks and what it needs from Ryan.
   - It signs with the certificate Ryan has now, his choice of 2026-12-21, which
     expires on 2027-02-01. The first run waits for the two profiles (#16's
@@ -503,9 +594,13 @@ queues. Record every attempt and exact revision in issue #1 and/or
 AppKit is used only for workspace lifecycle, app termination, bringing Kite
 forward when the panel opens Settings (`Kite/Services/OwnBundle.swift`),
 registering Kite Help at launch (`NSHelpManager`; SwiftUI can't register a
-book), and permission integration that SwiftUI does not expose. Help pages open
+book), showing Kite in the Dock while a new version waits
+(`Kite/Services/NewVersionNotice.swift`; SwiftUI can't show, hide or badge a Dock
+icon, or report a click on it, so `AppUpdater` is the app's delegate), and
+permission integration that SwiftUI does not expose. Help pages open
 by path with Carbon's `AHGotoPage` (`Kite/Services/AppHelp.swift`), since
-SwiftUI and AppKit open Help only by anchor. No Dock icon is intentional.
+SwiftUI and AppKit open Help only by anchor. Having no Dock icon the rest of the
+time is intentional.
 
 ### Release paths and the hold switch
 
@@ -513,8 +608,11 @@ As of 2026-12-21, nothing publishes a Kite release on its own. The repository
 has no GitHub workflow, and none of its scripts creates a tag, a release or an
 update feed.
 
-- **The only path:** a person with write access creating a tag or a release on
-  GitHub by hand. Agents never do that.
+- **The only path today:** a person with write access creating a tag or a release
+  on GitHub by hand. Agents never do that.
+- **A second path, once a signed release exists:** the update feed on
+  ryan.fahlsing.com. Publishing a change to it there offers the version it lists
+  to every installed copy, so it needs the same approval as the release.
 - **The switch:** publishing will go through one script that reads a release
   hold switch before each write
   ([AgentGuidelines#56](https://github.com/fahlman/AgentGuidelines/pull/56)).

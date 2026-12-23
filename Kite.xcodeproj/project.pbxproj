@@ -7,6 +7,7 @@
 "objects" = {
 "89E1FD6268CC0F221A2BE178" = {
 "isa" = "XCBuildConfiguration";
+"baseConfigurationReference" = "E965EB538CDD40999087EA66";
 "name" = "Debug";
 "buildSettings" = {
 "SDKROOT" = "macosx";
@@ -28,6 +29,7 @@
 };
 "E6DE6C99132752C914FEF632" = {
 "isa" = "XCBuildConfiguration";
+"baseConfigurationReference" = "E965EB538CDD40999087EA66";
 "name" = "Release";
 "buildSettings" = {
 "SDKROOT" = "macosx";
@@ -185,8 +187,6 @@
 "ENABLE_APP_SANDBOX" = "YES";
 "ENABLE_OUTGOING_NETWORK_CONNECTIONS" = "YES";
 "INFOPLIST_FILE" = "Config/KiteHelper-Info.plist";
-"MARKETING_VERSION" = "0.1.1";
-"CURRENT_PROJECT_VERSION" = "2";
 "ENABLE_DEBUG_DYLIB" = "NO";
 "SKIP_INSTALL" = "YES";
 "SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
@@ -206,8 +206,6 @@
 "ENABLE_APP_SANDBOX" = "YES";
 "ENABLE_OUTGOING_NETWORK_CONNECTIONS" = "YES";
 "INFOPLIST_FILE" = "Config/KiteHelper-Info.plist";
-"MARKETING_VERSION" = "0.1.1";
-"CURRENT_PROJECT_VERSION" = "2";
 "ENABLE_DEBUG_DYLIB" = "NO";
 "SKIP_INSTALL" = "YES";
 "SWIFT_OPTIMIZATION_LEVEL" = "-O";
@@ -269,7 +267,7 @@
 "DEE8A0ECF87C378D7EB5A21E" = {
 "isa" = "PBXFrameworksBuildPhase";
 "buildActionMask" = "2147483647";
-"files" = ("70A8ED09676839E85E1767FD","E3B4AD4FD51A7F4614C97BB0");
+"files" = ("70A8ED09676839E85E1767FD","E3B4AD4FD51A7F4614C97BB0","BB2B3E9BD7994965BEBBE311");
 "runOnlyForDeploymentPostprocessing" = "0";
 };
 "3BE02100BB1575B99CEEE236" = {
@@ -293,6 +291,12 @@
 "files" = ("C6B55C5FE70A153735AC36F0");
 "name" = "Embed background helper";
 "runOnlyForDeploymentPostprocessing" = "0";
+};
+"E965EB538CDD40999087EA66" = {
+"isa" = "PBXFileReference";
+"lastKnownFileType" = "text.xcconfig";
+"path" = "Kite.xcconfig";
+"sourceTree" = "<group>";
 };
 "0D1E8CEBB2278E849A6B615B" = {
 "isa" = "PBXFileReference";
@@ -337,8 +341,7 @@
 "ENABLE_APP_SANDBOX" = "YES";
 "ENABLE_OUTGOING_NETWORK_CONNECTIONS" = "YES";
 "INFOPLIST_FILE" = "Config/Kite-Info.plist";
-"MARKETING_VERSION" = "0.1.1";
-"CURRENT_PROJECT_VERSION" = "2";
+"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)","@executable_path/../Frameworks");
 "SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
 "DEBUG_INFORMATION_FORMAT" = "dwarf";
 "ENABLE_TESTABILITY" = "YES";
@@ -357,8 +360,7 @@
 "ENABLE_APP_SANDBOX" = "YES";
 "ENABLE_OUTGOING_NETWORK_CONNECTIONS" = "YES";
 "INFOPLIST_FILE" = "Config/Kite-Info.plist";
-"MARKETING_VERSION" = "0.1.1";
-"CURRENT_PROJECT_VERSION" = "2";
+"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)","@executable_path/../Frameworks");
 "SWIFT_OPTIMIZATION_LEVEL" = "-O";
 "DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
 };
@@ -377,7 +379,7 @@
 "dependencies" = ("2E6EC641C27C39B44D090D4D","9295B6E5786309034CAB4DDC");
 "fileSystemSynchronizedGroups" = ("0D7DCFD4FE13525F620D1A33");
 "name" = "Kite";
-"packageProductDependencies" = ("194D71E60C326F4D97117C7C");
+"packageProductDependencies" = ("194D71E60C326F4D97117C7C","1D1C3FF8936245C8A1038CEC");
 "productName" = "Kite";
 "productReference" = "0DD5FC82DA0EF2C1C75BB008";
 "productType" = "com.apple.product-type.application";
@@ -482,6 +484,14 @@
 "revision" = "cf24256b51b0e652d201c6f29d5aee515603ad9d";
 };
 };
+"C1C2DE6383A64A27A6FD068B" = {
+"isa" = "XCRemoteSwiftPackageReference";
+"repositoryURL" = "https://github.com/sparkle-project/Sparkle";
+"requirement" = {
+"kind" = "revision";
+"revision" = "7653e0fd5fedeac1951de8059ca891396f8b808c";
+};
+};
 "D51A8509612A7E042DEC8E3B" = {
 "isa" = "XCSwiftPackageProductDependency";
 "package" = "D6B641D8722D34336F9CDEA6";
@@ -502,6 +512,11 @@
 "package" = "D6B641D8722D34336F9CDEA6";
 "productName" = "KiteEngine";
 };
+"1D1C3FF8936245C8A1038CEC" = {
+"isa" = "XCSwiftPackageProductDependency";
+"package" = "C1C2DE6383A64A27A6FD068B";
+"productName" = "Sparkle";
+};
 "F8F09BC71CF55A8DAA605952" = {
 "isa" = "PBXBuildFile";
 "productRef" = "5542675B9EBE025CC8EF811D";
@@ -509,6 +524,10 @@
 "E3B4AD4FD51A7F4614C97BB0" = {
 "isa" = "PBXBuildFile";
 "productRef" = "194D71E60C326F4D97117C7C";
+};
+"BB2B3E9BD7994965BEBBE311" = {
+"isa" = "PBXBuildFile";
+"productRef" = "1D1C3FF8936245C8A1038CEC";
 };
 "654E10A1703F4945A2E0140E" = {
 "isa" = "PBXBuildFile";
@@ -522,7 +541,7 @@
 };
 "79FCB783E7AC8BD977B35115" = {
 "isa" = "PBXGroup";
-"children" = ("0D1E8CEBB2278E849A6B615B");
+"children" = ("0D1E8CEBB2278E849A6B615B","E965EB538CDD40999087EA66");
 "path" = "Config";
 "sourceTree" = "<group>";
 };
@@ -543,7 +562,7 @@
 "hasScannedForEncodings" = "0";
 "knownRegions" = ("en","Base");
 "mainGroup" = "B28B7AF69320201D1CF206EB";
-"packageReferences" = ("D6B641D8722D34336F9CDEA6");
+"packageReferences" = ("D6B641D8722D34336F9CDEA6","C1C2DE6383A64A27A6FD068B");
 "productRefGroup" = "FBDC4F23F93125BBEEAE800C";
 "projectDirPath" = "";
 "projectRoot" = "";

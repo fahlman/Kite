@@ -267,14 +267,13 @@ let app = exported.appending(path: "Kite.app")
 let helper = app.appending(path: "Contents/Library/Helpers/KiteHelper.app")
 run("/usr/bin/codesign", ["--verify", "--strict", "--deep", path(app)])
 
-/// Stops unless `bundle` is signed for release: by the approved Developer ID Application certificate for Kite's team,
-/// with the hardened runtime, a secure timestamp and the approved profile, `profile`, embedded, carrying exactly the
-/// entitlements in `declared`, and built for Apple silicon only.
-func checkRelease(_ bundle: URL, executable: String, declared: String, profile: [String: Any]) {
-    let name = path(bundle)
+/// Stops unless `item` is signed for release: by the approved Developer ID Application certificate for Kite's team,
+/// with the hardened runtime and a secure timestamp. Returns what its signature says.
+func checkSignature(_ item: URL) -> [String: Any] {
+    let name = path(item)
     var staticCode: SecStaticCode?
     var signing: CFDictionary?
-    guard SecStaticCodeCreateWithPath(bundle as CFURL, [], &staticCode) == errSecSuccess, let code = staticCode,
+    guard SecStaticCodeCreateWithPath(item as CFURL, [], &staticCode) == errSecSuccess, let code = staticCode,
           SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &signing)
               == errSecSuccess,
           let information = signing as? [String: Any]
@@ -291,6 +290,14 @@ func checkRelease(_ bundle: URL, executable: String, declared: String, profile: 
     let flags = information[kSecCodeInfoFlags as String] as? UInt32 ?? 0
     guard flags & SecCodeSignatureFlags.runtime.rawValue != 0 else { fail("\(name) lacks the hardened runtime.") }
     guard information[kSecCodeInfoTimestamp as String] is Date else { fail("\(name) has no secure timestamp.") }
+    return information
+}
+
+/// Stops unless `bundle` is signed for release and also embeds the approved profile, `profile`, carries exactly the
+/// entitlements in `declared`, and is built for Apple silicon only.
+func checkRelease(_ bundle: URL, executable: String, declared: String, profile: [String: Any]) {
+    let name = path(bundle)
+    let information = checkSignature(bundle)
 
     // The target's entitlements file plus the two identifiers its profile adds, and nothing else: no debugging
     // entitlement, which notarization rejects, and no sandbox exception that only development builds get.
@@ -320,10 +327,34 @@ func checkRelease(_ bundle: URL, executable: String, declared: String, profile: 
 checkRelease(app, executable: "Kite", declared: "Config/Kite.entitlements", profile: appProfile)
 checkRelease(helper, executable: "KiteHelper", declared: "Config/KiteHelper.entitlements", profile: helperProfile)
 
+// Sparkle's framework and the programs in it that install updates. They arrive with ad hoc signatures, and an
+// ordinary build signs only the framework again. The export signs each one, and this checks that it did.
+let sparkle = app.appending(path: "Contents/Frameworks/Sparkle.framework")
+for item in ["Versions/B", "Versions/B/Autoupdate", "Versions/B/Updater.app", "Versions/B/XPCServices/Installer.xpc",
+             "Versions/B/XPCServices/Downloader.xpc"] {
+    _ = checkSignature(sparkle.appending(path: item))
+}
+
+/// Whether an app with this Info.plist can update itself: the rule Kite follows at launch, in
+/// KiteCore/AppUpdateSettings.swift.
+func updatesItself(_ info: [String: Any]) -> Bool {
+    guard let address = info["SUFeedURL"] as? String, let feed = URL(string: address),
+          feed.scheme == "https", feed.host()?.isEmpty == false,
+          let key = info["SUPublicEDKey"] as? String,
+          info["SUEnableInstallerLauncherService"] as? Bool == true else { return false }
+    return Data(base64Encoded: key)?.count == 32
+}
+
 guard let info = dictionary(at: app.appending(path: "Contents/Info.plist")),
       let version = info["CFBundleShortVersionString"] as? String,
       let buildNumber = info["CFBundleVersion"] as? String
 else { fail("Could not read the app's version from its Info.plist.") }
+guard updatesItself(info) else {
+    fail("""
+        This build couldn't update itself. Config/Kite.xcconfig needs an update feed and its public key, and
+        Config/Kite-Info.plist needs Sparkle's launcher service.
+        """)
+}
 let release = root.appending(path: "dist/releases/Kite-\(version)-macOS-arm64")
 guard !FileManager.default.fileExists(atPath: path(release)) else {
     fail("Kite \(version) already has release files in \(path(release)); this script never replaces them.")

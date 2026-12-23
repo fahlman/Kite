@@ -97,11 +97,11 @@ for native UI.
 - Track an Xcode project, shared schemes, test targets, and required build
   configuration. The KiteEngine Swift package holds the shared engine and its
   tests; the app itself must be built by the Xcode project.
-- Use Apple frameworks first. The development build uses no third-party
-  dependency; its one package is Ryan's own KiteEngine. The planned exception is
-  the Sparkle updater for installed copies, tracked in
-  [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). How it's added,
-  its version, feed, signing key and interface remain decisions under that issue.
+- Use Apple frameworks first. The one third-party dependency is the Sparkle
+  updater for installed copies, tracked in
+  [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). It's built in
+  but off until Kite's update key is made. Kite's other package is Ryan's own
+  KiteEngine.
 - Prefer current Swift APIs and Swift concurrency. Keep slow work off the main
   actor, propagate cancellation, and make state ownership explicit.
 - Use native system controls, materials, SF Symbols, semantic colors, keyboard
@@ -276,8 +276,12 @@ results for an older configuration.
 ## Menu bar app and Settings
 
 Use a compact window-style `MenuBarExtra` and a separate SwiftUI `Settings`
-scene. Menu-bar-only/no-Dock behavior is deliberate. Keep the popover focused on
-status and actions; put complete record details and diagnostics in Settings.
+scene. Menu-bar-only/no-Dock behavior is deliberate, except while a new version
+of Kite waits for an answer: then Kite shows in the Dock with a badge and sends
+one notification, Ryan's choice of 2026-12-21 for his menu bar apps
+([fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16)). Keep the
+popover focused on status and actions; put complete record details and
+diagnostics in Settings.
 The panel follows SwiftGuard's layout
 ([fahlman/Kite#11](https://github.com/fahlman/Kite/issues/11)): a header with
 the app's name and a Help button, the status and records, then commands in
@@ -370,8 +374,9 @@ stored results as historical when the helper cannot be reached.
 Disabling background updates must stop scheduling, settle or cancel in-flight
 work, unregister the helper, and await termination before local scheduling
 resumes. Use the asynchronous unregister completion when termination ordering
-matters. Plan app upgrades around the documented unregister/re-register
-requirements when an embedded executable or property list changes. Test app
+matters. When an update replaces the embedded helper, the app unregisters the
+old one and registers the new one at its next launch, as Service Management
+requires when an embedded executable or property list changes. Test app
 relocation, replacement, and supported removal flows; do not claim that simply
 trashing an app always executes cleanup code.
 
@@ -709,15 +714,21 @@ Kite's release plan, with its current decisions and holds, is in
 [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). On 2026-12-21
 Ryan approved doing the plan's work in its order
 ([record](https://github.com/fahlman/Kite/issues/16#issuecomment-7919866573)).
-That approval doesn't answer the plan's other questions, Sparkle's remaining
-decisions among them. Nor does it cover signing keys, notarization credentials,
-tags, uploads or publishing: each of those needs his own decision. On the same
-day he also decided these:
+That approval doesn't answer the plan's other questions. Nor does it cover
+signing keys, notarization credentials, tags, uploads or publishing: each of
+those needs his own decision. On the same day he also decided these:
 
 - signing and notarizing his apps, with what he already has, needs no asking
   each time;
+- every app that uses Sparkle gets network access for updates, and his sandboxed
+  apps may use Sparkle's update helper;
+- each app that uses Sparkle gets one update key, made when that app's update
+  feature is ready ([how Kite's is made](Docs/Releasing.md#kites-update-key));
 - Kite's downloads are on this repository's own Releases page, and its first
   release is 0.1.1, after KiteEngine's 0.1.0;
+- its update feed is on his website, at
+  `https://ryan.fahlsing.com/updates/kite/appcast.xml`, so each release also
+  needs a change there;
 - GitHub keeps every version tag from being deleted or moved
   ([the rule](REPO_AGENTS.md#release-tags));
 - Kite is signed with the Developer ID certificate he has now, which expires on
