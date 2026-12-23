@@ -1750,3 +1750,26 @@ Evidence: `~/.claude-agent-work/evidence/Kite/16/icon/`. Same tools as above.
   54 tests in 11 suites passed.
 
 **Unverified:** nobody has seen the icon in Finder, Login Items or the Dock.
+
+## Publishing script — 2026-12-22
+
+Work item: [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16).
+Owner: Claude. Branch: `claude/publish-script`, on `claude/app-icon`. Evidence:
+`~/.claude-agent-work/evidence/Kite/16/publish-script/`. Same tools as above.
+
+- **`f510367`,** run `claude-kite-rest-1`: a clean build with no compiler
+  warnings, exit 0, and 50 tests in 10 suites passed. All 103 checks of
+  `publish-release.swift` passed. They run its own steps with stand-ins for
+  GitHub, the website and the update key. 79 of 80 packaging checks passed; the
+  one failure was the checklist's wrong message for an unsigned file.
+- **`48ccee5`,** run `claude-kite-clean-1`: a clean build with no compiler
+  warnings, exit 0, and 55 tests in 11 suites passed. All 80 packaging
+  checks passed in `claude-kite-retest-1`, with the checklist corrected.
+- **`300753e`,** run `claude-kite-pin-1` on 2026-12-23, with KiteEngine `cf24256` and
+  Sparkle 2.11.1: a clean build with no compiler warnings, exit 0, and
+  55 tests in 11 suites passed. All 75
+  packaging checks passed. The five for debug symbols need a Release build and
+  weren't run again; Sparkle's version doesn't affect them.
+
+**Unverified:** every step for real. Nothing was published, no update key
+exists, and Sparkle's tool hasn't made a real feed for Kite.

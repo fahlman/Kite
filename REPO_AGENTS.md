@@ -325,6 +325,16 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
 - Sparkle checks an update's signature before it unpacks it
   (`SUVerifyUpdateBeforeExtraction`), and refuses installer packages
   (`SUAllowsPackageUpdates`), which Kite never ships.
+- The feed itself has to be signed with Kite's update key and name Kite
+  (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`), so a change to the
+  website alone can't alter what installed copies are told. That's stricter than
+  the shared standard, which leaves it to each app.
+  - Sparkle has one limit to that, on purpose. A copy that has found only wrongly
+    signed feeds for 20 days reads one anyway, without its notes and links. The
+    update itself still has to be signed with Kite's key or, as a disk image, with
+    Ryan's Developer ID. Kite ships ZIPs, so that limit alone doesn't help if the
+    key is lost ([Kite's update key](Docs/Releasing.md#kites-update-key)). Kite
+    keeps the default (`SUSignedFeedFailureExpirationInterval`).
 
 Use SwiftUI scenes and native controls first, including `MenuBarExtra` and a
 dedicated Settings scene. Kite is one menu-bar-only app, as SwiftGuard is
@@ -444,9 +454,9 @@ signing/provisioning, helper lifecycle, shared storage, and Keychain access.
 It uses Developer ID signing, hardened runtime, and notarization, with public
 releases on this repository's own page. Installed copies will update through
 Sparkle, tracked in
-[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). The packaging
-command is in `Docs/Releasing.md`. Publishing commands remain pending
-distribution acceptance and publication approval.
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). The packaging and
+publishing commands are in `Docs/Releasing.md`. Each release waits for
+distribution acceptance and Ryan's approval.
 
 ## Choosing the checks
 
@@ -587,8 +597,8 @@ moves that pin, also run KiteEngine's `swift test` at the pinned commit (see its
   `./Scripts/package-release.swift --identity <certificate-SHA-1> --app-profile <UUID> --helper-profile <UUID> --notarize <keychain-profile>`.
   - It archives the Release app from a new clone of the commit, and exports it
     with the Developer ID certificate and the two profiles Ryan approved. It
-    then notarizes and staples it, and writes the ZIP and its `.sha256` in
-    `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
+    then notarizes and staples it, and writes the ZIP, its `.sha256` and the
+    commit in `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
   - It publishes nothing.
   - It refuses a build that couldn't update itself, for want of a feed address
     or a key. The key is still missing.
@@ -619,19 +629,23 @@ time is intentional.
 ### Release paths and the hold switch
 
 As of 2026-12-21, nothing publishes a Kite release on its own. The repository
-has no GitHub workflow, and none of its scripts creates a tag, a release or an
-update feed.
+has no GitHub workflow, and no release has been published.
 
-- **The only path today:** a person with write access creating a tag or a release
-  on GitHub by hand. Agents never do that.
-- **A second path, once a signed release exists:** the update feed on
-  ryan.fahlsing.com. Publishing a change to it there offers the version it lists
-  to every installed copy, so it needs the same approval as the release.
-- **The switch:** publishing will go through one script that reads a release
-  hold switch before each write
-  ([AgentGuidelines#56](https://github.com/fahlman/AgentGuidelines/pull/56)).
-  That script comes with the feed and publishing work on #16.
-- **Until then:** a hold is written, and it binds every path.
+**The release hold** is any open issue in this repository with both the `release`
+and `hold` labels. To set it, add both to an issue that says why and what ends
+it. To end it, take `hold` off that issue. It stops every path here
+([AgentGuidelines#56](https://github.com/fahlman/AgentGuidelines/pull/56)):
+
+- **A tag or a release on GitHub.** `Scripts/publish-release.swift github` reads
+  the hold before each write, and stops if one is set or it can't tell. A person
+  with write access could also make either by hand, which no switch stops.
+  Agents never do that.
+- **The update feed on ryan.fahlsing.com.** Publishing a change to it there
+  offers the version it lists to every installed copy, so it needs the same
+  approval as the release. No script reads the hold for that change yet, so
+  whoever merges it reads the hold first.
+
+A hold that's only written down binds every path too.
 
 ### Release tags
 
@@ -653,17 +667,23 @@ him.
 - **Xcode 27.3,** at `/Applications/Xcode.app` and selected with
   `xcode-select`.
   - It provides the macOS 27.3 SDK and `xcodebuild`, `swift`, `lldb` and `git`
-    (Apple Git), and for releases `notarytool`, `stapler` and `lipo`. The
-    commands and scripts start them through the `/usr/bin` commands or `xcrun`,
-    which pass to the selected Xcode.
+    (Apple Git), and for releases `notarytool`, `stapler`, `lipo` and
+    `dwarfdump`. The commands and scripts start them through the `/usr/bin`
+    commands or `xcrun`, which pass to the selected Xcode.
   - To recover: reinstall Xcode 27.3 from Apple, then run
     `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
 - **macOS:** `log`, `sw_vers`, `hiutil`, `env`, `xcode-select` and `xcrun`, all
   in `/usr/bin`, and `launchctl` in `/bin`. For releases, also `codesign`,
-  `security` and `ditto` in `/usr/bin`, and `spctl` in `/usr/sbin`.
+  `security`, `ditto`, `unzip` and `curl` in `/usr/bin`, and `spctl` in
+  `/usr/sbin`.
   - There's nothing to install.
   - If one is missing or broken, stop and tell Ryan, since repairing macOS is
     his.
+- **`gh`,** GitHub's command-line tool, at `/opt/local/bin/gh` from MacPorts,
+  signed in to an account that can publish here. The publish script uses it.
+  - To recover: `sudo port install gh`, then `gh auth login` (both Ryan's).
+- **Sparkle's `generate_appcast`** comes with the Sparkle version Kite pins. The
+  publish script has Xcode download it, so there's nothing to install.
 - **Ryan's login keychain** holds the signing identities and keys for team
   `PUT2KYMV2W`: the Apple Development identity that Debug builds sign with,
   and the Developer ID Application identity for releases. Once he sets it up,
