@@ -33,6 +33,14 @@ Ryan's approval of that version and commit. Neither has been run yet.
     authorize that entitlement
     ([TN3125](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles)),
     so each needs a Developer ID profile.
+  - macOS 27 hides the router's address from an app without the Network Topology
+    Observation capability, and **Designated network only** recognizes a network
+    by that address ([#50](https://github.com/fahlman/Kite/issues/50)). Ryan turns
+    the capability on for both App IDs before he makes the profiles, because a
+    change to an App ID cancels its earlier ones. The entitlement joins both
+    `Config/*.entitlements` only after that: every development build may change
+    his Apple account to match them. Xcode 27.3's own list gives this capability
+    to Developer ID apps; no Kite profile has shown it yet.
   - The release is archived and then exported with the `developer-id` method,
     which embeds the profiles.
   - Their App Group, App Sandbox and launch agent need no profile, and neither
@@ -93,7 +101,8 @@ The script does six things, and stops at the first step that fails:
      identity for team `PUT2KYMV2W` in the keychain.
    - Each approved profile has to be an installed, unexpired Developer ID
      profile for its bundle, and accept the approved certificate and no other.
-     So no other identity can sign with it, older or newer.
+     So no other identity can sign with it, older or newer. It also has to allow
+     every capability that its bundle claims.
    - The notarytool profile has to work.
 2. **Archives** the Release configuration in a new build folder,
    `~/Library/Caches/Kite/Package.*`. It keeps that folder and prints its

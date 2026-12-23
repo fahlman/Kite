@@ -156,7 +156,8 @@ func profileContents(_ file: URL) -> [String: Any]? {
 /// Stops unless `profile` is the approved Developer ID profile `uuid` for the bundle `identifier`, still valid, and
 /// accepts only the approved certificate. A profile lists every certificate that can sign with it, so a second one in
 /// that list, older or newer, means that another identity could.
-func checkProfile(_ profile: [String: Any], is uuid: UUID, for identifier: String, signedBy certificate: String) {
+func checkProfile(_ profile: [String: Any], is uuid: UUID, for identifier: String, claiming claimed: [String: Any],
+                  signedBy certificate: String) {
     guard (profile["UUID"] as? String).flatMap(UUID.init(uuidString:)) == uuid else {
         fail("The installed profile \(uuid) names itself \(profile["UUID"] ?? "nothing").")
     }
@@ -164,9 +165,18 @@ func checkProfile(_ profile: [String: Any], is uuid: UUID, for identifier: Strin
     guard profile["ProvisionsAllDevices"] as? Bool == true, profile["TeamIdentifier"] as? [String] == [team] else {
         fail("The profile \(uuid) isn't a Developer ID profile for team \(team).")
     }
-    let application = (profile["Entitlements"] as? [String: Any])?["com.apple.application-identifier"] as? String
+    let allowed = profile["Entitlements"] as? [String: Any] ?? [:]
+    let application = allowed["com.apple.application-identifier"] as? String
     guard application == "\(team).\(identifier)" else {
         fail("The profile \(uuid) is for \(application ?? "no app"), not \(team).\(identifier).")
+    }
+    // macOS doesn't start an app that claims one of Apple's capabilities when its profile doesn't allow it.
+    let missing = claimed.keys.filter { $0.hasPrefix("com.apple.developer.") && allowed[$0] == nil }.sorted()
+    guard missing.isEmpty else {
+        fail("""
+            The profile \(uuid) doesn't allow \(missing.joined(separator: ", ")), which \(identifier) claims. Ryan has \
+            to turn that capability on for its App ID, and then make a new profile.
+            """)
     }
     guard let expiry = profile["ExpirationDate"] as? Date, expiry > .now else {
         fail("The profile \(uuid) has expired, or doesn't say when it does.")
@@ -190,17 +200,19 @@ guard developerIDHashes(in: identities.output).contains(approved.identity) else 
         """)
 }
 
-/// The profile Xcode has installed as `uuid`, once it passes `checkProfile`.
-func installedProfile(_ uuid: UUID, for identifier: String) -> [String: Any] {
+/// The profile Xcode has installed as `uuid`, once it passes `checkProfile` for the entitlements in `declared`.
+func installedProfile(_ uuid: UUID, for identifier: String, declared: String) -> [String: Any] {
     let folder = FileManager.default.homeDirectoryForCurrentUser
         .appending(path: "Library/Developer/Xcode/UserData/Provisioning Profiles")
     let file = folder.appending(path: "\(uuid.uuidString.lowercased()).provisionprofile")
     guard let profile = profileContents(file) else { fail("Could not read the profile \(path(file)).") }
-    checkProfile(profile, is: uuid, for: identifier, signedBy: approved.identity)
+    guard let claimed = dictionary(at: root.appending(path: declared)) else { fail("Could not read \(declared).") }
+    checkProfile(profile, is: uuid, for: identifier, claiming: claimed, signedBy: approved.identity)
     return profile
 }
-let appProfile = installedProfile(approved.appProfile, for: "com.fahlsing.DDNS")
-let helperProfile = installedProfile(approved.helperProfile, for: "com.fahlsing.DDNS.Helper")
+let appProfile = installedProfile(approved.appProfile, for: "com.fahlsing.DDNS", declared: "Config/Kite.entitlements")
+let helperProfile = installedProfile(approved.helperProfile, for: "com.fahlsing.DDNS.Helper",
+                                     declared: "Config/KiteHelper.entitlements")
 
 // Stop before the long build if the notarization profile is missing or its credentials don't work.
 let history = capture("/usr/bin/xcrun", ["notarytool", "history", "--keychain-profile", approved.notaryProfile],
