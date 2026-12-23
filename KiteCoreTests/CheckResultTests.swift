@@ -43,7 +43,7 @@ import KiteEngine
 
     /// The engine doesn't check again until an edit or a manual check, so a day later this is still
     /// what the person needs to know.
-    @Test(arguments: [DDNSError.authentication, .missingToken, .keychain(-25308)])
+    @Test(arguments: [DDNSError.authentication, .missingToken])
     func aCredentialProblemStaysTheReason(problem: DDNSError) {
         var status = self.status(.stopped(problem)); status.blockedRevision = configuration.revision
         #expect(status.holdReason(for: configuration, now: checked + 86_400) == problem)
@@ -66,7 +66,7 @@ import KiteEngine
         #expect(status.holdReason(for: configuration, now: checked) == .authentication)
     }
 
-    @Test(arguments: [UpdateStatus.Summary.allMatch, .stopped(.timeout), .needAttention(failed: 1, of: 2)])
+    @Test(arguments: [UpdateStatus.Summary.allMatch, .stopped(.timeout), .stopped(.keychain(-25308)), .needAttention(failed: 1, of: 2)])
     func otherwiseChecksGoOn(summary: UpdateStatus.Summary) {
         #expect(self.status(summary).holdReason(for: configuration, now: checked) == nil)
     }

@@ -483,7 +483,7 @@
 "repositoryURL" = "https://github.com/fahlman/KiteEngine.git";
 "requirement" = {
 "kind" = "revision";
-"revision" = "bd64d250d05ad95003cacb0f859d58b71ad6b5f8";
+"revision" = "25ab3734234910b50ad9785c0b2626cd3faf8b27";
 };
 };
 "C1C2DE6383A64A27A6FD068B" = {
