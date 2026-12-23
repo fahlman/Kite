@@ -379,9 +379,8 @@ Ryan's choice of 2026-12-21 (#16, question 3). Never change it after the first
 release: installed copies keep asking there. The downloads it lists are on this
 repository's Releases page, so each release also needs a change on his website.
 
-These follow the shared Sparkle standard,
-[AgentGuidelines#85](https://github.com/fahlman/AgentGuidelines/pull/85), as it
-stood at `6cf0ae3`. It isn't merged yet, so compare them with its final text.
+These follow the shared rules'
+[One Sparkle standard](https://github.com/fahlman/AgentGuidelines/blob/main/guides/workflows/dependencies-and-releases.md#one-sparkle-standard).
 
 ### What people see
 
@@ -594,7 +593,8 @@ Configuration/credential mutations use the same exclusion mechanism.
   retries to two per operation within that pass. Use exponential backoff with
   jitter, capped at 60 seconds; report work not reached before the pass deadline.
 - Honor server retry/cooldown instructions even when they exceed those local
-  delays. Persist cooldowns so manual checks or a second process cannot evade them.
+  delays. A server's wait is capped at one day, the longest update interval.
+  Persist cooldowns so manual checks or a second process cannot evade them.
 - Do not retry invalid configuration or authorization failures in a tight loop.
   Surface the recovery action; a token/configuration change can trigger revalidation.
 - A timeout after a DNS mutation may have an unknown outcome. Read the record

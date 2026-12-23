@@ -101,6 +101,8 @@ The script does six things, and stops at the first step that fails:
    - It builds from a new clone of the commit in that folder, not from the
      checkout. Xcode builds every file in the source folders, so a file that
      Git ignores there could otherwise reach the app unreported.
+   - Xcode signs the archive itself for development. The export replaces that
+     signature, so only the exported app shows the release's identity.
 3. **Exports** the archive with the `developer-id` method and manual signing,
    which names the approved certificate by its hash and the approved profile
    for each bundle. Xcode chooses none of them.
@@ -254,7 +256,7 @@ Kite pins:
    private half in Ryan's login keychain and prints only the public half, which
    goes in `Config/Kite.xcconfig`.
 3. **Tell Ryan,** so he can back it up. If it's lost, installed copies can't
-   accept Kite's ZIPs any more. By reading Sparkle 2.11.0, there's one way out,
+   accept Kite's ZIPs any more. By reading Sparkle 2.11.1, there's one way out,
    which nobody has tried: a disk image signed with the same team's Developer ID.
    Sparkle accepts one without the old key's signature, but can't do that for a
    ZIP, which holds no signature of its own. It takes three things:
