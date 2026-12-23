@@ -367,9 +367,8 @@ Ryan's choice of 2026-12-21 (#16, question 3). Never change it after the first
 release: installed copies keep asking there. The downloads it lists are on this
 repository's Releases page, so each release also needs a change on his website.
 
-These follow the shared Sparkle standard,
-[AgentGuidelines#85](https://github.com/fahlman/AgentGuidelines/pull/85), as it
-stood at `6cf0ae3`. It isn't merged yet, so compare them with its final text.
+These follow the shared rules'
+[One Sparkle standard](https://github.com/fahlman/AgentGuidelines/blob/main/guides/workflows/dependencies-and-releases.md#one-sparkle-standard).
 
 ### What people see
 
