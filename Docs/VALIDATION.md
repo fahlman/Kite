@@ -1821,3 +1821,39 @@ Same tools as above.
 **Unverified:** no translated screen has been seen, and no native speaker has
 read the translations. Release notes and documents on GitHub stay in English,
 and Sparkle leaves a few of its own messages in English.
+
+## Two rules left to KiteEngine — 2026-12-23
+
+Work items: fahlman/Kite#16 and fahlman/Kite#50. Owner: Claude. Branch:
+`claude/engine-fixes`, on `claude/localization`. Evidence:
+`~/.claude-agent-work/evidence/Kite/16/next-pin/`.
+
+The pin moves from `cf24256` to KiteEngine
+`bd64d250d05ad95003cacb0f859d58b71ad6b5f8`. I read every change to its sources
+first: no public interface or saved format changed. KiteEngine's own fast check
+at this code passed with 79 tests
+([KiteEngine#45](https://github.com/fahlman/KiteEngine/pull/45)), on `d1690ad`.
+Its `Sources`, `Tests` and `Package.swift` are the same Git trees as
+`bd64d25`'s.
+
+- **Fast check,** run `claude-kite-next-pin-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8004564826),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8004587740)),
+  on `4ca3b3b1082957d7c3bcd9611164671667fbbcfb`, clean and committed, in a new
+  derived-data folder, with Xcode 27.3 (`27C47`), Swift 6.4.4
+  (`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`). The build ended at 18:45:55
+  UTC, exit 0, with no compiler warnings. The tests ended at 18:45:59 UTC, exit
+  0: 59 tests in 13 suites passed.
+- **Fault patch,** in the same run, 18:46:11 to 18:46:15 UTC. It broke when a
+  check counts as finished, when one is still awaited, and when a result is out
+  of date. Five tests failed on their expectations, five issues in all:
+  `theEarlierCheckIsNotTheNewOne`, `aCheckPartWayThroughHasNotFinished`,
+  `aCheckOfOtherSettingsDoesNotCount`,
+  `aCheckIsAwaitedUntilItEndsUnlessSomethingHoldsItBack` and
+  `aResultOfOtherSettingsOrNoCheckIsHistorical`. The tree was clean again
+  afterwards.
+
+**Unverified:** Kite wasn't launched. A save, a check by the helper and a clock
+that was set back haven't been tried in the running app. **Designated network
+only** still pauses every update, because Kite doesn't have the capability in
+fahlman/Kite#50 yet.
