@@ -1609,3 +1609,34 @@ name or type changes. Evidence: `~/.claude-agent-work/evidence/Kite/16/pin-1223/
 Not run: Settings with settings it can't load, on screen, and a real account
 API token. No test covers the token test itself, because it needs Cloudflare
 and the Keychain.
+
+## Packaging script — 2026-12-22
+
+Work item: [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16), in
+[fahlman/Kite#26](https://github.com/fahlman/Kite/pull/26). Owner: Claude.
+Branch: `claude/release-script`. Evidence:
+`~/.claude-agent-work/evidence/Kite/16/release-script/focused-3/`.
+
+Run `claude-kite-16-sparkle-1`
+([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950294633),
+[released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950313505)), 12:09:59–12:10:10 UTC, on
+`6597f7998e2b0749a124d2cb7b115932ad0fd278`, clean and committed, with Xcode
+27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`): **61 of 61 focused
+checks passed.** They type-check the script and run its own functions, copied
+line for line, with made-up input:
+
+- the command line, 23 forms of it. The script itself ran only with arguments it
+  refuses, and with `--help`;
+- the approved certificate, the two profiles and the export's settings (Codex's
+  C1);
+- the clone it builds from, which leaves ignored and later files out (F1);
+- the finished files, which appear together or not at all and never replace
+  anything (C2);
+- the renamed scripts and the pass-through in `script/`.
+
+The app's code is the branch below, whose build and tests are in the section
+above.
+
+**Still unverified:** a real export, signing, notarization and stapling. The
+script has never run with valid arguments. That waits for the two profiles, a
+notarization login and a booked session.

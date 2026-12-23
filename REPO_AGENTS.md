@@ -44,11 +44,9 @@ helper performs scheduled updates while the UI app is closed.
 - Approved source repository: **`fahlman/Kite`**, created during bootstrap as
   `fahlman/DDNS` and renamed on 2026-12-09. The primary local checkout is
   `/Users/ryan/Developer/Kite`.
-  Keep source/history there. A separate public download repository for packaged
-  apps and public release material was proposed to keep downloads reachable
-  while source access was restricted. Ryan will decide whether downloads need a
-  separate repository and, if so, its name; the proposal was
-  `fahlman/Kite-Releases`.
+  Keep source, history and downloads there. On 2026-12-21 Ryan chose its own
+  Releases page for downloads, so there's no separate download repository
+  ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16), question 2).
 - Approved app bundle identifier: **`com.fahlsing.DDNS`**. The display name does
   not need to match it. Keep this technical identity stable across branding
   changes; internal Xcode project, module, target, and scheme names may also be
@@ -90,8 +88,7 @@ menu bar and the panel's header show a kite: a custom symbol in
 on 2026-12-14 (fahlman/Kite#6). While a check runs, the menu bar shows circling
 arrows instead.
 The name does not change the approved `com.fahlsing.DDNS` bundle identifier.
-If Ryan chooses a separate download repository, confirm its name before
-creating it. Issue fahlman/Kite#3 records the naming decisions; its earlier
+Issue fahlman/Kite#3 records the naming decisions; its earlier
 Aerostat checks do not establish availability of Kite. The official name search
 remains before-public-release work.
 
@@ -209,7 +206,6 @@ Both executable targets use App Sandbox, outgoing network access, the App
 Group, and shared Keychain access. Neither requests location access: the
 designated-network match doesn't use the Wi-Fi name, which macOS shows only to
 a process with Location permission, and the helper can't get that permission.
-No separate download repository has been created.
 
 Module responsibilities:
 
@@ -331,9 +327,9 @@ app wrapper so it can carry the profile required for shared Keychain access; its
 LaunchAgent still uses SMAppService. The public display name, Kite, doesn't
 need to match these identifiers.
 
-One decision remains in the plan: whether downloads need a separate public
-repository (proposed `fahlman/Kite-Releases`). It is independent of approved
-app identity `com.fahlsing.DDNS` and source destination `fahlman/Kite`.
+Ryan chose where downloads live, the first version number and the signing
+certificate on 2026-12-21 (`Docs/Releasing.md`). What's still his is in
+[the release plan](https://github.com/fahlman/Kite/issues/16#issuecomment-7795519471).
 
 The plan now defines native persistence, scheduler ownership and transitions,
 runtime-health reporting, bounded retries and intervals, both network policies
@@ -348,10 +344,11 @@ during implementation; a plan is not test evidence.
 Kite has one distribution build, released through GitHub. Validate its
 signing/provisioning, helper lifecycle, shared storage, and Keychain access.
 It uses Developer ID signing, hardened runtime, and notarization, with public
-GitHub releases. Ryan will decide whether those releases live in a separate
-download repository. Installed copies will update through Sparkle, tracked in
-[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). Exact release
-commands remain pending distribution acceptance and publication approval.
+releases on this repository's own page. Installed copies will update through
+Sparkle, tracked in
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). The packaging
+command is in `Docs/Releasing.md`. Publishing commands remain pending
+distribution acceptance and publication approval.
 
 ## Choosing the checks
 
@@ -447,9 +444,11 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
 `REPO_AGENTS.md`) and record both results.
 
 - Build: `xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates build`
-- Build and launch: `./script/build_and_run.swift --verify` (Codex Run uses the
-  same Swift script without `--verify`; `--debug`, `--logs` and `--telemetry`
-  are described at the top of the script).
+- Build and launch: `./Scripts/build-and-run.swift --verify` (`--debug`, `--logs`
+  and `--telemetry` are described at the top of the script). Codex Run uses the
+  same script without `--verify`, through `script/build_and_run.swift`. That
+  file only passes on to the script, because Codex generates the Run action
+  (`.codex/environments/environment.toml`) with the old path.
 - Tests: `xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test`
   (Swift Testing, hostless test bundle). It checks that Kite's identities match
   its launch agent and entitlements; the engine's tests run in KiteEngine.
@@ -481,8 +480,22 @@ the pin, also run KiteEngine's `swift test` at the pinned commit (see its
 - Automated GitHub checks: none yet. No runner with the required macOS 27.3,
   Xcode 27.3 and its Swift 6.4.4, and development signing has been configured. Local
   commands are required; do not pretend an older hosted image covers this baseline.
-- Release: no publication process or release is approved. Developer ID signing
-  and notarization still require acceptance.
+- Release package:
+  `./Scripts/package-release.swift --identity <certificate-SHA-1> --app-profile <UUID> --helper-profile <UUID> --notarize <keychain-profile>`.
+  - It archives the Release app from a new clone of the commit, and exports it
+    with the Developer ID certificate and the two profiles Ryan approved. It
+    then notarizes and staples it, and writes the ZIP and its `.sha256` in
+    `dist/releases/Kite-X.Y.Z-macOS-arm64/`.
+  - It publishes nothing.
+  - `Docs/Releasing.md` says what it checks and what it needs from Ryan.
+  - It signs with the certificate Ryan has now, his choice of 2026-12-21, which
+    expires on 2027-02-01. The first run waits for the two profiles (#16's
+    question 9) and the notarization login. It needs a Mac time booked with the
+    manager.
+  - On 2026-12-21 Ryan approved signing and notarizing his apps without asking
+    him each time. That covers no new certificate, profile or credential, and
+    only he types a password. No real run has tested either yet.
+  - No publication process or release is approved.
 
 Before builds/tests, reread the shared reservation list and inspect automatic
 queues. Record every attempt and exact revision in issue #1 and/or
@@ -494,28 +507,61 @@ book), and permission integration that SwiftUI does not expose. Help pages open
 by path with Carbon's `AHGotoPage` (`Kite/Services/AppHelp.swift`), since
 SwiftUI and AppKit open Help only by anchor. No Dock icon is intentional.
 
+### Release paths and the hold switch
+
+As of 2026-12-21, nothing publishes a Kite release on its own. The repository
+has no GitHub workflow, and none of its scripts creates a tag, a release or an
+update feed.
+
+- **The only path:** a person with write access creating a tag or a release on
+  GitHub by hand. Agents never do that.
+- **The switch:** publishing will go through one script that reads a release
+  hold switch before each write
+  ([AgentGuidelines#56](https://github.com/fahlman/AgentGuidelines/pull/56)).
+  That script comes with the feed and publishing work on #16.
+- **Until then:** a hold is written, and it binds every path.
+
+### Release tags
+
+Kite's release tags are annotated `X.Y.Z` tags with no `v`, such as `0.1.1`, like
+KiteEngine's. There are none yet.
+
+GitHub keeps a published version where it is: the ruleset "Protect release tags"
+covers every tag (`~ALL`) and lets nobody delete, move or force-update one. It
+has no exclusions and no bypass, and it doesn't stop a new tag. Ryan approved it
+on 2026-12-21, and it's been on since that day. So a tag made by mistake can't be
+taken back: check the commit before pushing one.
+
 ### Tools and where they live
 
-The commands in this file need these tools. Steps marked Ryan's need his
-password, sign-in or keys, and agents never do them for him.
+The commands in this file and in `Docs/Releasing.md` need these tools. Steps
+marked Ryan's need his password, sign-in or keys, and agents never do them for
+him.
 
 - **Xcode 27.3,** at `/Applications/Xcode.app` and selected with
   `xcode-select`.
   - It provides the macOS 27.3 SDK and `xcodebuild`, `swift`, `lldb` and `git`
-    (Apple Git). The commands and `script/build_and_run.swift` start them
-    through the `/usr/bin` commands or `xcrun`, which pass to the selected
-    Xcode.
+    (Apple Git), and for releases `notarytool`, `stapler` and `lipo`. The
+    commands and scripts start them through the `/usr/bin` commands or `xcrun`,
+    which pass to the selected Xcode.
   - To recover: reinstall Xcode 27.3 from Apple, then run
     `sudo xcode-select -s /Applications/Xcode.app` (Ryan's).
 - **macOS:** `log`, `sw_vers`, `hiutil`, `env`, `xcode-select` and `xcrun`, all
-  in `/usr/bin`, and `launchctl` in `/bin`.
+  in `/usr/bin`, and `launchctl` in `/bin`. For releases, also `codesign`,
+  `security` and `ditto` in `/usr/bin`, and `spctl` in `/usr/sbin`.
   - There's nothing to install.
   - If one is missing or broken, stop and tell Ryan, since repairing macOS is
     his.
-- **Ryan's login keychain** holds the Apple Development signing identity for
-  team `PUT2KYMV2W`, which Debug builds sign with. Xcode's Accounts settings
-  hold the account that `-allowProvisioningUpdates` uses.
-  - Only Ryan recovers them, through Xcode's Accounts settings or the Apple
-    Developer website.
+- **Ryan's login keychain** holds the signing identities and keys for team
+  `PUT2KYMV2W`: the Apple Development identity that Debug builds sign with,
+  and the Developer ID Application identity for releases. Once he sets it up,
+  it also holds the notarytool profile. Xcode's Accounts settings hold the
+  account that `-allowProvisioningUpdates` uses, and Xcode's
+  `~/Library/Developer/Xcode/UserData/Provisioning Profiles` holds the two
+  Developer ID provisioning profiles for releases, once he makes them.
+  - Only Ryan recovers them. He gets the certificates back through Xcode's
+    Accounts settings or the Apple Developer website, the provisioning
+    profiles from that website, and the notarytool profile with
+    `xcrun notarytool store-credentials`.
   - Agents use them only through the commands here, and never create, export
     or regenerate them.

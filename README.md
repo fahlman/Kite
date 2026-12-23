@@ -15,7 +15,7 @@ engine, the public KiteEngine package (`fahlman/KiteEngine`), at the exact
 commit the project pins. No third-party packages are required.
 
 ```sh
-./script/build_and_run.swift --verify
+./Scripts/build-and-run.swift --verify
 xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData -allowProvisioningUpdates test
 ```
 
