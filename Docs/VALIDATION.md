@@ -1673,6 +1673,23 @@ committed, with Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3
   the exported texts match its catalog. This branch's six new texts are among
   them.
 
+**Sparkle 2.11.1 and KiteEngine `cf24256`, 2026-12-23,** on
+`8090a16ad9859bf6a457db30c9bfb13f506865ff`, clean and committed, with the same
+tools. Evidence: `~/.claude-agent-work/evidence/Kite/16/pin-1223/`.
+
+- **Fast check,** run `claude-kite-pin-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7992466354),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7992517570)),
+  in a new derived-data folder. Build 12:25:26–12:25:42 UTC, exit 0, with
+  no compiler warnings. Tests 12:25:42–12:25:46 UTC, exit 0: 16 tests in 4 suites
+  passed. The built app carries Sparkle 2.11.1.
+- **Packaging script,** in the same run and with that app: all 75 focused checks
+  passed. The script finds the four programs inside Sparkle 2.11.1's framework,
+  and refuses their development signatures, as it should.
+- **By reading 2.11.0 to 2.11.1:** nothing changed in how Sparkle checks an update,
+  a disk image or the feed's 20 days, so `Docs/Releasing.md`'s way out for a lost
+  key still holds. The license file is identical.
+
 **Unverified:** Kite wasn't launched. The update row, the switch, the Dock icon,
 the notification and Sparkle's own windows can't be seen until an update key
 exists. A real update and the helper's renewal after one need a signed release.
