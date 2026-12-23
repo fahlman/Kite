@@ -1813,6 +1813,10 @@ Same tools as above.
   has its texts in all twelve languages and no other. `claude-kite-retest-1`
   failed that check on an empty `sv` folder, which a fault that added Swedish
   had left in the build folder it reused.
+- **`d89feb5`,** run `claude-kite-pin-1` on 2026-12-23, with KiteEngine `cf24256` and
+  Sparkle 2.11.1: a clean build with no compiler warnings, exit 0, and
+  64 tests in 13 suites passed. The
+  built app has its texts in all twelve languages and no other.
 
 **Unverified:** no translated screen has been seen, and no native speaker has
 read the translations. Release notes and documents on GitHub stay in English,
