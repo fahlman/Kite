@@ -9,25 +9,19 @@ import KiteEngine
     private let earlier: UpdateStatus
 
     init() {
-        var configuration = Configuration()
-        // Two records that are checked, and one that's turned off.
-        configuration.records = (0..<3).map { index in
-            var record = RecordConfiguration(); record.enabled = index < 2
-            return record
-        }
-        self.configuration = configuration
-        earlier = Self.status(of: configuration, outcomes: 2)
+        configuration = Configuration()
+        earlier = Self.status(of: configuration)
     }
 
-    private static func status(of configuration: Configuration, outcomes: Int) -> UpdateStatus {
+    /// What the engine saves when a check of these settings ends.
+    private static func status(of configuration: Configuration) -> UpdateStatus {
         var status = UpdateStatus()
         status.runID = UUID(); status.configurationRevision = configuration.revision
-        status.outcomes = configuration.records.prefix(outcomes).map { RecordOutcome(id: $0.id, result: .unchanged) }
         return status
     }
 
-    @Test func aNewCheckOfEveryEnabledRecordHasFinished() {
-        let latest = Self.status(of: configuration, outcomes: 2)
+    @Test func aNewCheckHasFinished() {
+        let latest = Self.status(of: configuration)
         #expect(latest.isFinishedCheck(after: earlier, of: configuration))
         #expect(latest.isFinishedCheck(after: nil, of: configuration))
     }
@@ -37,21 +31,15 @@ import KiteEngine
         #expect(!UpdateStatus().isFinishedCheck(after: nil, of: configuration))
     }
 
+    /// Until it ends, a check adds only the records it changed to the earlier check's result.
     @Test func aCheckPartWayThroughHasNotFinished() {
-        #expect(!Self.status(of: configuration, outcomes: 1).isFinishedCheck(after: earlier, of: configuration))
-    }
-
-    /// The helper was already checking when it was asked, so the request joined that check.
-    @Test func theCheckThatWasRunningCountsOnceItEnds() {
-        var running = Self.status(of: configuration, outcomes: 1)
-        let started = running
-        #expect(!running.isFinishedCheck(after: started, of: configuration))
-        running.outcomes.append(RecordOutcome(id: configuration.records[1].id, result: .unchanged))
-        #expect(running.isFinishedCheck(after: started, of: configuration))
+        var running = earlier
+        running.outcomes = [RecordOutcome(id: UUID(), result: .unchanged)]; running.lastUpdate = Date()
+        #expect(!running.isFinishedCheck(after: earlier, of: configuration))
     }
 
     @Test func aCheckOfOtherSettingsDoesNotCount() {
-        var latest = Self.status(of: configuration, outcomes: 2); latest.configurationRevision = UUID()
+        var latest = Self.status(of: configuration); latest.configurationRevision = UUID()
         #expect(!latest.isFinishedCheck(after: earlier, of: configuration))
     }
 
