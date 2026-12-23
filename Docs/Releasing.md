@@ -274,8 +274,8 @@ Kite pins:
 
 ## Not in place yet
 
-- **The update feed and its key.** Sparkle is built in but off (**App updates**
-  in [REPO_AGENTS.md](../REPO_AGENTS.md)). It still needs:
+- **The update feed and its key.** Sparkle is built in but off
+  ([App updates](../PLAN.md#app-updates)). It still needs:
   - [Kite's update key](#kites-update-key);
   - a look at the app-update row, the Settings switch, the Dock icon, the
     notification and Sparkle's windows on screen, which needs that key. Include
@@ -286,9 +286,10 @@ Kite pins:
     add ryan.fahlsing.com, where it looks for new versions, and GitHub, where it
     downloads them;
   - Kite Help, to say that **Check for Updates…** looks for a new version of
-    Kite, that **Check Now** is the one that checks DNS records, and what the
-    switch and the Dock icon mean. The README says that Kite has no Dock icon,
-    so it needs the exception too.
+    Kite, that **Check Now** is the one that checks DNS records, what the switch
+    and the Dock icon mean, and that the switch changes at once, like **Open at
+    Login**. The README says that Kite has no Dock icon, so it needs the
+    exception too.
 - **A real run of the publish script.** It has published nothing yet.
 - **The feed's folder on Ryan's website.** The website's own project adds it,
   with the first release.

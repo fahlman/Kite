@@ -1,80 +1,85 @@
-# Kite (macOS DDNS client) — Implementation Plan
+# Kite (macOS DDNS client) — Plan
+
+This plan owns what Kite does and why: its behavior, safety rules, native design,
+distribution, and the decisions left. [REPO_AGENTS.md](REPO_AGENTS.md), the
+project profile, owns the toolchain, commands, checks, module ownership, tools,
+release paths, and the rules for agents. State each fact in one of the two, and
+link to it from the other.
+
+Implementation and signed development checks are in progress.
+[Docs/VALIDATION.md](Docs/VALIDATION.md) records actual evidence and separates it
+from remaining release acceptance.
 
 ## Goal and scope
 
-Build an MIT-licensed Cloudflare Dynamic DNS updater in Swift.
-The product is a native macOS menu bar app with an optional per-user background
-helper that can perform scheduled updates while the UI app is closed.
-
-The source is licensed under the **MIT License** (`LICENSE`). Ryan chose it on
-2026-12-13 ([fahlman/Kite#20](https://github.com/fahlman/Kite/issues/20)),
-replacing his earlier choice of no open-source license. Making the repository
-public follows the separate steps in that issue. The app and all planned
-features will be **free, downloaded through GitHub only**.
+Kite is a Cloudflare Dynamic DNS updater: a native SwiftUI macOS menu bar app with
+an optional per-user background helper that can perform scheduled updates while
+the UI app is closed.
 
 The first release updates explicitly configured, existing A and AAAA records.
 It never creates or deletes DNS records. A CLI, other DNS providers, other
-platforms, and a generic provider/plugin framework are outside this release.
+platforms, Intel builds, macOS versions below the recorded minimum, and a generic
+provider/plugin framework are outside this release.
 
 Ryan selected two user-selectable network modes: **Follow current connection**
 is the default; **Designated network only** is optional. Both track changing
 public addresses. The optional restriction controls where updates may run,
 without pinning a network to its current public IP address.
 
-This plan owns the requirements. Implementation and signed development checks
-are in progress; [Docs/VALIDATION.md](Docs/VALIDATION.md) records actual evidence
-and separates it from remaining release acceptance.
-The approved app bundle identifier is **`com.fahlsing.DDNS`**. The product's
-display name is **Kite**, which doesn't match that identifier. Keep the
-bundle identifier stable if the display name ever changes. Ryan rejected
-**Tether** and **DynaLink**, and superseded Aerostat with Kite on 2026-12-09.
-The approved source repository is
-**`fahlman/Kite`**. Its own Releases page holds the downloads, as Ryan chose on
-2026-12-21. Repository bootstrap is complete. A tracked Xcode project and
-first development build now exist. Distribution is through GitHub Releases
-only; Ryan dropped the Mac App Store on 2026-12-13. The approved signing team is
-**Ryan Fahlsing (`PUT2KYMV2W`)**.
-Remaining decisions are listed at the end. See `REPO_AGENTS.md`
-for the project profile, verified toolchain, and build/test command status.
+## Name and identity
 
-Naming review on 2026-11-30: Cloudflare's published
-[trademark guidelines](https://www.cloudflare.com/trademark/) prohibit incorporating
-its trademarks into third-party product names and permit factual references to
-its services using wording such as "for Cloudflare," subject to their usage and
-attribution rules. Apple's [App Review Guidelines, section 5.2.1](https://developer.apple.com/app-store/review/guidelines/#intellectual-property)
-also address third-party trademarks and misleading names. The recommendation is
-an independent product name and original icon, with Cloudflare compatibility
-described factually. Ryan rejected **Tether** because the existing
-[TetherDNS](https://github.com/riiixch/TetherDNS) project already manages
-Cloudflare DNS records and automates DDNS updates. **DynaLink** was also rejected
-as too common. Ryan chose Aerostat on 2026-12-04, then replaced it with **Kite**
-on 2026-12-09 ([fahlman/Kite#3](https://github.com/fahlman/Kite/issues/3)). He
-also explicitly requested renaming the local and remote repository and
-everything in Xcode. The menu bar first showed the SF Symbol `balloon`. On
-2026-12-14 Ryan chose a kite instead, a custom symbol (fahlman/Kite#6). Earlier
-informal availability checks in the issue were for Aerostat, not Kite. Before
-public release, run the official name search.
+- **Kite** is the name everywhere people see it, and the app is `Kite.app`. Ryan
+  chose it on 2026-12-09 ([fahlman/Kite#3](https://github.com/fahlman/Kite/issues/3)),
+  replacing Aerostat, his choice of 2026-12-04. He also asked for the local and
+  remote repository and everything in Xcode to be renamed.
+  - He rejected **Tether**, because the existing
+    [TetherDNS](https://github.com/riiixch/TetherDNS) project already manages
+    Cloudflare DNS records and automates DDNS updates, and **DynaLink**, as too
+    common.
+  - He confirmed the name on 2026-12-22, before the first public release.
+- **Cloudflare's name:** its
+  [trademark guidelines](https://www.cloudflare.com/trademark/) prohibit
+  incorporating its trademarks into third-party product names and permit factual
+  references to its services using wording such as "for Cloudflare," subject to
+  their usage and attribution rules (reviewed 2026-11-30). Apple's
+  [App Review Guidelines, section 5.2.1](https://developer.apple.com/app-store/review/guidelines/#intellectual-property)
+  also address third-party trademarks and misleading names. So Kite has an
+  independent name and an original icon, and describes Cloudflare compatibility
+  factually, with appropriate attribution.
+- **The bundle identifier is `com.fahlsing.DDNS`.** It doesn't match the name and
+  doesn't need to. Keep it, and everything derived from it, stable if the name
+  ever changes, so a new name doesn't reset anyone's data or identity. The display
+  name, repository name, and internal project and target names are independent
+  choices.
 
-The display name, repository name, internal project/target names, and bundle
-identifier are independent choices. The repository is `fahlman/Kite`
-and the primary local folder is `/Users/ryan/Developer/Kite`. `Kite.xcodeproj`
-has the shared `Kite` scheme and targets/modules `Kite`, `KiteCore`,
-`KiteHelper` and `KiteCoreTests`, and takes its engine from the public
-`KiteEngine` package (`fahlman/KiteEngine`), pinned to an exact commit.
-It builds `Kite.app`, embedding `KiteHelper.app` and `Kite.help`. Use the approved
-`com.fahlsing.DDNS` identity for the app and derive related helper, App Group,
-Keychain, and Mach-service identifiers from that stable identity under team
-`PUT2KYMV2W`; verify them in the signed prototype. Development profiles for the app and embedded helper are now registered and
-verified. The one Developer ID release configuration still needs acceptance,
-verified for both the app and the embedded helper. Keep the
-existing App Group's `Library/Application Support/DDNS` storage path and Help
-Book identifier `com.fahlsing.DDNS.help` so branding does not reset existing
-data or identity. This plan is now `PLAN.md`. The source destination is settled,
-and downloads go on the same repository's Releases page.
+  | What | Identifier |
+  | --- | --- |
+  | Helper | `com.fahlsing.DDNS.Helper` |
+  | App Group | `PUT2KYMV2W.com.fahlsing.DDNS.shared` |
+  | Shared Keychain group | `PUT2KYMV2W.com.fahlsing.DDNS` |
+  | Mach service | `PUT2KYMV2W.com.fahlsing.DDNS.shared.helper` |
+  | Help Book | `com.fahlsing.DDNS.help` |
+
+  Settings and status also stay in `Library/Application Support/DDNS` inside the
+  App Group.
+- **The signing team** for development and distribution is **Ryan Fahlsing
+  (`PUT2KYMV2W`)**. The Xcode project sets `DEVELOPMENT_TEAM = PUT2KYMV2W` for both
+  executables.
+- **The menu bar and the panel's header show a kite,** a custom symbol in
+  `Kite/Assets.xcassets`, made from Apple's custom-symbol template. Ryan chose it on
+  2026-12-14 ([fahlman/Kite#6](https://github.com/fahlman/Kite/issues/6)), in place
+  of the SF Symbol `balloon`. While a check runs, the menu bar shows circling arrows
+  instead.
+- **The app icon,** which Finder, Login Items and Sparkle's windows show, is
+  `Kite/Kite.icon`, an Icon Composer document that both app configurations select: a
+  white kite on a blue sky, darker in the dark style. It's the recommended one of
+  [three options](https://github.com/fahlman/Kite/issues/16#issuecomment-7930123000),
+  and Ryan can still change it. He judges it in a real build before a release.
 
 ## macOS first and only
 
-Use modern stable Swift features and native macOS capabilities by default
+Ryan requires macOS first and only, taking full advantage of native features and
+APIs. Use modern stable Swift features and native macOS capabilities by default
 where they do not weaken the app. Assess correctness, reliability, security,
 accessibility, performance, and maintainability; document a concrete drawback
 when choosing an alternative. Build around the platform's scenes, preferences,
@@ -82,26 +87,10 @@ security, service management, process communication, networking, accessibility,
 and diagnostics. Do not add portability layers or substitute a web interface
 for native UI.
 
-- Set the minimum supported macOS to the latest stable release, including point
-  and patch updates. The verified minimum on 2026-12-16 is **macOS 27.3**.
-  Support Apple Silicon (`arm64`) only.
-- Use the latest stable Xcode, Swift compiler, and macOS SDK when implementation
-  begins. Use Swift 6 language mode and no beta APIs.
-- Apply the recorded minimum consistently to the app, helper, shared core, and
-  test targets. Use APIs available at that minimum directly; do not add older-OS
-  compatibility branches, availability fallbacks, or back-deployment shims.
-- Reverify the latest stable releases at implementation bootstrap and planned
-  toolchain upgrades, and update the recorded minimum with the toolchain. The
-  macOS SDK version and minimum OS version are separate settings; Xcode 27.3's
-  macOS 27.3 SDK accompanies the macOS 27.3 minimum.
-- Track an Xcode project, shared schemes, test targets, and required build
-  configuration. The KiteEngine Swift package holds the shared engine and its
-  tests; the app itself must be built by the Xcode project.
+- The compiler, SDK, minimum macOS and Xcode project are in the profile's
+  [Toolchain](REPO_AGENTS.md#toolchain).
 - Use Apple frameworks first. The one third-party dependency is the Sparkle
-  updater for installed copies, tracked in
-  [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). It's built in
-  but off until Kite's update key is made. Kite's other package is Ryan's own
-  KiteEngine.
+  updater for installed copies ([App updates](#app-updates)).
 - Prefer current Swift APIs and Swift concurrency. Keep slow work off the main
   actor, propagate cancellation, and make state ownership explicit.
 - Use native system controls, materials, SF Symbols, semantic colors, keyboard
@@ -112,7 +101,7 @@ for native UI.
 
 | Concern | Native implementation |
 | --- | --- |
-| Menu bar and settings | SwiftUI `MenuBarExtra` and `Settings`, `SettingsLink`, Observation |
+| Menu bar and settings | SwiftUI `MenuBarExtra` and `Settings`, the `openSettings` action, Observation |
 | Ordinary UI preferences | `UserDefaults` with `@AppStorage` where appropriate |
 | Shared structured configuration and last results | Binary property lists through Foundation `PropertyListEncoder` / `PropertyListDecoder` |
 | Shared files | An App Group container located through `FileManager` |
@@ -131,9 +120,6 @@ Cloudflare's required JSON HTTP payloads remain confined to its API transport;
 they are not the app's persistence format. Property lists support the structured
 Swift model directly through Foundation's [property-list encoder](https://developer.apple.com/documentation/foundation/propertylistencoder).
 
-Verify the OS minimum against [Apple's stable release list](https://support.apple.com/en-us/100100)
-and the toolchain against [Apple's Xcode/SDK table](https://developer.apple.com/xcode/system-requirements).
-
 ## Safety and correctness requirements
 
 1. Update only enabled records explicitly configured by the user.
@@ -143,8 +129,9 @@ and the toolchain against [Apple's Xcode/SDK table](https://developer.apple.com/
 4. Validate configuration and addresses before use. Discovery failure never
    means an empty IP, and an address must match the record's family.
 5. Compare parsed addresses, not their textual spelling. Skip unchanged records.
-6. Dry-run follows the same discovery and comparison path but sends no DNS
-   mutation and never reports a successful DNS update.
+6. Dry-run, in the UI and in the shared update core, follows the same discovery
+   and comparison path but sends no DNS mutation and never reports a successful
+   DNS update.
 7. Preserve every record property the updater does not own, including proxy
    state, TTL, comments, tags, and provider settings.
 8. Store tokens only in Keychain. Never put them in configuration, IPC, logs,
@@ -169,7 +156,7 @@ and the toolchain against [Apple's Xcode/SDK table](https://developer.apple.com/
     executables. In designated-network mode, an absent or unidentifiable network
     pauses updates; never silently switch to following any connection.
 
-## Architecture and ownership
+## Architecture
 
 Use a shared macOS core with distinct app and helper executable targets. The
 core has no SwiftUI or executable lifecycle dependency; it may use macOS system
@@ -177,6 +164,9 @@ frameworks. Both executables use identical update, validation, and retry rules.
 The shared core has two parts. The KiteEngine package holds the update rules
 and works without Kite, so other Mac apps can use it. Kite's `KiteCore` library
 adds Kite's identities, Keychain item, App Group folder and helper messages.
+
+The profile's [Modules](REPO_AGENTS.md#modules) says what each module owns and what
+it may depend on. Within the core, these are the parts:
 
 | Component | Responsibility |
 | --- | --- |
@@ -188,17 +178,14 @@ adds Kite's identities, Keychain item, App Group folder and helper messages.
 | `UpdateCoordinator` | One bounded pass with network-policy eligibility, per-record outcomes, cancellation, and shared scheduling/retry policy |
 | `RunLock` | Shared exclusion for a pass or a configuration/credential mutation |
 | `StatusStore` | Atomic sanitized last results, timestamps, and scheduling/rate-limit state; only the executor holding the lock writes pass state |
-| `CheckTriggers` | How the Mac's sleep, wake and network changes reach the checks, in either executable |
-| App coordinator | UI state, its own start and stop, helper registration, mode transitions, and routing user actions |
-| Helper host | User-scoped lifetime, authenticated XPC endpoint, and background scheduling |
 
 Keep interfaces small. Inject HTTP transport, credentials, a clock, discovery,
 and logging where needed for meaningful tests. Do not build a general scheduler,
 service framework, or duplicate updater implementation for the helper.
 
-Implementation mapping: `SharedStore` owns configuration/status persistence,
-`CloudflareClient` owns exact matching and content updates, and `AppModel` owns
-the app coordinator. These responsibilities do not need separate wrapper types.
+In the code, `SharedStore` owns configuration and status persistence, and
+`CloudflareClient` owns exact matching and content updates. They do not need
+separate wrapper types.
 
 ## Native persistence
 
@@ -241,6 +228,21 @@ Results are derived state, never a second configuration store.
 provide native shared storage and IPC support. Resolve their directory with
 [FileManager](https://developer.apple.com/documentation/foundation/filemanager/containerurl(forsecurityapplicationgroupidentifier:)).
 
+### Files from other versions
+
+`Status.plist` is schema version 2, which saves typed reasons. Version 1, from
+development builds before fahlman/Kite#2's fixes, saved English sentences.
+
+- **An older status file** keeps only its scheduling guards: a server cooldown, a
+  credential or settings block, and the due date of the settings it last checked,
+  which every check must honor. Its sentences aren't read, and the next check
+  replaces them.
+- **A newer version's file** is kept and not read. The same goes for
+  `Configuration.plist`.
+- **While Kite can't read its settings or status,** the panel says why, and nothing
+  is saved over them ([fahlman/Kite#27](https://github.com/fahlman/Kite/issues/27)).
+  If that happens at launch, Settings is disabled until Kite can read them.
+
 ### Configuration model
 
 This is the persisted model, not a user-edited configuration language:
@@ -253,7 +255,7 @@ This is the persisted model, not a user-edited configuration language:
 | `backgroundUpdatesRequested` | User's preference, initially false; actual authorization comes from Service Management |
 | `networkPolicy` | Typed policy: follow the current connection by default, or restrict updates to a user-designated network with a saved binding |
 | `dryRun` | Whether checks preview changes without writing DNS; initially false |
-| `records` | Array of explicit record configurations |
+| `records` | Array of explicit record configurations, at most 100 |
 | Record `id` | Stable local identifier for UI and result association |
 | Record `zoneID` | Cloudflare zone identifier |
 | Record `name` | Validated, normalized exact DNS name |
@@ -278,11 +280,10 @@ results for an older configuration.
 
 Use a compact window-style `MenuBarExtra` and a separate SwiftUI `Settings`
 scene. Menu-bar-only/no-Dock behavior is deliberate, except while a new version
-of Kite waits for an answer: then Kite shows in the Dock with a badge and sends
-one notification, Ryan's choice of 2026-12-21 for his menu bar apps
-([fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16)). Keep the
-popover focused on status and actions; put complete record details and
-diagnostics in Settings.
+of Kite waits for an answer ([App updates](#app-updates)). Keep the popover
+focused on status and actions; put complete record details and diagnostics in
+Settings.
+
 The panel follows SwiftGuard's layout
 ([fahlman/Kite#11](https://github.com/fahlman/Kite/issues/11)): a header with
 the app's name and a Help button, the status and records, then commands in
@@ -318,7 +319,8 @@ and accessible symbols as well as color.
 Settings holds settings and status. Explanations, including privacy, live in
 Kite Help, an Apple Help Book that Tips shows. The panel, each Settings tab
 and the record sheet have a Help button that opens the matching page
-([fahlman/Kite#11](https://github.com/fahlman/Kite/issues/11)).
+([fahlman/Kite#11](https://github.com/fahlman/Kite/issues/11)). How the book is
+built and shown is in [Docs/HelpBook.md](Docs/HelpBook.md).
 
 Settings contains:
 
@@ -330,19 +332,108 @@ Settings contains:
 - **DNS records:** zone ID, exact name, A/AAAA, and enabled state; validate before
   saving and confirm removal of a configuration. This never deletes DNS.
 - **Updates:** Open at Login, interval, background updates, registration/approval
-  state, runtime health, and the effective execution mode. Include **Follow
+  state, runtime health, the effective execution mode, and dry run. Include **Follow
   current connection** (default) and **Designated network only**, with network
   selection when the latter is chosen. Show why updates are paused and when they
   can resume. Offer native System Settings routing when macOS approval is
   required.
 - **Diagnostics:** bounded recent sanitized outcomes and errors, last successful
   check, last actual update, and retry/cooldown state.
-- **Advanced:** dry run. Help, not Settings, explains address discovery and
-  routing limits. An arbitrary endpoint editor is outside the initial UI scope.
+
+Help, not Settings, explains address discovery and routing limits. An arbitrary
+endpoint editor is outside the initial UI scope.
 
 Closing Settings leaves the app running. Quit clearly communicates whether
 background updates remain available. Do not ask for notification permission or
 introduce extra OS integrations unless a defined feature needs them.
+
+## App updates
+
+Installed copies update through [Sparkle](https://sparkle-project.org), which the
+shared rules require for an app released on GitHub
+([fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16)). The profile's
+[Packages](REPO_AGENTS.md#packages) records which version, and why.
+
+**It's off until Kite has its update key.** `AppUpdater` starts Sparkle only when
+`Config/Kite.xcconfig` gives both a feed address and a public key, and
+`Config/Kite-Info.plist` turns on Sparkle's launcher service. The key isn't there
+yet: Ryan approved it on 2026-12-21, to be made once this feature is ready
+([how](Docs/Releasing.md#kites-update-key)). Both are set for Release builds only,
+so a development copy never updates itself. While it's off, Kite shows nothing
+about new versions.
+
+**The feed's address** is `https://ryan.fahlsing.com/updates/kite/appcast.xml`,
+Ryan's choice of 2026-12-21 (#16, question 3). Never change it after the first
+release: installed copies keep asking there. The downloads it lists are on this
+repository's Releases page, so each release also needs a change on his website.
+
+These follow the shared rules'
+[One Sparkle standard](https://github.com/fahlman/AgentGuidelines/blob/main/guides/workflows/dependencies-and-releases.md#one-sparkle-standard).
+
+### What people see
+
+- **The menu command.** Once updates are on, the panel has **Check for Updates…**
+  between **Settings…** and **Quit Kite**. Ryan chose the same words for every app
+  that uses Sparkle on 2026-12-21, although "updates" elsewhere in Kite are DNS
+  updates. So keep the row apart from **Check Now,** and keep its help tag, which
+  says it's about Kite itself.
+- **The question.** Sparkle asks once, the second time Kite opens, whether to look
+  for new versions automatically. That's also Ryan's choice for every app that uses
+  Sparkle, so leave `SUEnableAutomaticChecks` out: any value would answer for the
+  person. After a yes, Kite looks once a day. After a no, only the menu command
+  looks.
+- **The switch.** **Check for updates automatically,** in Settings ▸ Updates next to
+  Open at Login, changes the answer later. Its second line says it's about Kite
+  itself. Ryan chose that switch for every app too.
+- **The notice.** When Kite finds a new version by itself, it shows a Dock icon with
+  a badge and sends one notification. A click on either opens Sparkle's window in
+  front. The Dock icon stays until the person installs the version, puts it off or
+  skips it. Ryan chose this on 2026-12-21 for every app of his that lives only in
+  the menu bar, because a notice inside the menu is easy to miss.
+  - It's the one exception to Kite having no Dock icon. `NewVersionNotice` owns how
+    it looks, following
+    [Sparkle's guide](https://sparkle-project.org/documentation/gentle-reminders).
+  - Kite never opens Sparkle's window unasked. By itself, Sparkle would open it
+    behind the other apps, or in front of them in the first seconds after Kite
+    opens, such as at login.
+  - SwiftUI doesn't report a click on the Dock icon, so `AppUpdater` is also the
+    app's delegate. macOS reports Kite's own request to come forward the same way
+    (`OwnBundle`), so for two seconds after one a click doesn't count.
+  - Kite asks to send notifications only after a yes to automatic checks. The badge
+    needs that permission too, and the Dock icon doesn't.
+  - Someone who chooses **Check for Updates…** gets the window at once, with no Dock
+    icon, badge or notification.
+- **Installing** is always the person's choice (`SUAllowsAutomaticUpdates` is off).
+
+### Safety
+
+- **Network access:** Kite looks for updates and downloads them itself, with the
+  outgoing network access it already had for DNS updates
+  (`com.apple.security.network.client` in `Config/Kite.entitlements`). So Sparkle's
+  downloader service stays off. Ryan approved network access for updates on
+  2026-12-21, for every app that uses Sparkle.
+- **Installing:** a sandboxed app can't replace itself, so Sparkle does it outside
+  the sandbox. That takes its launcher service
+  (`SUEnableInstallerLauncherService`), and two sandbox exceptions that let Kite
+  reach Sparkle's installer, `com.fahlsing.DDNS-spks` and `-spki`
+  ([Sparkle's guide](https://sparkle-project.org/documentation/sandboxing/)). Ryan
+  approved Sparkle's update helper for his sandboxed apps on 2026-12-21, a separate
+  answer from the one on network access. It covers these three settings and no other
+  sandbox exception. Without them Sparkle would download an update and then fail to
+  install it.
+- **The download:** Sparkle checks an update's signature before it unpacks it
+  (`SUVerifyUpdateBeforeExtraction`), and refuses installer packages
+  (`SUAllowsPackageUpdates`), which Kite never ships.
+- **The feed** itself has to be signed with Kite's update key and name Kite
+  (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`), so a change to the
+  website alone can't alter what installed copies are told. That's stricter than the
+  shared standard, which leaves it to each app.
+  - Sparkle has one limit to that, on purpose. A copy that has found only wrongly
+    signed feeds for 20 days reads one anyway, without its notes and links. The
+    update itself still has to be signed with Kite's key or, as a disk image, with
+    Ryan's Developer ID. Kite ships ZIPs, so that limit alone doesn't help if the
+    key is lost ([Kite's update key](Docs/Releasing.md#kites-update-key)). Kite
+    keeps the default (`SUSignedFeedFailureExpirationInterval`).
 
 ## Optional background helper and credentials
 
@@ -353,8 +444,9 @@ Use an embedded per-user LaunchAgent registered by
 `Contents/Library/LaunchAgents` and use the supported bundle-relative executable
 reference. The executable is in the embedded background-only
 `Contents/Library/Helpers/KiteHelper.app` wrapper, with its own provisioning
-profile for shared Keychain access. Do not copy jobs into Library manually, shell out to `launchctl`,
-install a root daemon, or require Terminal commands from the user.
+profile for shared Keychain access. Do not copy jobs into Library manually, shell
+out to `launchctl`, install a root daemon, or require administrator privileges or
+Terminal commands from the user.
 
 Registration is subject to system approval. The helper starts when permitted,
 is registered for subsequent logins, and can work independently of the UI.
@@ -377,11 +469,25 @@ stored results as historical when the helper cannot be reached.
 Disabling background updates must stop scheduling, settle or cancel in-flight
 work, unregister the helper, and await termination before local scheduling
 resumes. Use the asynchronous unregister completion when termination ordering
-matters. When an update replaces the embedded helper, the app unregisters the
-old one and registers the new one at its next launch, as Service Management
-requires when an embedded executable or property list changes. Test app
-relocation, replacement, and supported removal flows; do not claim that simply
-trashing an app always executes cleanup code.
+matters. Test app relocation, replacement, and supported removal flows; do not
+claim that simply trashing an app always executes cleanup code.
+
+**After an update.** Replacing the app replaces the helper inside it, and macOS may
+not start the new helper until it's registered again (`SMAppService.h`). So the app
+records the build number that last registered the helper.
+
+- At launch, if that isn't its own, it stops the checks, unregisters the old
+  helper, which ends it, and registers the new one.
+- A launch also registers a requested helper that's missing, or removes one that's
+  no longer requested, as when Kite quit during a save.
+- It leaves a helper alone that someone turned off in Login Items.
+- So launching any copy of Kite can change the registration that all copies share.
+- Until Kite opens after an update, the old helper keeps running, and after a
+  restart macOS may start none.
+
+A helper that can't start its XPC listener exits, and launchd starts it again,
+at most every 30 seconds (`ThrottleInterval` in
+`Config/com.fahlsing.DDNS.Helper.plist`).
 
 ### Native XPC
 
@@ -407,19 +513,22 @@ biometric prompt, or user-presence confirmation. If access is locked, missing,
 revoked, or otherwise unavailable, stop affected work and expose recovery in the
 UI; never fall back to a file or loosen access controls silently.
 
-Start the signed prototype with App Sandbox and only the needed network,
-shared-container, Keychain, and IPC capabilities. Determine exact entitlements
-from current SDK requirements for the Developer ID build, which stays
-sandboxed. If a required feature cannot work within the supported
-capabilities, report the demonstrated constraint for a design decision.
-Disabling sandboxing is not a solution.
+Both executables use App Sandbox, outgoing network access, the App Group, and
+shared Keychain access, and keep to the capabilities they need. The app also has
+the two exceptions that [Sparkle](#app-updates) needs. If a required feature cannot
+work within the supported capabilities, report the demonstrated constraint for a
+design decision. Disabling sandboxing is not a solution. Neither executable
+requests location access ([why](#user-selectable-modes)).
 
-The first milestone must prove registration, authenticated IPC, shared plist
+Development profiles for both are registered and verified, and so are
+development-signed shared access and authenticated IPC. The Developer ID release
+configuration still needs acceptance for both. A development-signed build is not
+evidence for it.
+
+Signed acceptance must prove registration, authenticated IPC, shared plist
 access, and unattended Keychain access with the UI closed. Include a locked
 Keychain failure, token replacement/removal, and re-signed upgrade behavior.
-No production Cloudflare token is needed for this platform proof.
-Validate the Developer ID signing/provisioning configuration; a
-development-signed build is not evidence for the distribution build.
+No production Cloudflare token is needed for that proof.
 
 ## Scheduling, locking, and failure handling
 
@@ -506,13 +615,14 @@ discovery request uses that network; ambiguous eligibility pauses restricted
 updates with a specific explanation. Network matching is an operational guard,
 not proof that a network is trusted or that inbound connections will succeed.
 
-Use [CoreWLAN](https://developer.apple.com/documentation/corewlan) through
-`CWWiFiClient` when Wi-Fi observations are needed; Apple documents this access
-path for sandboxed apps. Verify the required permissions and helper behavior
-on the deployment minimum. Request identity-related permissions only when the
-optional restriction needs them; follow-current mode must work without them.
-The exact binding algorithm and its native evidence are prototype work, not an
-additional product-mode decision for Ryan.
+The match uses the primary interface and its IPv4 router's MAC address, and IPv6
+must use the same identified interface. It doesn't use the Wi-Fi name, because
+macOS shows that only to a process with Location permission, and the background
+helper can't get it (fahlman/Kite#2, Claude-F1). So Kite needs no Wi-Fi
+observations and no Location access, and follow-current mode needs no permission
+at all. IPv6-only, unknown and ambiguous contexts pause restricted mode. This Mac
+demonstrated the ambiguous-path pause; successful Wi-Fi/Ethernet binding and the
+full transition matrix remain unaccepted.
 
 ### Address discovery
 
@@ -604,7 +714,8 @@ tokens, and avoid logging complete configuration or networking payloads.
 Add Swift Testing coverage for the shared rules, native integration checks for
 the process boundary, and focused XCTest UI checks for actual user workflows.
 Do not replace native integration evidence with mocked registration/Keychain
-results. Document exact commands once targets and shared schemes exist.
+results. The profile has the [commands](REPO_AGENTS.md#commands), and
+[what each kind of change needs](REPO_AGENTS.md#checks).
 
 Required acceptance includes:
 
@@ -631,7 +742,8 @@ Required acceptance includes:
 - Sleep/wake, login, helper restart, disable/unregister, app relocation, upgrade,
   code-signing changes, and the documented removal/recovery procedure.
 - Native Settings/menu behavior, keyboard control, VoiceOver, light/dark appearance,
-  localization, and the recorded minimum macOS release (currently 27.3).
+  localization, and the minimum macOS release in the profile's
+  [Toolchain](REPO_AGENTS.md#toolchain).
   Earlier OS releases are outside the acceptance matrix.
 
 Use deterministic HTTP fixtures for ordinary tests. A live DNS acceptance check
@@ -640,42 +752,36 @@ scoped token; do not mutate production records as a development check.
 
 ## Distribution
 
-Keep source, source history, Xcode project files, and implementation work in
-**`fahlman/Kite`**, licensed under the MIT License. Downloads and release notes
-go on the same repository's Releases page. A separate download repository was
-proposed while the source was private, and on 2026-12-21 Ryan chose Kite's own
-page instead. No release has been published.
+- **Channel:** GitHub Releases only. Ryan first selected both GitHub Releases and
+  the Mac App Store, and on 2026-12-13 he answered "GitHub only".
+- **License:** the MIT License, in `LICENSE` with the line "Copyright (c) 2026 Ryan
+  Fahlsing". Ryan chose it on 2026-12-13
+  ([fahlman/Kite#20](https://github.com/fahlman/Kite/issues/20)), replacing his
+  earlier choice of no open-source license.
+- **Price:** free, with every planned feature. Do not add purchases, subscriptions,
+  paid tiers, or trial or payment flows. No StoreKit purchase flow or Game Center
+  feature is planned.
+- **Source and downloads:** source, history, Xcode project files and implementation
+  work stay in `fahlman/Kite`. Downloads and release notes go on the same
+  repository's Releases page. A separate download repository was proposed while the
+  source was private, and on 2026-12-21 Ryan chose Kite's own page instead
+  ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16), question 2). GitHub
+  also offers
+  [the tagged source](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
+  with each release, which is fine because the repository is public.
+- **Each download** is Developer ID signed, with the hardened runtime, notarized, and
+  stapled where supported
+  ([Apple's requirements](https://developer.apple.com/developer-id/)). Publish
+  packaged apps and public release material only. Document installation and updates
+  in this repository.
+- **One release build:** keep its signing and distribution settings explicit. Under
+  that configuration, validate helper consent, registration, upgrades, shared
+  storage, and Keychain access. Do not assume that sharing or migration works
+  without that evidence. The helper stays bundled, user-scoped, and enabled only
+  with the user's consent.
 
-GitHub also offers the tagged source with each release, which is fine because
-the repository is public.
-[GitHub release behavior](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
-
-Ryan first selected both GitHub Releases and the Mac App Store. On 2026-12-13 he
-chose GitHub only. The app and all planned features are free:
-
-- **GitHub Releases:** Developer ID signed, hardened-runtime-enabled, notarized
-  downloads, with the notarization ticket stapled where supported. Document
-  installation and updates in the source repository. Publish packaged apps and
-  public release material only. Installed
-  copies will update through Sparkle, tracked in
-  [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16).
-
-Use **Ryan Fahlsing, team `PUT2KYMV2W`**, for distribution and development.
-The Xcode project sets `DEVELOPMENT_TEAM = PUT2KYMV2W` for both executables.
-
-Keep the release build's signing and distribution settings explicit. Validate
-helper consent, registration, upgrades, and configuration/Keychain access under
-that configuration. Do not assume successful sharing or migration without that
-evidence.
-
-The helper remains bundled, user-scoped, and enabled only with user consent.
-Use Apple's [Developer ID distribution requirements](https://developer.apple.com/developer-id/)
-for the download.
-
-Do not add purchases, subscriptions, paid feature tiers, or trial/payment flows
-to the planned app. No StoreKit purchase flow or Game Center feature is planned.
-Choosing GitHub distribution and free pricing does not publish a build or
-constitute approval of a particular release.
+Choosing GitHub and free pricing publishes nothing and approves no release.
+[Docs/Releasing.md](Docs/Releasing.md) says how to package and publish one.
 
 ## Implementation milestones
 
@@ -687,42 +793,24 @@ constitute approval of a particular release.
 | 3. Native UI and lifecycle | Integrate menu bar, Settings, effective scheduling modes, wake/network events, confirmations, and diagnostics; validate real user workflows |
 | 4. Distribution acceptance | Validate the signed, notarized release configuration, Sparkle updates, upgrades/removal, documented requirements and setup, and approved live test records; verify public download contents contain only release material; complete direct-download checks |
 
-Current implementation status (2026-11-30): stages 0–3 have a working development
-implementation, with limits recorded in `Docs/VALIDATION.md`. Native checks prove
-helper registration/unregister, same-team and signing-ID authentication, shared
-plists and Keychain access with the UI closed. The network restriction uses the
-primary interface and its IPv4 router's MAC address; IPv6 must use the same
-identified interface. It doesn't use the Wi-Fi SSID, because CoreWLAN reveals the
-SSID only to a process with Location permission and the background helper can't
-get it (fahlman/Kite#2, Claude-F1), so no Wi-Fi observations or Location access
-are needed. IPv6-only, unknown and ambiguous contexts pause
-restricted mode. This Mac demonstrated the ambiguous-path pause; successful
-Wi-Fi/Ethernet binding and the full transition matrix remain unaccepted.
+**Where they stand:** stages 0–3 have a working development implementation, with
+limits recorded in [Docs/VALIDATION.md](Docs/VALIDATION.md). Native checks prove
+helper registration and unregistration, same-team and signing-ID authentication, and
+shared plists and Keychain access with the UI closed.
 
-The stable build baseline is Xcode 27.3 with its bundled Swift 6.4.4, SDK 27.3,
-Swift 6 language mode, minimum macOS 27.3 and arm64 only. No CI runner for this
-exact baseline/signing setup is configured yet. Focused Swift Testing and manual
-native UI checks exist; automated XCTest UI acceptance, the remaining lifecycle
-matrix and stage 4 are still pending. These are open acceptance items, not waived
-requirements. No production token or live DNS write was used for validation.
-
-A successful build is not evidence of helper execution, credential sharing, or
-correct DNS updates. Record exact revisions, settings, commands, and outcomes.
-Release only through the subsequently approved process with the required review
-and release approval. `Scripts/package-release.swift` builds a signed, notarized
-package and publishes nothing. `Scripts/publish-release.swift` publishes one, in
-steps with Ryan's approval between them, and hasn't been run for real.
-`Docs/Releasing.md` says how to run both.
+**Still open, not waived:** the network checks [above](#user-selectable-modes),
+automated XCTest UI acceptance, the remaining lifecycle matrix, and stage 4. No
+production token or live DNS write has been used for validation.
 
 ## Decisions still needed from Ryan
 
-Kite's release plan, with its current decisions and holds, is in
-[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16). On 2026-12-21
-Ryan approved doing the plan's work in its order
-([record](https://github.com/fahlman/Kite/issues/16#issuecomment-7919866573)).
-That approval doesn't answer the plan's other questions. Nor does it cover
-signing keys, notarization credentials, tags, uploads or publishing: each of
-those needs his own decision. On the same day he also decided these:
+Kite's release plan, with its current decisions and holds, is
+[on fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7795519471).
+On 2026-12-21 Ryan approved doing the plan's work in its order
+([record](https://github.com/fahlman/Kite/issues/16#issuecomment-7919866573)). That
+approval doesn't answer the plan's other questions. Nor does it cover signing keys,
+notarization credentials, tags, uploads or publishing: each of those needs his own
+decision. On the same day he also decided these:
 
 - signing and notarizing his apps, with what he already has, needs no asking
   each time;
@@ -740,9 +828,8 @@ those needs his own decision. On the same day he also decided these:
 - Kite is signed with the Developer ID certificate he has now, which expires on
   2027-02-01 ([what that means](Docs/Releasing.md#what-a-release-build-needs)).
 
-Property lists, native preferences, modern macOS APIs, the five-minute default,
-the approved network modes and default, the MIT License, free pricing,
-GitHub-only distribution, and the implementation/test
-sequence above are already recorded. They do not need another general approval.
-Exact signing entitlements and native network recognition depend on the signed
-prototype's evidence; expanding address sources requires separate scoping.
+What's recorded above as his choice or approved doesn't need asking again: property
+lists, native preferences, modern macOS APIs, the five-minute default, the network
+modes and their default, the MIT License, free pricing, GitHub-only distribution, and
+the order of work. Exact signing entitlements and native network recognition depend on
+signed evidence. Adding address sources needs its own scope.
