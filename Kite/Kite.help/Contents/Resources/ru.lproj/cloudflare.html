@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Предоставьте Kite API-токен Cloudflare, который может изменять Ваши записи DNS." />
+<title>Подключение Cloudflare</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Справка Kite</a></header>
+<main><h1>Подключение Cloudflare</h1>
+<p class="summary">Предоставьте Kite API-токен Cloudflare, который может изменять Ваши записи DNS.</p>
+<!-- Link to Cloudflare’s guide instead of repeating its steps: Cloudflare changes its screens, and copied steps would go out of date (fahlman/Kite#8). -->
+<section><h2>Какой токен нужен Kite</h2>
+<p>Kite нужен API-токен, который может изменять записи DNS и ограничен зонами, которые требуется обновлять. Подойдет и токен пользователя, и токен учетной записи. Cloudflare объясняет, как создать токен, в <a href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/">руководстве по созданию API-токенов</a>.</p>
+</section>
+<section><h2>Сохранение и проверка токена</h2>
+<p>В настройках Kite откройте раздел «Cloudflare», вставьте токен и выберите «Сохранить токен». Токен хранится в связке ключей этого Mac.</p>
+<p>Добавив запись DNS, выберите «Проверить сохраненный токен», чтобы убедиться, что Cloudflare принимает токен и что он может читать Ваши записи. Проверка не изменяет DNS и не может подтвердить, что токену разрешено изменять записи.</p>
+</section>
+<section><h2>Замена или удаление токена</h2>
+<p>Чтобы использовать другой токен, вставьте его и выберите «Заменить токен». Чтобы удалить сохраненный токен, выберите «Удалить». Обновления не будут выполняться, пока Вы не сохраните другой токен, а Ваши записи DNS останутся без изменений.</p>
+</section>
+<p>О том, что Kite отправляет в Cloudflare, читайте в разделе <a href="privacy.html">Конфиденциальность</a>.</p>
+</main></body></html>

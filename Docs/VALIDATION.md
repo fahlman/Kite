@@ -1793,3 +1793,31 @@ Same tools as above.
 
 **Unverified:** a real sleep and wake of the Mac. The test sends macOS's own
 announcements to the real network observer.
+
+## Twelve languages — 2026-12-22
+
+Work item: fahlman/Kite#38. Owner: Claude. Branch: `claude/localization`, on
+`claude/one-home`. Evidence: `~/.claude-agent-work/evidence/Kite/localization/`.
+The first compile is in `~/.claude-agent-work/evidence/Kite/16/compile/run-1/`.
+Same tools as above.
+
+- **`971937c`,** runs `claude-kite-compile-1` and `claude-kite-rest-1`: two
+  clean builds with no compiler warnings, exit 0, and 59 tests in 12 suites
+  passed both times. The built app gives its texts, their plural forms and its
+  Help book's name in every language. The String Catalog export matches the
+  catalog's 145 texts. With 12 mistakes put into the catalog and the Help pages, 9 tests
+  failed on their expectations, 16 issues, and caught all 12. The tree was clean again
+  afterwards.
+- **`3fc1163`,** run `claude-kite-clean-1`: a clean build with no compiler
+  warnings, exit 0, and 64 tests in 13 suites passed. The built app
+  has its texts in all twelve languages and no other. `claude-kite-retest-1`
+  failed that check on an empty `sv` folder, which a fault that added Swedish
+  had left in the build folder it reused.
+- **`d89feb5`,** run `claude-kite-pin-1` on 2026-12-23, with KiteEngine `cf24256` and
+  Sparkle 2.11.1: a clean build with no compiler warnings, exit 0, and
+  64 tests in 13 suites passed. The
+  built app has its texts in all twelve languages and no other.
+
+**Unverified:** no translated screen has been seen, and no native speaker has
+read the translations. Release notes and documents on GitHub stay in English,
+and Sparkle leaves a few of its own messages in English.

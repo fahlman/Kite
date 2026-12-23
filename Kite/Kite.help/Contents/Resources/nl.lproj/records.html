@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="nl"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Geef aan welke bestaande records Kite actueel moet houden." />
+<title>DNS-records kiezen</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Kite Help</a></header>
+<main><h1>DNS-records kiezen</h1>
+<p class="summary">Geef aan welke bestaande records Kite actueel moet houden.</p>
+<p>Kite werkt het adres bij in bestaande A-records (IPv4) en AAAA-records (IPv6). Kite maakt of verwijdert nooit records in Cloudflare en wijzigt niets aan de TTL, proxystatus, opmerkingen of tags.</p>
+<section><h2>Een record toevoegen</h2>
+<p>Open ‘DNS-records’ in de instellingen van Kite en kies ‘Voeg record toe’. Voer de zone-ID, de exacte naam van het record, zoals home.example.com, en het type in. Het record moet al bestaan in Cloudflare. In de <a href="https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/">handleiding over account- en zone-ID’s</a> laat Cloudflare zien waar je een zone-ID vindt.</p>
+<p>Schakel ‘Schakel bijwerken in’ uit om een record in de lijst te houden zonder het bij te werken.</p>
+</section>
+<section><h2>Een record uit Kite verwijderen</h2>
+<p>Een record dat je uit Kite verwijdert, blijft in Cloudflare staan. Kite werkt het alleen niet meer bij.</p>
+</section>
+</main></body></html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Forneça ao Kite um token de API da Cloudflare que possa editar os seus registros DNS." />
+<title>Conectar à Cloudflare</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Ajuda do Kite</a></header>
+<main><h1>Conectar à Cloudflare</h1>
+<p class="summary">Forneça ao Kite um token de API da Cloudflare que possa editar os seus registros DNS.</p>
+<!-- Link to Cloudflare’s guide instead of repeating its steps: Cloudflare changes its screens, and copied steps would go out of date (fahlman/Kite#8). -->
+<section><h2>O token de que o Kite precisa</h2>
+<p>O Kite precisa de um token de API que possa editar registros DNS, limitado às zonas que você deseja atualizar. Pode ser um token de usuário ou um token de conta. A Cloudflare explica como criar um no <a href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/">guia de criação de tokens de API</a>.</p>
+</section>
+<section><h2>Salvar e testar o token</h2>
+<p>Nos ajustes do Kite, abra “Cloudflare”, cole o token e escolha “Salvar Token”. O token fica nas chaves deste Mac.</p>
+<p>Depois de adicionar um registro DNS, escolha “Testar Token Salvo” para verificar se a Cloudflare aceita o token e se ele consegue ler os seus registros. O teste não altera o DNS e não consegue confirmar se o token tem permissão para editar registros.</p>
+</section>
+<section><h2>Substituir ou remover o token</h2>
+<p>Para usar outro token, cole-o e escolha “Substituir Token”. Escolha “Remover” para apagar o token salvo: as atualizações param até que você salve outro, e os seus registros DNS permanecem como estão.</p>
+</section>
+<p>Para saber o que o Kite envia à Cloudflare, leia <a href="privacy.html">Privacidade</a>.</p>
+</main></body></html>

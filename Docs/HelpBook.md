@@ -10,6 +10,10 @@ says what belongs in it.
   Resources, and `CFBundleHelpBookFolder` and `CFBundleHelpBookName` in
   `Config/Kite-Info.plist` name it. macOS indexes local Help Books itself, so
   there is no bundled index or build phase. Pages share `Shared/help.css`.
+- Each of Kite's [languages](../REPO_AGENTS.md#languages) has a folder, such as
+  `de.lproj`, with the same file names. macOS picks the folder, so the app names
+  only the file. A folder's `InfoPlist.strings` gives the book its name in that
+  language. English's is in the book's `Info.plist`.
 - The panel, each Settings tab and the record sheet have a Help button that opens
   the matching page, through `AppHelp` in `Kite/Services/AppHelp.swift`.
   `HelpPage` in `KiteCore` names the pages, and a test checks that they exist.
@@ -21,6 +25,10 @@ says what belongs in it.
   `HelpLink(anchor:)` (Codex-12-F1 on fahlman/Kite#12).
 
 ## Changing a page
+
+Change the page in every language. Where it names a button, tab or switch, use
+the app's exact words in that language. `HelpBookTests` lists the names each page
+mentions and checks them against the String Catalog, so add new ones there.
 
 When pages change, raise `CFBundleVersion` and `CFBundleShortVersionString` in
 `Kite/Kite.help/Contents/Info.plist`.
