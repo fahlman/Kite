@@ -256,9 +256,11 @@ at most every 30 seconds (`ThrottleInterval` in
 [Sparkle](https://sparkle-project.org), which the shared rules require for an
 app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16)).
 
-- The project pins 2.11.0 by its commit, `bef2743ccad93e1c04e70c44cd80252d90d2637f`.
-  That's also the oldest version Kite accepts, because it closes a way out of
-  the sandbox ([GHSA-rw5q-p75w-q253](https://github.com/sparkle-project/Sparkle/security/advisories/GHSA-rw5q-p75w-q253)).
+- The project pins 2.11.1 by its commit, `7653e0fd5fedeac1951de8059ca891396f8b808c`.
+  That's also the oldest version Kite accepts. 2.11.0 closed a way out of the
+  sandbox ([GHSA-rw5q-p75w-q253](https://github.com/sparkle-project/Sparkle/security/advisories/GHSA-rw5q-p75w-q253)),
+  and 2.11.1 fixed memory errors in applying partial updates
+  ([GHSA-gp69-q8j4-86h7](https://github.com/sparkle-project/Sparkle/security/advisories/GHSA-gp69-q8j4-86h7)).
   Sparkle is under the MIT License, with parts under similar ones. The app
   carries them in `Kite/Licenses/Sparkle License.txt`; replace that file when
   the pin moves.
@@ -303,9 +305,8 @@ app released on GitHub ([fahlman/Kite#16](https://github.com/fahlman/Kite/issues
     badge needs that permission too, and the Dock icon doesn't.
   - Someone who chooses **Check for Updates…** gets the window at once, with no
     Dock icon, badge or notification.
-- These follow the shared Sparkle standard,
-  [AgentGuidelines#85](https://github.com/fahlman/AgentGuidelines/pull/85), as it
-  stood at `6cf0ae3`. It isn't merged yet, so compare them with its final text.
+- These follow the shared rules'
+  [One Sparkle standard](https://github.com/fahlman/AgentGuidelines/blob/main/guides/workflows/dependencies-and-releases.md#one-sparkle-standard).
 - Every install is the person's choice (`SUAllowsAutomaticUpdates` is off).
 - **Network access:** Kite looks for updates and downloads them itself, with the
   outgoing network access it already had for DNS updates
