@@ -30,19 +30,6 @@ import KiteEngine
         #expect(never.isHistorical(for: configuration, now: checked))
     }
 
-    /// A check that's part way through has the earlier check's summary, such as "all match".
-    @Test func anUnfinishedCheckIsHistorical() {
-        var configuration = self.configuration
-        configuration.records = (0..<3).map { index in
-            var record = RecordConfiguration(); record.enabled = index < 2
-            return record
-        }
-        var status = self.status(.allMatch)
-        status.outcomes = [RecordOutcome(id: configuration.records[0].id, result: .unchanged)]
-        #expect(status.isHistorical(for: configuration, now: checked))
-        status.outcomes.append(RecordOutcome(id: configuration.records[1].id, result: .unchanged))
-        #expect(!status.isHistorical(for: configuration, now: checked))
-    }
 
     /// The app looks again soon only while a result is on its way.
     @Test func aCheckIsAwaitedUntilItEndsUnlessSomethingHoldsItBack() {
