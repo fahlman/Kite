@@ -1745,5 +1745,8 @@ Evidence: `~/.claude-agent-work/evidence/Kite/16/icon/`. Same tools as above.
   release export replaces.
 - **`ce01df3`,** run `claude-kite-clean-1`: a clean build with no compiler
   warnings, exit 0, and 54 tests in 11 suites passed.
+- **`7e39885`,** run `claude-kite-pin-1` on 2026-12-23, with KiteEngine `cf24256` and
+  Sparkle 2.11.1: a clean build with no compiler warnings, exit 0, and
+  54 tests in 11 suites passed.
 
 **Unverified:** nobody has seen the icon in Finder, Login Items or the Dock.
