@@ -1729,3 +1729,24 @@ and for "abc", and saved "600.5" as 600. The new field refuses all three.
 
 **Unverified:** Kite wasn't launched, so nothing here was seen on screen or
 heard with VoiceOver, and the helper's part wasn't tried on a Mac.
+
+## App icon — 2026-12-22
+
+Work item: [fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16).
+Owner: Claude. Branch: `claude/app-icon`, on `claude/app-audit-fixes`.
+Evidence: `~/.claude-agent-work/evidence/Kite/16/icon/`. Same tools as above.
+
+- **`8afc493`,** run `claude-kite-rest-1`: a clean Debug build with no compiler
+  warnings, exit 0; 49 tests in 10 suites passed; and a Release build with
+  development signing, exit 0. The Release app names the icon `Kite`, holds
+  `Kite.icns` and has it in its asset catalog; the branch below's app names
+  none. The Release app's signature verifies. The programs inside Sparkle's
+  framework still have the ad hoc signatures they came with, which only the
+  release export replaces.
+- **`ce01df3`,** run `claude-kite-clean-1`: a clean build with no compiler
+  warnings, exit 0, and 54 tests in 11 suites passed.
+- **`7e39885`,** run `claude-kite-pin-1` on 2026-12-23, with KiteEngine `cf24256` and
+  Sparkle 2.11.1: a clean build with no compiler warnings, exit 0, and
+  54 tests in 11 suites passed.
+
+**Unverified:** nobody has seen the icon in Finder, Login Items or the Dock.
