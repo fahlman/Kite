@@ -427,11 +427,10 @@ unverified until it runs.
 nothing: builds, unit tests, the String Catalog export, and reading files in a
 built app. A hands-off check needs the Mac to itself: anything that launches
 Kite or uses the screen, including Help clicks and Ryan's on-screen checks, and
-anything timed or repeated. Check the
-[shared reservation list](https://github.com/fahlman/AgentGuidelines/issues/22)
-before either kind. A light check waits until no reservation there is active. A
-hands-off check also needs its own reservation, and one that needs Ryan is
-booked with him.
+anything timed or repeated. Check the shared-Mac reservation list, which the
+installed measurements guide names, before either kind. A light check waits
+until no reservation there is active. A hands-off check also needs its own
+reservation, and one that needs Ryan is booked with him.
 
 ## Build, test, and release commands
 
