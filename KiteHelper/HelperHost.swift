@@ -1,5 +1,4 @@
 import Foundation
-import AppKit
 import XPC
 import OSLog
 import KiteCore
@@ -21,13 +20,13 @@ struct HelperMain {
 @MainActor
 final class HelperHost {
     private let store: SharedStore
-    private let network = NetworkObserver()
     private let scheduler: CheckScheduler
+    private let triggers: CheckTriggers
     private var listener: XPCListener?
-    private var lifecycle: [NotificationCenter.ObservationToken] = []
 
     init() throws {
         let store = try SharedStore.live(); self.store = store
+        let network = NetworkObserver()
         let coordinator = UpdateCoordinator(store: store, network: network, role: .helper) {
             // SMAppService resolves jobs relative to the calling main bundle; this
             // nested helper is not the registering app. launchd owns its authorized
@@ -42,6 +41,7 @@ final class HelperHost {
             // Whatever a due date or a server limit says, the helper's checks
             // come at least five seconds apart.
             minimumDelay: 5)
+        triggers = CheckTriggers(network: network, scheduler: scheduler)
     }
     func start() async {
         do {
@@ -59,17 +59,7 @@ final class HelperHost {
                     return reply
                 }
             }
-            await network.start { [weak self] in await self?.scheduler.networkChanged() }
-            let center = NSWorkspace.shared.notificationCenter
-            lifecycle.append(center.addObserver(of: NSWorkspace.shared, for: NSWorkspace.WillSleepMessage.self) { [weak self] _ in
-                guard let self else { return }; self.scheduler.stop()
-                // The observer reports sleep as a network change, which stops the running pass.
-                Task { await self.network.setSleeping(true) }
-            })
-            lifecycle.append(center.addObserver(of: NSWorkspace.shared, for: NSWorkspace.DidWakeMessage.self) { [weak self] _ in
-                guard let self else { return }; Task { await self.network.setSleeping(false) }
-            })
-            scheduler.schedule(after: 1)
+            await triggers.start()
         } catch {
             Self.fail("Authenticated listener could not start.")
         }
