@@ -102,6 +102,8 @@ The script does six things, and stops at the first step that fails:
    - It builds from a new clone of the commit in that folder, not from the
      checkout. Xcode builds every file in the source folders, so a file that
      Git ignores there could otherwise reach the app unreported.
+   - Xcode signs the archive itself for development. The export replaces that
+     signature, so only the exported app shows the release's identity.
 3. **Exports** the archive with the `developer-id` method and manual signing,
    which names the approved certificate by its hash and the approved profile
    for each bundle. Xcode chooses none of them.

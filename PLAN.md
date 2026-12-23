@@ -469,7 +469,8 @@ Configuration/credential mutations use the same exclusion mechanism.
   retries to two per operation within that pass. Use exponential backoff with
   jitter, capped at 60 seconds; report work not reached before the pass deadline.
 - Honor server retry/cooldown instructions even when they exceed those local
-  delays. Persist cooldowns so manual checks or a second process cannot evade them.
+  delays. A server's wait is capped at one day, the longest update interval.
+  Persist cooldowns so manual checks or a second process cannot evade them.
 - Do not retry invalid configuration or authorization failures in a tight loop.
   Surface the recovery action; a token/configuration change can trigger revalidation.
 - A timeout after a DNS mutation may have an unknown outcome. Read the record
