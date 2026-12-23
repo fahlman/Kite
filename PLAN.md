@@ -754,7 +754,8 @@ Required acceptance includes:
 - Sleep/wake, login, helper restart, disable/unregister, app relocation, upgrade,
   code-signing changes, and the documented removal/recovery procedure.
 - Native Settings/menu behavior, keyboard control, VoiceOver, light/dark appearance,
-  localization, and the recorded minimum macOS release (currently 27.3).
+  localization, and the minimum macOS release in the profile's
+  [Toolchain](REPO_AGENTS.md#toolchain).
   Earlier OS releases are outside the acceptance matrix.
 
 Use deterministic HTTP fixtures for ordinary tests. A live DNS acceptance check
