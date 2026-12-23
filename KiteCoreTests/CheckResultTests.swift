@@ -30,7 +30,6 @@ import KiteEngine
         #expect(never.isHistorical(for: configuration, now: checked))
     }
 
-
     /// The app looks again soon only while a result is on its way.
     @Test func aCheckIsAwaitedUntilItEndsUnlessSomethingHoldsItBack() {
         #expect(!status(.allMatch).awaitsCheck(of: configuration, now: checked))
