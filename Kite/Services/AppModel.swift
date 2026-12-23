@@ -13,15 +13,20 @@ final class AppModel {
     var isSaving = false
     var errorMessage: LocalizedStringResource?
     var tokenTestMessage: LocalizedStringResource?
-    var helperMessage: LocalizedStringResource = "Updates run while Kite is open."
     var registration: SMAppService.Status = .notRegistered
-    private(set) var helperResponding = false
-    var currentNetwork: NetworkBinding?
+    /// Why Kite couldn't read its settings or status, until it can.
+    private var readProblem: LocalizedStringResource?
+    /// Why the last check couldn't run or the helper didn't answer, until a check or an answer comes.
+    /// Reading the saved settings again doesn't end it.
+    private var checkProblem: LocalizedStringResource?
+    /// The helper's last answer, or nil if it hasn't answered since it was last asked.
+    private var helperReply: HelperReply?
     /// The saved settings are loaded, so they can be shown and changed.
     private(set) var ready = false
     private var starting = false
     private var checksRunning = 0
     private var testingToken = false
+    private var tokenTest: Task<Void, any Error>?
     private let network = NetworkObserver()
     private var store: SharedStore?
     private var coordinator: UpdateCoordinator?
@@ -31,20 +36,44 @@ final class AppModel {
 
     /// A check or a token test is running.
     var isChecking: Bool { checksRunning > 0 || testingToken }
-    var isHistorical: Bool {
-        (registration == .enabled && !helperResponding)
-        || status.configurationRevision != configuration.revision || status.lastCheck == nil
-        || Date().timeIntervalSince(status.lastCheck ?? .distantPast) > Double(configuration.updateIntervalSeconds + 60)
+    /// The helper runs the checks, whether or not Kite is open.
+    var helperChecks: Bool {
+        CheckOwner(requested: configuration.backgroundUpdatesRequested, status: registration) == .helper
     }
+    private var problem: LocalizedStringResource? { readProblem ?? checkProblem }
+    private var helperIsSilent: Bool { helperChecks && helperReply == nil }
+    var isHistorical: Bool { helperIsSilent || status.isHistorical(for: configuration) }
     var summary: LocalizedStringResource {
-        if isChecking { return "Checking your connection…" }
-        if configuration.records.isEmpty { return "Ready to set up" }
-        if isHistorical { return "Waiting for a fresh check" }
-        return status.summary.message
+        switch StatusLine(isChecking: isChecking, problem: problem, needsSetup: needsSetup, helperIsSilent: helperIsSilent,
+                          status: status, configuration: configuration) {
+        case .checking: "Checking your connection…"
+        case .problem(let problem): problem
+        case .needsRecord: "Ready to set up"
+        case .needsToken: DDNSError.missingToken.message
+        case .held(let reason): reason.message
+        case .waiting: "Waiting for a fresh check"
+        case .result: status.summary.message
+        }
     }
     var menuBarIcon: Image { isChecking ? Image(systemName: "arrow.triangle.2.circlepath") : .appSymbol }
     /// No token or no record is saved yet, so checks can't run.
-    var needsSetup: Bool { !tokenPresent || configuration.records.isEmpty }
+    var needsSetup: Bool { ready && (!tokenPresent || configuration.records.isEmpty) }
+    /// What runs the checks, for Settings.
+    var helperMessage: LocalizedStringResource {
+        if helperChecks {
+            guard let helperReply else { return problem ?? "Waiting for a fresh check" }
+            return helperReply.credentialAvailable ? "Background helper is responding and can read the saved token."
+                : "Background helper is responding. Its token is unavailable."
+        }
+        if helperRefused { return "macOS couldn’t turn on background updates. Updates run while Kite is open." }
+        return registration == .requiresApproval
+            ? "Allow Kite in Login Items. Updates currently run only while this app is open."
+            : "Updates run while Kite is open."
+    }
+    /// The settings ask for background updates, but macOS wouldn't register the helper.
+    var helperRefused: Bool {
+        configuration.backgroundUpdatesRequested && registration != .enabled && registration != .requiresApproval
+    }
 
     func start() async {
         guard !ready, !starting else { return }
@@ -54,7 +83,9 @@ final class AppModel {
             let store = try await Task.detached { try SharedStore.live() }.value
             self.store = store
             let coordinator = UpdateCoordinator(store: store, network: network, role: .app) { [helper] in
-                await helper.status != .enabled
+                // The helper goes by the saved settings too, so exactly one of them checks.
+                let requested = (try? store.configuration())?.backgroundUpdatesRequested ?? false
+                return CheckOwner(requested: requested, status: await helper.status) == .app
             }
             self.coordinator = coordinator
             scheduler = CheckScheduler(
@@ -64,12 +95,16 @@ final class AppModel {
                 },
                 delay: { [weak self] outcome in
                     guard let self else { return CheckScheduler.pendingRetry }
-                    return CheckScheduler.appDelay(after: outcome, helperEnabled: self.helper.status == .enabled)
+                    self.registration = self.helper.status
+                    let wait = CheckScheduler.appDelay(after: outcome, helperEnabled: self.helperChecks)
+                    // The helper checks newly saved settings by itself, so look for that result soon.
+                    let coming = self.helperChecks && self.helperReply != nil && self.status.awaitsCheck(of: self.configuration)
+                    return coming ? min(wait, 5) : wait
                 },
                 cancelPass: { await coordinator.cancel() })
             try await load()
             await settleHelper(store)
-            ready = true
+            ready = true; readProblem = nil; errorMessage = nil
             await network.start { [weak self] in await self?.scheduler?.networkChanged() }
             let center = NSWorkspace.shared.notificationCenter
             lifecycle.append(center.addObserver(of: NSWorkspace.shared, for: NSWorkspace.WillSleepMessage.self) { [weak self] _ in
@@ -81,20 +116,21 @@ final class AppModel {
                 guard let self else { return }; Task { await self.network.setSleeping(false) }
             })
             scheduler?.schedule(after: 1)
-        } catch { errorMessage = DDNSError(error).message }
+        } catch {
+            // The panel shows the problem, and Settings, which stays disabled, says it in an alert.
+            readProblem = DDNSError(error).message; errorMessage = readProblem
+        }
     }
     private func load() async throws {
         guard let store else { throw DDNSError.storage }
         let (config, status, token) = try await Task.detached {
-            (try store.configuration(), try store.status(), (try? CredentialStore().read()) != nil)
+            (try store.configuration(), try store.status(), CredentialStore().isSaved)
         }.value
         configuration = config; self.status = status; tokenPresent = token
         registration = helper.status
     }
     /// Finishes what a launch can find undone: an update brought a new helper, which macOS must
-    /// register again, or Kite quit during a save, before it changed the registration. A failure
-    /// is only logged: whatever is registered stays, the app shows how the helper answers, and
-    /// the next save or launch tries again.
+    /// register again, or Kite quit during a save, before it changed the registration.
     private func settleHelper(_ store: SharedStore) async {
         let requested = configuration.backgroundUpdatesRequested
         // A save that's already running settles it too.
@@ -106,15 +142,19 @@ final class AppModel {
             let lock = try await holdChecks(store)
             defer { withExtendedLifetime(lock) {} }
             try await helper.settle(requested: requested)
-        } catch {
-            let failure = error as NSError
-            Logger(subsystem: AppIdentity.app, category: "Helper")
-                .error("Registration not settled at launch: error \(failure.domain, privacy: .public) \(failure.code)")
-        }
+        } catch { logUnsettledHelper(error) }
     }
-    /// Stops both processes' passes and takes the run lock, so neither checks until the caller
-    /// lets go of it.
+    /// A registration that macOS wouldn't change stops neither a launch nor a save. Whatever is
+    /// registered stays, Settings says what runs the checks, and the next save or launch tries again.
+    private func logUnsettledHelper(_ error: any Error) {
+        let failure = error as NSError
+        Logger(subsystem: AppIdentity.app, category: "Helper")
+            .error("Registration not settled: error \(failure.domain, privacy: .public) \(failure.code)")
+    }
+    /// Stops both processes' passes and a token test, and takes the run lock, so neither checks
+    /// until the caller lets go of it.
     private func holdChecks(_ store: SharedStore) async throws -> RunLock {
+        tokenTest?.cancel()
         await coordinator?.cancel()
         if helper.status == .enabled { _ = try? await HelperClient.send(HelperRequest(.cancel)) }
         return try await Task.detached {
@@ -128,18 +168,21 @@ final class AppModel {
     }
     func refresh() async {
         guard ready else { return }
+        do { try await load(); readProblem = nil } catch {
+            helperReply = nil; readProblem = DDNSError(error).message
+            return
+        }
+        guard helperChecks else { helperReply = nil; return }
         do {
-            try await load()
-            helperResponding = false
-            if registration == .enabled {
-                let response = try await HelperClient.send(HelperRequest(.status))
-                helperResponding = true
-                helperMessage = response.credentialAvailable ? "Background helper is responding and can read the saved token." : "Background helper is responding. Its token is unavailable."
-                if response.revision == configuration.revision, let status = response.status { self.status = status }
-            } else if registration == .requiresApproval {
-                helperMessage = "Allow Kite in Login Items. Updates currently run only while this app is open."
-            } else { helperMessage = "Updates run while Kite is open." }
-        } catch { helperResponding = false; helperMessage = DDNSError(error).message }
+            let reply = try await HelperClient.send(HelperRequest(.status))
+            if let problem = reply.problem { throw problem }
+            helperReply = reply; checkProblem = nil
+            if reply.revision == configuration.revision, let status = reply.status { self.status = status }
+        } catch {
+            // Closing the window that asked stops the request; that isn't a failure.
+            if error is CancellationError || Task.isCancelled { return }
+            helperReply = nil; checkProblem = DDNSError(error).message
+        }
     }
     /// Checks now, for the menu's Check Now button.
     func check() async {
@@ -157,48 +200,80 @@ final class AppModel {
         defer { checksRunning -= 1 }
         do {
             registration = helper.status
-            if registration == .enabled {
+            if helperChecks {
                 let reply = try await HelperClient.send(HelperRequest(manual ? .check : .status, revision: configuration.revision))
                 try Task.checkCancellation()
-                guard reply.accepted else { throw DDNSError.networkChanged }
-                helperResponding = true
-                helperMessage = reply.credentialAvailable ? "Background helper is responding and can read the saved token." : "Background helper is responding. Its token is unavailable."
-                if let saved = reply.status { status = saved }
+                if let problem = reply.problem { throw problem }
+                // Another copy of Kite changed the settings, or this one couldn't read them before.
+                if reply.revision != configuration.revision || readProblem != nil {
+                    try await load(); readProblem = nil
+                    try Task.checkCancellation()
+                }
+                guard reply.accepted else { throw DDNSError.busy }
+                // Nil after a check that's still running, so the earlier result doesn't pass for its answer.
+                helperReply = try await manual ? waitForCheck(after: reply) : reply
+                checkProblem = nil
+                if let saved = helperReply?.status { status = saved }
                 return .delegated
             }
-            helperResponding = false
-            helperMessage = registration == .requiresApproval ? "Allow Kite in Login Items. Updates currently run only while this app is open." : "Updates run while Kite is open."
+            helperReply = nil
             let result = try await coordinator.check(manual: manual, freshContext: fresh)
             try Task.checkCancellation()
-            status = result.status
+            status = result.status; readProblem = nil; checkProblem = nil
             return .checked(result)
         } catch {
             // Coalescing a newer network/lifecycle trigger deliberately cancels
             // the old request; it is not an actionable failure for the user, and
             // a failure that comes after it is out of date.
             if error is CancellationError || Task.isCancelled { throw CancellationError() }
-            if registration == .enabled { helperResponding = false }
-            if manual { errorMessage = DDNSError(error).message }
-            else { helperMessage = DDNSError(error).message }
+            helperReply = nil; checkProblem = DDNSError(error).message
             throw error
         }
     }
-    func save(_ draft: Configuration, token: String? = nil, removeToken: Bool = false) async {
+    /// The helper answers a request for a check before that check runs. This asks for its status
+    /// each second until the check has ended, for up to 20 seconds, so Check Now shows a result
+    /// like one the app got itself (fahlman/Kite#30). For a longer check it returns nil, and the
+    /// result shows at the next look.
+    private func waitForCheck(after first: HelperReply) async throws -> HelperReply? {
+        var latest = first
+        for _ in 0..<20 {
+            // During a server's wait, no check runs.
+            if let until = latest.status?.cooldownUntil, until > Date() { return latest }
+            if latest.status?.isFinishedCheck(after: first.status, of: configuration) == true { return latest }
+            try await Task.sleep(for: .seconds(1))
+            latest = try await HelperClient.send(HelperRequest(.status))
+            if let problem = latest.problem { throw problem }
+        }
+        return nil
+    }
+    /// Saves, or says in an alert why it couldn't. Returns whether it worked, so the screen can keep
+    /// what was typed if it didn't.
+    @discardableResult
+    func save(_ draft: Configuration, token: String? = nil, removeToken: Bool = false) async -> Bool {
+        do { try await trySaving(draft, token: token, removeToken: removeToken); return true }
+        catch { errorMessage = DDNSError(error).message; return false }
+    }
+    /// Saves, or throws why it couldn't.
+    func trySaving(_ draft: Configuration, token: String? = nil, removeToken: Bool = false) async throws {
         // Until they load, the draft isn't an edit of the saved settings.
-        guard ready, let store, !isSaving else { return }
+        guard ready, let store, !isSaving else { throw DDNSError.busy }
         // Stopping checks here keeps a pending network change; the check after
         // the save is still fresh, even if the save fails.
         isSaving = true; scheduler?.stop()
         defer { isSaving = false; scheduler?.schedule(after: 1) }
+        // It described the token and records before this save.
+        tokenTestMessage = nil
         do {
             var updated = try draft.validated(); updated.revision = UUID()
             try await apply(updated, token: token, removeToken: removeToken, to: store)
             try await load()
-            if helper.status == .enabled { _ = try await HelperClient.send(HelperRequest(.reload, revision: configuration.revision)) }
+            // The settings are saved by now, and the helper reads them before each check anyway. If
+            // it doesn't answer, the refresh says so.
+            if helperChecks { _ = try? await HelperClient.send(HelperRequest(.reload, revision: configuration.revision)) }
             await refresh()
         } catch {
-            errorMessage = DDNSError(error).message
             try? await load()
+            throw error
         }
     }
     /// Saves the settings and token, then matches the helper to them, all with checks stopped.
@@ -212,7 +287,9 @@ final class AppModel {
             if let token { try CredentialStore().replace(token) }
             if removeToken { try CredentialStore().remove() }
         }.value
-        try await helper.settle(requested: configuration.backgroundUpdatesRequested)
+        // Both are saved by now, so this can't fail the save.
+        do { try await helper.settle(requested: configuration.backgroundUpdatesRequested) }
+        catch { logUnsettledHelper(error) }
     }
     func testToken() async {
         guard let store, !isChecking, !isSaving else { return }
@@ -224,30 +301,36 @@ final class AppModel {
         }
         // Like a save, the test holds the lock, so checks wait until it ends.
         testingToken = true; scheduler?.stop()
-        defer { testingToken = false; scheduler?.schedule(after: 1) }
-        do {
-            try await Task.detached {
-                let lock = try store.lock(); defer { withExtendedLifetime(lock) {} }
-                let config = try store.configuration()
-                let status = try store.status()
-                if let cooldown = status.cooldownUntil, cooldown > Date() { throw DDNSError.rateLimited(cooldown) }
-                let client = CloudflareClient(token: try CredentialStore().read())
-                let context = PassContext()
-                do {
-                    for record in config.records { try await client.checkRecordAccess(record, context: context) }
-                } catch {
-                    if case .rateLimited(let until) = error as? DDNSError {
-                        var saved = status; saved.cooldownUntil = until; try store.save(saved)
-                    }
-                    throw error
+        defer { testingToken = false; tokenTest = nil; scheduler?.schedule(after: 1) }
+        let test = Task.detached {
+            let lock = try store.lock(); defer { withExtendedLifetime(lock) {} }
+            let config = try store.configuration()
+            let status = try store.status()
+            if let cooldown = status.cooldownUntil, cooldown > Date() { throw DDNSError.rateLimited(cooldown) }
+            let client = CloudflareClient(token: try CredentialStore().read())
+            let context = PassContext()
+            do {
+                for record in config.records { try await client.checkRecordAccess(record, context: context) }
+            } catch {
+                if case .rateLimited(let until) = error as? DDNSError {
+                    var saved = status; saved.cooldownUntil = until; try store.save(saved)
                 }
-            }.value
-            tokenTestMessage = "Token is active. Configured records are readable. DNS editing permission has not been tested; no DNS was changed."
-        } catch { tokenTestMessage = DDNSError(error).message }
+                throw error
+            }
+        }
+        tokenTest = test
+        let result: LocalizedStringResource
+        do {
+            try await test.value
+            result = "Token is active. Configured records are readable. DNS editing permission has not been tested; no DNS was changed."
+        } catch { result = DDNSError(error).message }
+        // A save stops the test, whose result would be about the token and records before it.
+        tokenTestMessage = test.isCancelled ? nil : result
     }
-    func identifyNetwork() async {
-        do { currentNetwork = try await network.currentBinding(types: Set(configuration.records.map(\.type))) }
-        catch { currentNetwork = nil; errorMessage = DDNSError(error).message }
+    /// The network in use now, or nil if Kite can't tell, after an alert that says why.
+    func identifyNetwork() async -> NetworkBinding? {
+        do { return try await network.currentBinding(types: Set(configuration.records.map(\.type))) }
+        catch { errorMessage = DDNSError(error).message; return nil }
     }
     func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
 }

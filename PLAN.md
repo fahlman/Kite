@@ -310,7 +310,9 @@ Show unconfigured, checking, up-to-date, preview, partial failure, paused, and
 error states as appropriate. Include last check and actual update times,
 configured names/types, current observed addresses with freshness, **Check Now**,
 **Settings…**, and **Quit Kite**. Never turn a stale success into an unqualified
-up-to-date claim. Use text and accessible symbols as well as color.
+up-to-date claim. While checks are held, by a problem with the token or by a
+service's wait, keep giving that reason however old the last result is. Use text
+and accessible symbols as well as color.
 
 Settings holds settings and status. Explanations, including privacy, live in
 Kite Help, an Apple Help Book that Tips shows. The panel, each Settings tab
@@ -424,7 +426,7 @@ development-signed build is not evidence for the distribution build.
 
 | Effective state | Scheduler and manual checks |
 | --- | --- |
-| Background disabled | App schedules while running and performs manual checks through the shared core |
+| Background disabled | App schedules while running and performs manual checks through the shared core, even if macOS still has the helper registered because turning it off failed |
 | Background requested and service enabled | Helper owns scheduling; app sends manual checks over XPC |
 | Registration failed or awaiting approval | App may check while open, clearly labeled as local-only; it yields when Service Management makes the helper eligible |
 | Service enabled but helper unreachable | App shows the problem and attempts bounded reconnection; it does not start a competing scheduler or silently repeat an uncertain request |
@@ -623,6 +625,8 @@ Required acceptance includes:
   and ambiguous mutation results reconciled before retry.
 - Real signed helper approval/revocation, authenticated IPC rejection, UI-closed
   operation, unattended Keychain access, and safe locked/missing-token failures.
+  Include a check by the helper while the screen is locked: the shared files are
+  saved with a file-protection option that may close them then.
 - Sleep/wake, login, helper restart, disable/unregister, app relocation, upgrade,
   code-signing changes, and the documented removal/recovery procedure.
 - Native Settings/menu behavior, keyboard control, VoiceOver, light/dark appearance,

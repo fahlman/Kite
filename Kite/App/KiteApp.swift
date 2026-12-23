@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct KiteApp: App {
-    @State private var model = AppModel()
+    @State private var model: AppModel
     @State private var loginItem = LoginItem()
     /// SwiftUI makes it and keeps it for as long as Kite runs. Sparkle would stop with it.
     @NSApplicationDelegateAdaptor(AppUpdater.self) private var updater
@@ -32,7 +32,7 @@ struct KiteApp: App {
         .commands {
             CommandGroup(replacing: .appTermination) {
                 Button { NSApplication.shared.terminate(nil) } label: {
-                    if model.registration == .enabled { Text("Quit Kite; Keep Background On") }
+                    if model.helperChecks { Text("Quit Kite; Keep Background On") }
                     else { Text("Quit Kite and Stop Updates") }
                 }.keyboardShortcut("q")
             }

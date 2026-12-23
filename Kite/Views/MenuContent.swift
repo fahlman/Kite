@@ -1,5 +1,4 @@
 import SwiftUI
-import ServiceManagement
 
 /// The menu bar panel, laid out like SwiftGuard's: a header with Help, then the status and
 /// records, then commands in menu-style rows.
@@ -43,9 +42,9 @@ struct MenuContent: View {
                     // A launch opens no window, so first-run setup starts here.
                     Button("Set Up…", action: showSettings)
                 } else {
-                    Button("Check Now") { Task { await model.check() } }
+                    Button("Check Now") { Task { await model.check(); announce(model.summary) } }
                         .keyboardShortcut("r")
-                        .disabled(model.isChecking || model.isSaving)
+                        .disabled(model.isChecking || model.isSaving || !model.ready)
                 }
                 Button("Settings…", action: showSettings)
                     .keyboardShortcut(",")
@@ -68,7 +67,7 @@ struct MenuContent: View {
             Button("Quit Kite") { NSApplication.shared.terminate(nil) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(model.registration == .enabled ? "Background updates remain enabled while you are logged in and your Mac is awake." : "Updates stop until you open Kite again.")
+            Text(model.helperChecks ? "Background updates remain enabled while you are logged in and your Mac is awake." : "Updates stop until you open Kite again.")
         }
     }
 
@@ -95,7 +94,8 @@ struct MenuContent: View {
         VStack(spacing: 0) {
             ForEach(model.configuration.records) { record in
                 HStack {
-                    Text(record.name).lineLimit(1).truncationMode(.middle)
+                    // The help tag shows a name that's too long for the row.
+                    Text(record.name).lineLimit(1).truncationMode(.middle).help(record.name)
                     Spacer(minLength: 4)
                     Text(record.type.rawValue).foregroundStyle(.secondary)
                 }

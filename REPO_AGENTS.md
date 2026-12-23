@@ -208,7 +208,7 @@ Module responsibilities:
 | Component | Owns | Allowed dependencies |
 | --- | --- | --- |
 | KiteEngine (package) | Non-secret configuration validation, IP discovery, Cloudflare requests, record matching/comparison/update decisions, pass coordination, the network policy, check scheduling rules shared by both executables (`CheckScheduler`, including the pending network-change rule), cross-process locking, saved settings and status in a folder its host chooses, sanitized diagnostics as typed reasons (never user-facing sentences) | Apple system frameworks and injected services only; no SwiftUI, app/helper lifecycle, or Kite identity, App Group, Keychain or XPC |
-| `KiteCore` | Kite's identities (`AppIdentity`), the Keychain token (`CredentialStore`), the App Group folder (`SharedStore.live()`), Kite's engine setup (token source and log subsystem), how changed settings replace saved ones (`replaceConfiguration(with:)`, never over settings it can't read), the helper's XPC messages, and two rules the app follows: when to change the helper's registration (`HelperRegistrationChange`) and when it may update itself (`AppUpdateSettings`) | KiteEngine and required macOS Security/XPC APIs, and Service Management's status type; no SwiftUI or app/helper lifecycle ownership |
+| `KiteCore` | Kite's identities (`AppIdentity`), the Keychain token (`CredentialStore`), the App Group folder (`SharedStore.live()`), Kite's engine setup (token source and log subsystem), how changed settings replace saved ones (`replaceConfiguration(with:)`, never over settings it can't read), the helper's XPC messages, which requests it accepts and when a check asked of it has finished, which process runs the checks (`CheckOwner`), what a saved result may still say as it ages (`isHistorical(for:now:)`, `holdReason(for:now:)`), and the rules of the app that its tests need to reach: when to change the helper's registration (`HelperRegistrationChange`), when it may update itself (`AppUpdateSettings`), what its one-line status says first (`StatusLine`), what macOS's answers mean for Open at Login (`LoginItemState`), what number someone typed (`Int(typed:locale:)`), what the Updates tab holds until it's saved (`UpdateEdits`) and which page of Kite Help each button opens (`HelpPage`) | KiteEngine and required macOS Security/XPC APIs, and Service Management's status type; no SwiftUI or app/helper lifecycle ownership |
 | Menu bar app | SwiftUI menu and Settings UI, Kite Help (`Kite/Kite.help`), presentation state, the localized words for the engine's typed reasons (`Kite/Services/Messages.swift`), user actions, configuration/credential edits, app lifecycle, Open at Login, starting and stopping local-mode checks, helper registration/status controls (`HelperRegistration`), updating itself (`AppUpdater`) | `KiteCore`, KiteEngine, Sparkle and required macOS UI/Service Management/XPC APIs |
 | Background helper | Non-UI per-user lifecycle, authenticated XPC endpoint, and starting and stopping scheduled/manual checks in background mode | `KiteCore`, KiteEngine and required macOS service APIs; no dependency on the app UI |
 
@@ -229,7 +229,7 @@ cooldown, a credential or settings block, and the due date of the settings it
 last checked, which every check must honor. Its sentences aren't read, and the
 next check replaces them. A newer version's file is kept and not read, as the
 plan requires. The same goes for `Configuration.plist`: while Kite can't read
-its settings or status, Settings is disabled and says why, and nothing is saved
+its settings or status, the panel says why, Settings is disabled, and nothing is saved
 over them ([fahlman/Kite#27](https://github.com/fahlman/Kite/issues/27)).
 
 **The helper after an update.** Replacing the app replaces the helper inside
@@ -242,6 +242,10 @@ requested, as when Kite quit during a save. It leaves a helper alone that
 someone turned off in Login Items. So launching any copy of Kite can change the
 registration that all copies share. Until Kite opens after an update, the old
 helper keeps running, and after a restart macOS may start none.
+
+A helper that can't start its XPC listener exits, and launchd starts it again,
+at most every 30 seconds (`ThrottleInterval` in
+`Config/com.fahlsing.DDNS.Helper.plist`).
 
 **App updates.** Installed copies update through
 [Sparkle](https://sparkle-project.org), which the shared rules require for an
@@ -328,15 +332,20 @@ in menu-style rows with their shortcuts
 ([fahlman/Kite#11](https://github.com/fahlman/Kite/issues/11)). Keep any
 necessary AppKit bridge narrow and document the missing SwiftUI capability.
 Provide keyboard operation, accessibility, light/dark appearance, and
-localization support in applicable features.
+localization support in applicable features. A result that appears as text in a
+window also goes to `announce(_:)` (`Kite/Views/Announcement.swift`), so
+VoiceOver says it. So does a save that worked. Alerts speak for themselves. A
+field for a number holds text, read when it's saved, because one bound to the
+number keeps the old number when the text isn't one, and drops decimals, without
+a word.
 
 Settings holds settings and status. Explanations, including privacy, belong in
 Kite Help, an Apple Help Book that Tips shows. The panel, each Settings tab
 and the record sheet have a Help button that opens the matching page, through
-`AppHelp` in `Kite/Services/AppHelp.swift`: `index.html`, `cloudflare.html`,
-`records.html`, `updates.html` or `diagnostics.html`. The pages link to
-`privacy.html`. Link to Cloudflare's guides instead of repeating their steps,
-which change with Cloudflare's screens (fahlman/Kite#8).
+`AppHelp` in `Kite/Services/AppHelp.swift`. `HelpPage` in `KiteCore` names the
+pages, and a test checks that they exist. The pages link to `privacy.html`. Link
+to Cloudflare's guides instead of repeating their steps, which change with
+Cloudflare's screens (fahlman/Kite#8).
 
 - The book lives in `Kite/Kite.help`. Xcode copies it whole into the app's
   Resources, and `CFBundleHelpBookFolder` and `CFBundleHelpBookName` in

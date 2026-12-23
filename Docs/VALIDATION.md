@@ -1693,3 +1693,39 @@ tools. Evidence: `~/.claude-agent-work/evidence/Kite/16/pin-1223/`.
 **Unverified:** Kite wasn't launched. The update row, the switch, the Dock icon,
 the notification and Sparkle's own windows can't be seen until an update key
 exists. A real update and the helper's renewal after one need a signed release.
+
+## Fixes from the audit — 2026-12-22
+
+Work items: fahlman/Kite#27 to fahlman/Kite#34. Owner: Claude. Branch:
+`claude/app-audit-fixes`, on `claude/sparkle-updates`. Evidence:
+`~/.claude-agent-work/evidence/Kite/audit-1221/`. Same tools as above.
+
+| Run | Head | Result |
+| --- | --- | --- |
+| `run-1`, `claude-kite-16-sparkle-1` | `79755f1` | Clean build with no compiler warnings, 49 tests in 10 suites passed |
+| `faults-1`, `claude-kite-rest-1` | `79755f1` | 12 faults: 22 tests failed on their expectations, 42 issues |
+| `checks-1`, `claude-kite-rest-1` | `79755f1` | String Catalog export matches the catalog's 145 texts. #32's plural forms read right in the built app. The interval's field passed |
+| `run-2`, 12:40:12–12:40:29 UTC | `73ee893` | Clean build. 1 of 54 tests failed, a mistake in the new test: it compared two settings with different revisions |
+| `run-3`, 12:40:48–12:40:53 UTC | `1e75488` | 54 tests in 11 suites passed |
+| `faults-edits-1`, 12:40:53–12:40:57 UTC | `1e75488` | 2 faults: 3 tests of `UpdateEdits` failed on their expectations, 5 issues |
+| `run-4`, `claude-kite-retest-1` | `abe2f12` | 54 tests in 11 suites passed, in a build folder that already held an older build |
+| `run-5`, `claude-kite-clean-1` | `abe2f12` | Clean build with no compiler warnings, 54 tests in 11 suites passed |
+| `claude-kite-pin-1`, 2026-12-23 | `e10062f` | With KiteEngine `cf24256` and Sparkle 2.11.1: clean build with no compiler warnings, 54 tests in 11 suites passed |
+
+`run-4` was meant to use a new folder, so `run-5` repeats it as the clean build
+that `REPO_AGENTS.md` asks for.
+
+`run-3` and `faults-edits-1` ended 16 seconds after the RELEASED entry of
+`claude-kite-rest-1`. No other run was active then, and the next entry corrects it.
+
+**Tabs.** `interval/tab-switch.swift` hosts Settings' tab layout in a window
+that's never shown. First it didn't compile as a loose script. Built as a
+program, it dropped an unsaved change when another tab was opened. With the
+change kept by the window, as `73ee893` does, `tab-switch-fixed.swift` kept it.
+
+**Interval field.** The old field saved "600" typed just before Command-S, so
+the first reason given for this fix was wrong. It kept 300 for an empty field
+and for "abc", and saved "600.5" as 600. The new field refuses all three.
+
+**Unverified:** Kite wasn't launched, so nothing here was seen on screen or
+heard with VoiceOver, and the helper's part wasn't tried on a Mac.

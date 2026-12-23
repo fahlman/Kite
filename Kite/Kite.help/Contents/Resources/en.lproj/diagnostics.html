@@ -7,14 +7,14 @@
 <link rel="stylesheet" href="../Shared/help.css" />
 </head><body>
 <header><a href="index.html">Kite Help</a></header>
-<main><a name="kite-diagnostics" id="kite-diagnostics"></a><h1>Check what happened</h1>
+<main><h1>Check what happened</h1>
 <p class="summary">See the results of Kite’s latest check.</p>
 <p>In Kite’s settings, Diagnostics shows when Kite last checked, its last successful check, and the last time it changed a record. If Kite has been asked to slow down, Waiting until shows when checks resume.</p>
 <section><h2>Record results</h2>
-<p>Each record shows its latest result: Already matches, Updated, Would update (during a dry run), or what went wrong.</p>
+<p>Each record shows its latest result: Already matches, Updated, Would update (during a dry run), or what went wrong. Confirmed after reconnecting also means updated: Cloudflare’s answer was lost, so Kite read the record again and found the change.</p>
 </section>
 <section><h2>Saved results are historical</h2>
-<p>This appears when the results may be out of date: before the first check, after you change settings, when a check is overdue, or when the background helper isn’t responding. Choose Refresh Status, or click Kite in the menu bar and choose Check Now.</p>
+<p>This appears when the results may be out of date: before the first check, after you change settings, when a check is overdue or still running, or when the background helper isn’t responding. Choose Refresh Status, or click Kite in the menu bar and choose Check Now.</p>
 </section>
 <section><h2>Observed addresses</h2>
 <p>Kite hides the public addresses it observed unless you turn on Show observed public addresses.</p>
