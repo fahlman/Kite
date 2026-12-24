@@ -100,7 +100,7 @@ private struct DiagnosticsSettings: View {
                 if let date = model.status.lastCheck { LabeledContent("Checked", value: date.formatted()) }
                 if let date = model.status.lastSuccessfulCheck { LabeledContent("Last successful check", value: date.formatted()) }
                 if let date = model.status.lastUpdate { LabeledContent("Last actual update", value: date.formatted()) }
-                if let date = model.status.cooldownUntil, date > Date() { LabeledContent("Waiting until", value: date.formatted()) }
+                if let date = model.status.serviceWait(for: model.configuration) { LabeledContent("Waiting until", value: date.formatted()) }
                 Toggle("Show observed public addresses", isOn: $showAddresses)
             }
             Section("Records") {

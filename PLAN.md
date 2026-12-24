@@ -233,10 +233,10 @@ provide native shared storage and IPC support. Resolve their directory with
 `Status.plist` is schema version 2, which saves typed reasons. Version 1, from
 development builds before fahlman/Kite#2's fixes, saved English sentences.
 
-- **An older status file** keeps only its scheduling guards: a server cooldown, a
-  credential or settings block, and the due date of the settings it last checked,
-  which every check must honor. Its sentences aren't read, and the next check
-  replaces them.
+- **An older status file** keeps only its times, which every check must honor: a
+  server cooldown, and the due date of the settings it last checked. Its sentences
+  aren't read, and the next check replaces them. A credential or settings block
+  isn't kept, because the reason for it was one of those sentences.
 - **A newer version's file** is kept and not read. The same goes for
   `Configuration.plist`.
 - **While Kite can't read its settings or status,** the panel says why, and nothing

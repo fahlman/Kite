@@ -22,13 +22,21 @@ extension UpdateStatus {
         return now.timeIntervalSince(lastCheck) > Double(configuration.updateIntervalSeconds + 60)
     }
 
+    /// When the wait a service asked for ends, if one holds Kite back. Nothing gets past it, not even
+    /// Check Now or a token test. Ask this instead of reading the saved date: after the Mac's clock
+    /// is set back, one that the later clock saved no longer counts.
+    public func serviceWait(for configuration: Configuration, now: Date = Date()) -> Date? {
+        // Only such a wait holds back what the person asks for.
+        guard case .serverLimit(let until) = hold(configuration: configuration, manual: true, now: now) else { return nil }
+        return until
+    }
+
     /// Why Kite isn't checking by itself, if it isn't. This stays true however old the result is,
     /// because no newer one is coming until the person changes the token or settings, or until a
     /// service's wait ends.
     public func holdReason(for configuration: Configuration, now: Date = Date()) -> DDNSError? {
         // First, because only the person can end this one.
         if blockedRevision == configuration.revision, case .stopped(let reason) = summary { return reason }
-        if let cooldownUntil, cooldownUntil > now { return .rateLimited(cooldownUntil) }
-        return nil
+        return serviceWait(for: configuration, now: now).map(DDNSError.rateLimited)
     }
 }
