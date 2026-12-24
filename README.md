@@ -43,12 +43,12 @@ on each Settings tab and in the record sheet opens the matching page.
    changing DNS; it does not prove editing permission.
 2. In **DNS Records**, add the zone ID, exact name and A or AAAA type of each
    existing record you want Kite to update.
-3. In **Updates**, choose an interval (five minutes by default). Enable **Dry run**
+3. In **General**, choose an interval (five minutes by default). Enable **Dry run**
    to preview first. Saving an enabled record with a valid token and dry run off
    permits actual updates.
 4. Optionally enable **Keep updating when Kite is closed**. macOS may require
    approval in Login Items; Settings reports registration and helper health.
-5. Optionally turn on **Open at Login** in **Updates**, so Kite appears in the
+5. Optionally turn on **Open at Login** in **General**, so Kite appears in the
    menu bar whenever you log in. It takes effect at once, without saving.
 
 Kite follows the Mac's light or dark appearance and its language. It comes in

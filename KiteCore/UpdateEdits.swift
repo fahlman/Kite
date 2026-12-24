@@ -1,7 +1,7 @@
 import Foundation
 import KiteEngine
 
-/// What the Updates tab holds until Save Changes: only the settings that tab edits. A record or a token
+/// What the General tab holds until Save Changes: only the settings that tab edits. A record or a token
 /// saved on another tab meanwhile isn't one of them, and saving these keeps it.
 public struct UpdateEdits: Equatable {
     /// The check interval as typed, so a save can refuse what isn't a number.

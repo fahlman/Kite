@@ -2,16 +2,16 @@ import SwiftUI
 import KiteCore
 import KiteEngine
 
-struct UpdateSettings: View {
+/// Open at Login, and how Kite updates DNS records. It isn't called Updates: in every app that uses
+/// Sparkle, that's the page about new versions of the app (`UpdatesPage`).
+struct GeneralSettings: View {
     var model: AppModel
     var loginItem: LoginItem
-    var updater: AppUpdater
     @Environment(\.scenePhase) private var scenePhase
     @Binding var edits: UpdateEdits
     var body: some View {
         Form {
-            // Apply at once, outside Save Changes: macOS and Sparkle keep these settings, not the
-            // configuration.
+            // Applies at once, outside Save Changes: macOS keeps this setting, not the configuration.
             Section {
                 Toggle(isOn: Binding(
                     // A registration waiting for approval can still be turned off here.
@@ -39,14 +39,6 @@ struct UpdateSettings: View {
                 if loginItem.state == .needsApproval {
                     Text("Allow Kite in Login Items to finish turning this on.").font(.callout).foregroundStyle(.secondary)
                     Button("Open Login Items Settings") { model.openLoginItems() }
-                }
-                if updater.isOn {
-                    Toggle(isOn: Binding(get: { updater.checksAutomatically }, set: { updater.setChecksAutomatically($0) })) {
-                        // The same words in every app of Ryan's. The second line says which
-                        // updates, because the rest of this tab is about DNS updates.
-                        Text("Check for updates automatically")
-                        Text("Look for a new version of Kite once a day.")
-                    }
                 }
             }
             Section("Schedule") {

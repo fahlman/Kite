@@ -3,7 +3,7 @@ import Testing
 import KiteCore
 import KiteEngine
 
-/// What the Updates tab holds until Save Changes.
+/// What the General tab holds until Save Changes.
 @Suite struct UpdateEditsTests {
     private static let network = NetworkBinding(kind: .wifi, interface: "en0", routerHardwareAddress: "00:00:5e:00:53:01")
 

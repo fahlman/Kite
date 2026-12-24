@@ -331,7 +331,7 @@ Settings contains:
   screens, which change ([fahlman/Kite#8](https://github.com/fahlman/Kite/issues/8)).
 - **DNS records:** zone ID, exact name, A/AAAA, and enabled state; validate before
   saving and confirm removal of a configuration. This never deletes DNS.
-- **Updates:** Open at Login, interval, background updates, registration/approval
+- **General:** Open at Login, interval, background updates, registration/approval
   state, runtime health, the effective execution mode, and dry run. Include **Follow
   current connection** (default) and **Designated network only**, with network
   selection when the latter is chosen. Show why updates are paused and when they
@@ -339,6 +339,9 @@ Settings contains:
   required.
 - **Diagnostics:** bounded recent sanitized outcomes and errors, last successful
   check, last actual update, and retry/cooldown state.
+- **Updates:** new versions of Kite, once [app updates](#app-updates) are on. It's
+  the last tab, and the same page in every app that uses Sparkle. So nothing about
+  DNS updates goes there, and no other tab is called Updates.
 
 Help, not Settings, explains address discovery and routing limits. An arbitrary
 endpoint editor is outside the initial UI scope.
@@ -387,16 +390,19 @@ These follow the shared rules'
 - **The menu command.** Once updates are on, the panel has **Check for Updates…**
   between **Settings…** and **Quit Kite**. Ryan chose the same words for every app
   that uses Sparkle on 2026-12-21, although "updates" elsewhere in Kite are DNS
-  updates. So keep the row apart from **Check Now,** and keep its help tag, which
-  says it's about Kite itself.
+  updates. So keep the row apart from **Check Now.** As in every app, it has no help
+  tag. Kite Help says which is which once updates are on.
 - **The question.** Sparkle asks once, the second time Kite opens, whether to look
   for new versions automatically. That's also Ryan's choice for every app that uses
   Sparkle, so leave `SUEnableAutomaticChecks` out: any value would answer for the
   person. After a yes, Kite looks once a day. After a no, only the menu command
   looks.
-- **The switch.** **Check for updates automatically,** in Settings ▸ Updates next to
-  Open at Login, changes the answer later. Its second line says it's about Kite
-  itself. Ryan chose that switch for every app too.
+- **The Updates page.** **Check for updates automatically,** alone on the last tab
+  of Settings, changes the answer later. Its code, its place and every text about
+  updates come from the shared
+  [Updates page](https://github.com/fahlman/AgentGuidelines/blob/main/guides/workflows/updates-page.md),
+  so copy them from there, in every language. Ryan approved that page for every app
+  on 2026-12-24, and with it the name **General** for the tab about DNS updates.
 - **The notice.** When Kite finds a new version by itself, it shows a Dock icon with
   a badge and sends one notification. A click on either opens Sparkle's window in
   front. The Dock icon stays until the person installs the version, puts it off or
@@ -438,8 +444,8 @@ These follow the shared rules'
   (`SUAllowsPackageUpdates`), which Kite never ships.
 - **The feed** itself has to be signed with Kite's update key and name Kite
   (`SURequireSignedFeed` and `SURequireFeedBundleIdentifier`), so a change to the
-  website alone can't alter what installed copies are told. That's stricter than the
-  shared standard, which leaves it to each app.
+  website alone can't alter what installed copies are told. The shared standard asks
+  that of every app.
   - Sparkle has one limit to that, on purpose. A copy that has found only wrongly
     signed feeds for 20 days reads one anyway, without its notes and links. The
     update itself still has to be signed with Kite's key or, as a disk image, with

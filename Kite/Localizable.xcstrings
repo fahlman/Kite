@@ -588,7 +588,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uma nova versão do Kite está disponível"
+            "value" : "Uma nova versão do app Kite está disponível"
           }
         },
         "ru" : {
@@ -1996,7 +1996,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verifica automaticamente la disponibilità di aggiornamenti"
+            "value" : "Verifica automaticamente gli aggiornamenti"
           }
         },
         "ja" : {
@@ -4355,6 +4355,77 @@
         }
       }
     },
+    "General" : {
+      "comment" : "The name of a tab in Settings, which holds Open at Login and how Kite updates DNS records.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allgemein"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Général"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generali"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一般"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일반"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algemeen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geral"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Основные"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一般"
+          }
+        }
+      }
+    },
     "home.example.com" : {
       "comment" : "An example of a record's full DNS name.",
       "localizations" : {
@@ -4963,144 +5034,73 @@
         }
       }
     },
-    "Look for a new version of Kite" : {
-      "comment" : "The help tag of \"Check for Updates…\".",
+    "Look for a new version of %@ once a day." : {
+      "comment" : "The line under the switch \"Check for updates automatically\". The variable is the app's name.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nach einer neuen Version von Kite suchen"
+            "value" : "Einmal am Tag nach einer neuen Version von %@ suchen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buscar una nueva versión de Kite"
+            "value" : "Buscar una nueva versión de %@ una vez al día."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rechercher une nouvelle version de Kite"
+            "value" : "Rechercher une nouvelle version de %@ une fois par jour."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerca una nuova versione di Kite"
+            "value" : "Cerca una nuova versione di %@ una volta al giorno."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kiteの新しいバージョンを探します"
+            "value" : "1日に1回、%@の新しいバージョンを探します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kite의 새로운 버전 찾기"
+            "value" : "하루에 한 번 %@의 새로운 버전을 찾습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zoek naar een nieuwe versie van Kite"
+            "value" : "Zoek één keer per dag naar een nieuwe versie van %@."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buscar uma nova versão do Kite"
+            "value" : "Buscar uma nova versão do app %@ uma vez por dia."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Проверить, есть ли новая версия Kite"
+            "value" : "Искать новую версию %@ раз в день."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查找Kite的新版本"
+            "value" : "每天查找一次%@的新版本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尋找Kite的新版本"
-          }
-        }
-      }
-    },
-    "Look for a new version of Kite once a day." : {
-      "comment" : "The second line of the switch \"Check for updates automatically\".",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einmal am Tag nach einer neuen Version von Kite suchen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar una nueva versión de Kite una vez al día."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rechercher une nouvelle version de Kite une fois par jour."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cerca una nuova versione di Kite una volta al giorno."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1日に1回、Kiteの新しいバージョンを探します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "하루에 한 번 Kite의 새로운 버전을 찾습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zoek één keer per dag naar een nieuwe versie van Kite."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar uma nova versão do Kite uma vez por dia."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Искать новую версию Kite раз в день."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每天查找一次Kite的新版本。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每天尋找一次Kite的新版本。"
+            "value" : "每天尋找一次%@的新版本。"
           }
         }
       }
@@ -9659,15 +9659,9 @@
       }
     },
     "Updates" : {
-      "comment" : "The name of a tab in Settings, about DNS updates.",
+      "comment" : "The name of the last tab in Settings, about new versions of Kite, not about DNS updates.",
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktualisierung"
-          }
-        },
-        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Updates"
@@ -9694,7 +9688,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新"
+            "value" : "アップデート"
           }
         },
         "ko" : {
@@ -9706,7 +9700,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bijwerken"
+            "value" : "Updates"
           }
         },
         "pt-BR" : {
@@ -9730,7 +9724,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新"
+            "value" : "更新項目"
           }
         }
       }
