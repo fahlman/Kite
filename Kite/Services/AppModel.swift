@@ -26,7 +26,7 @@ final class AppModel {
     private var starting = false
     private var checksRunning = 0
     private var testingToken = false
-    private var tokenTest: Task<Void, any Error>?
+    private var tokenTest: Task<Bool, any Error>?
     private let network = NetworkObserver()
     private var store: SharedStore?
     private var coordinator: UpdateCoordinator?
@@ -293,36 +293,20 @@ final class AppModel {
     }
     func testToken() async {
         guard let store, !isChecking, !isSaving else { return }
-        // Reading the records tests user and account API tokens alike. Cloudflare's own token
-        // test needs a different address for each kind (fahlman/Kite#9).
-        guard !configuration.records.isEmpty else {
-            tokenTestMessage = "Add a DNS record first. Kite tests the token by reading your records."
-            return
-        }
         // Like a save, the test holds the lock, so checks wait until it ends.
         testingToken = true; scheduler?.stop()
         defer { testingToken = false; tokenTest = nil; scheduler?.schedule(after: 1) }
-        let test = Task.detached {
-            let lock = try store.lock(); defer { withExtendedLifetime(lock) {} }
-            let config = try store.configuration()
-            let status = try store.status()
-            if let cooldown = status.cooldownUntil, cooldown > Date() { throw DDNSError.rateLimited(cooldown) }
-            let client = CloudflareClient(token: try CredentialStore().read())
-            let context = PassContext()
-            do {
-                for record in config.records { try await client.checkRecordAccess(record, context: context) }
-            } catch {
-                if case .rateLimited(let until) = error as? DDNSError {
-                    var saved = status; saved.cooldownUntil = until; try store.save(saved)
-                }
-                throw error
-            }
-        }
+        // Reading the records tests user and account API tokens alike. Cloudflare's own token
+        // test needs a different address for each kind (fahlman/Kite#9).
+        let test = Task.detached { try await store.testToken() }
         tokenTest = test
         let result: LocalizedStringResource
         do {
-            try await test.value
-            result = "Token is active. Configured records are readable. DNS editing permission has not been tested; no DNS was changed."
+            if try await test.value {
+                result = "Token is active. Configured records are readable. DNS editing permission has not been tested; no DNS was changed."
+            } else {
+                result = "Add a DNS record first. Kite tests the token by reading your records."
+            }
         } catch { result = DDNSError(error).message }
         // A save stops the test, whose result would be about the token and records before it.
         tokenTestMessage = test.isCancelled ? nil : result
