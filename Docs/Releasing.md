@@ -288,9 +288,10 @@ Kite pins:
   - [Kite's update key](#kites-update-key);
   - a look at the app-update row, Settings' Updates tab, the Dock icon, the
     notification and Sparkle's windows on screen, which needs that key. Include
-    a click on the Dock icon while Settings is open, opening Settings from the
-    panel while a version waits (Sparkle's window must stay closed), and what
-    happens to an open Settings window when the Dock icon goes away;
+    opening Settings from the panel while a version waits (Sparkle's window must
+    stay closed), a click on the Dock icon at once after that (its window must
+    come forward with Settings still open), opening Kite again with no version
+    waiting, and what happens to an open Settings window when the Dock icon goes away;
   - Kite Help's privacy page and the README, which say what Kite contacts, to
     add ryan.fahlsing.com, where it looks for new versions, and GitHub, where it
     downloads them;
