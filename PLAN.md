@@ -559,6 +559,9 @@ Use zone-scoped API tokens with DNS editing permission. Accept user and account
 API tokens alike ([fahlman/Kite#9](https://github.com/fahlman/Kite/issues/9)):
 test a token by reading each configured record, because Cloudflare's own token
 test needs a different address for each kind. Token testing is read-only.
+The records are those saved when the test starts, not those on screen. Without
+one, nothing is tested, so the test asks for a record and never reports success
+([review finding](https://github.com/fahlman/Kite/pull/42#pullrequestreview-6568595983)).
 Reading records must not be labeled proof of write permission. Never issue a DNS
 mutation just to test a credential or run a preview.
 
