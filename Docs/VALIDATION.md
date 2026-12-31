@@ -2001,3 +2001,30 @@ part of run `claude-kite-dec31-updates-page-2`
 size on each tab needs a look, since the four older tabs now set it themselves. The
 new tab shows only once Kite has its update key. No native speaker has read the
 translations.
+
+## Sparkle 2.11.2 — 2026-12-31
+
+Work item: fahlman/Kite#16. Owner: Claude. Branch: `claude/sparkle-2-11-2`, on
+`claude/updates-page`. Evidence:
+`~/.claude-agent-work/evidence/Kite/16/sparkle-2-11-2/`.
+
+Kite's pin moves from Sparkle 2.11.1 to 2.11.2. Everything ran on
+`27323d74b0f0ffe387b450a302143867bf4b80c8`, clean and committed, with Xcode 27.3
+(`27C47`), Swift 6.4.4 (`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`), as run
+`claude-kite-dec31-sparkle-1`
+([active](https://github.com/fahlman/AgentGuidelines/issues/121#issuecomment-8260988160),
+[released](https://github.com/fahlman/AgentGuidelines/issues/121#issuecomment-8261002879)).
+
+- **Fast check,** in a new derived-data folder. The build ended at 17:30:26 UTC,
+  exit 0, with no compiler warnings. The tests ended at 17:30:31 UTC, exit 0: 65
+  tests in 14 suites passed.
+- **What was built in:** Sparkle was checked out at
+  `436ee087635f9632a2337e3f8ad0d91a6daeff65`, and the app carries 2.11.2 (2071).
+  The app's copy of Sparkle's license is this version's file, and the app's
+  signature verifies.
+- **The packaging script's own checks,** on that Debug build: 78 passed, none
+  failed. The ones that need Release products didn't run.
+
+**Unverified:** Kite wasn't launched, and it has never installed an update. That
+needs the update key and a second version. No signed Release package has been made
+with this version of Sparkle.
