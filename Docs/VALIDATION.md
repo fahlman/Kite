@@ -1640,3 +1640,59 @@ above.
 **Still unverified:** a real export, signing, notarization and stapling. The
 script has never run with valid arguments. That waits for the two profiles, a
 notarization login and a booked session.
+
+## The token test reads the saved records — 2026-12-31
+
+Work item: Codex-42-F1 on fahlman/Kite#42. Owner: Claude. Branch:
+`claude/native-app-review`, and every branch above it. Evidence:
+`~/.claude-agent-work/evidence/Kite/16/token-test/`.
+
+**The finding:** "Test Saved Token" looked at the records on screen, then read the
+saved ones. With the last record removed by another copy of Kite, it read no
+record and still reported an active token. `3897c59` and `3d0e222` move the test to
+`testToken` in `KiteCore/TokenTest.swift`, which goes by the saved records and
+says when there is none. Its four new tests, `TokenTestTests`, use stand-ins for
+Cloudflare and the Keychain. They replace the note above that no test covers it.
+
+Everything ran on clean, committed heads, with Xcode 27.3 (`27C47`), Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`), each in a new derived-data
+folder.
+
+- **First run, failed:** `claude-kite-dec31-updates-page-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8249246473),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8249261028)),
+  08:48:14 to 08:48:48 UTC, on `3d0e222`. The build passed. Of 9 tests, 6 failed
+  with `DDNSError.storage`, older ones among them: they couldn't read back the
+  files they had just saved. The run stopped there. The display had been off since
+  10:31 PM Eastern, so the screen was probably locked. KiteEngine saves these files
+  with the option `completeFileProtectionUnlessOpen`, which can close them then.
+  Kite's own shared files are saved the same way.
+- **Second run, passed:** `claude-kite-dec31-updates-page-2`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8249318811),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8249426731)),
+  08:51 to 08:56 UTC, with the Mac unlocked and nothing changed in the code. No
+  build had a compiler warning, and every test passed:
+
+| Branch | Commit | Tests |
+| --- | --- | --- |
+| `claude/native-app-review` | `3d0e222` | 9 in 3 suites |
+| `claude/sparkle-updates` | `d82a9ae` | 20 in 5 suites |
+| `claude/app-audit-fixes` | `5916367` | 58 in 12 suites |
+| `claude/app-icon` | `0d8a230` | 58 in 12 suites |
+| `claude/publish-script` | `69d8cd3` | 59 in 12 suites |
+| `claude/check-triggers` | `ea2659e` | 60 in 13 suites |
+| `claude/localization` | `896efe6` | 68 in 14 suites |
+| `claude/engine-fixes` | `6fda794` | 63 in 14 suites |
+| `claude/engine-update` | `54ab688` | 65 in 14 suites |
+| `claude/updates-page` | `beb0e31` | 65 in 14 suites |
+
+- **Without a run of their own,** because their app and tests are the same files:
+  `claude/reservation-list` and `claude/release-script` as
+  `claude/native-app-review`, `claude/one-home` as `claude/check-triggers`, and
+  `claude/network-capability` as `claude/engine-fixes`.
+- **Fault patch** on `3d0e222`, in the second run, 08:52:09 to 08:52:26 UTC. It
+  took out the stop without a saved record, read only the first record, and didn't
+  save Cloudflare's wait. All four tests of `TokenTestTests` failed on their
+  expectations, seven issues in all. The tree was clean again afterwards.
+
+**Unverified:** Kite wasn't launched, and no real token or DNS record was used.
