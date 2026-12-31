@@ -1876,3 +1876,35 @@ on `claude/engine-fixes`. Evidence:
 
 **Unverified:** a real Developer ID profile, since none exists yet. The script
 wasn't run with valid arguments, and nothing was signed, exported or notarized.
+
+## One rule for every wait — 2026-12-30
+
+Work item: fahlman/Kite#16. Owner: Claude. Branch: `claude/engine-update`, on
+`claude/network-capability`. Evidence:
+`~/.claude-agent-work/evidence/Kite/16/engine-next/`.
+
+The pin moves from `bd64d25` to KiteEngine
+`a839a7375f4e8d708d583453b39c31d5c3bcebfd`, which holds fahlman/KiteEngine#46 to
+fahlman/KiteEngine#56. I read every change to its sources first. The branch was pushed on
+December 24, before it had been built; this is its first run.
+
+- **Fast check,** run `claude-kite-dec30-engine-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8239898888),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8239924780)),
+  on `0154bae370fd14030b23f86816b310c28bbcc4db`, clean and committed, in a new
+  derived-data folder, with Xcode 27.3 (`27C47`), Swift 6.4.4
+  (`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`). The build ended at 00:55:59
+  UTC on December 31, exit 0, with no compiler warnings. The tests ended at
+  00:56:05 UTC, exit 0: 60 tests in 13 suites passed.
+- **Fault patch,** in the same run, 00:56:06 to 00:56:24 UTC. It took the saved
+  date of a wait as it is, and gave a problem as the reason even when it holds
+  nothing back. Four tests failed on their expectations, seven issues in all:
+  `aCredentialProblemStaysTheReason`, `aServicesWaitIsTheReasonUntilItEnds`,
+  `aWaitThatALaterClockSavedDoesNotCount` and `otherwiseChecksGoOn`. The tree was
+  clean again afterwards.
+- **KiteEngine's own fast check,** in the same run, in a fresh clone at the pinned
+  commit. The build ended at 00:56:33 UTC, exit 0, with no warnings. `swift test`
+  ended at 00:56:42 UTC, exit 0: 110 tests in 15 suites passed.
+
+**Unverified:** Kite wasn't launched. A server's wait, a token test during one and
+a clock that was set back haven't been tried in the running app.
