@@ -1,19 +1,30 @@
 import SwiftUI
 import KiteCore
+import KiteEngine
 
 struct SettingsView: View {
     @Bindable var model: AppModel
     var loginItem: LoginItem
     var updater: AppUpdater
+    /// The Updates tab's unsaved changes. The window keeps them, because the tab appears anew each time
+    /// someone comes back to it from another.
+    @State private var edits = UpdateEdits(Configuration())
     var body: some View {
         TabView {
             CloudflareSettings(model: model).tabItem { Label("Cloudflare", systemImage: "key") }
             RecordsSettings(model: model).tabItem { Label("DNS Records", systemImage: "list.bullet.rectangle") }
-            UpdateSettings(model: model, loginItem: loginItem, updater: updater).tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
+            UpdateSettings(model: model, loginItem: loginItem, updater: updater, edits: $edits).tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
             DiagnosticsSettings(model: model).tabItem { Label("Diagnostics", systemImage: "waveform.path.ecg") }
         }
         .padding(16).frame(width: 640, height: 520)
         .disabled(model.isSaving || !model.ready)
+        .onAppear { edits = UpdateEdits(model.configuration) }
+        // Unsaved changes give way only when the settings they're about have changed, not when a record
+        // or a token was saved.
+        .onChange(of: model.configuration) { old, new in
+            let saved = UpdateEdits(new)
+            if UpdateEdits(old) != saved { edits = saved }
+        }
         .alert("Kite", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: { if let message = model.errorMessage { Text(message) } }
@@ -23,12 +34,12 @@ struct SettingsView: View {
 extension View {
     /// Puts a Help button for a Settings tab at the tab's bottom right, where System Settings
     /// puts its own. Explanations live in Kite Help, so Settings holds settings and status.
-    func settingsHelp(_ topic: AppHelp.Topic) -> some View {
+    func settingsHelp(_ page: HelpPage) -> some View {
         VStack(spacing: 0) {
             self
             HStack {
                 Spacer()
-                HelpLink { AppHelp.open(topic) }
+                HelpLink { AppHelp.open(page) }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
@@ -40,19 +51,25 @@ private struct CloudflareSettings: View {
     var model: AppModel
     @State private var token = ""
     @State private var remove = false
+    private var tokenState: LocalizedStringResource { model.tokenPresent ? "Token saved in Keychain" : "No token saved" }
     var body: some View {
         Form {
             Section("Cloudflare API Token") {
-                Label(model.tokenPresent ? "Token saved in Keychain" : "No token saved", systemImage: model.tokenPresent ? "key.fill" : "key")
+                Label(tokenState, systemImage: model.tokenPresent ? "key.fill" : "key")
                 SecureField(model.tokenPresent ? "Replacement token" : "API token", text: $token)
                     .textContentType(.password)
                 HStack {
                     Button(model.tokenPresent ? "Replace Token" : "Save Token") {
                         let value = token.trimmingCharacters(in: .whitespacesAndNewlines)
-                        token = ""
-                        Task { await model.save(model.configuration, token: value) }
+                        // Cloudflare shows a token only once, so it stays here if it couldn't be saved.
+                        Task { if await model.save(model.configuration, token: value) { token = ""; announce(tokenState) } }
                     }.disabled(token.isEmpty)
-                    Button("Test Saved Token") { Task { await model.testToken() } }
+                    Button("Test Saved Token") {
+                        Task {
+                            await model.testToken()
+                            if let message = model.tokenTestMessage { announce(message) }
+                        }
+                    }
                         .disabled(!model.tokenPresent || model.isChecking)
                     Spacer()
                     Button("Remove…", role: .destructive) { remove = true }.disabled(!model.tokenPresent)
@@ -65,7 +82,9 @@ private struct CloudflareSettings: View {
         }.formStyle(.grouped)
         .settingsHelp(.cloudflare)
         .confirmationDialog("Remove the saved token?", isPresented: $remove, titleVisibility: .visible) {
-            Button("Remove Token", role: .destructive) { Task { await model.save(model.configuration, removeToken: true) } }
+            Button("Remove Token", role: .destructive) {
+                Task { if await model.save(model.configuration, removeToken: true) { announce(tokenState) } }
+            }
         } message: { Text("Updates stop until you save another token. Your DNS records stay unchanged.") }
     }
 }
@@ -88,13 +107,16 @@ private struct DiagnosticsSettings: View {
                 if model.status.outcomes.isEmpty { Text("No record results yet.").foregroundStyle(.secondary) }
                 ForEach(model.status.outcomes) { outcome in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(model.configuration.records.first { $0.id == outcome.id }?.name ?? "Removed record").fontWeight(.medium)
+                        Group {
+                            if let record = model.configuration.records.first(where: { $0.id == outcome.id }) { Text(record.name) }
+                            else { Text("Removed record") }
+                        }.fontWeight(.medium)
                         Text(outcome.result.message).foregroundStyle(outcome.kind == .failed ? .red : .secondary)
                         if showAddresses, let address = outcome.address { Text(address).monospaced().textSelection(.enabled) }
                     }.accessibilityElement(children: .combine)
                 }
             }
-            Button("Refresh Status") { Task { await model.refresh() } }
+            Button("Refresh Status") { Task { await model.refresh(); announce(model.summary) } }
         }.formStyle(.grouped)
         .settingsHelp(.diagnostics)
     }

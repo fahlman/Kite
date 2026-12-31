@@ -9,7 +9,7 @@ struct RecordsSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Existing DNS Records").font(.headline)
+                Text("Existing DNS Records").font(.headline).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { editing = RecordConfiguration() } label: { Label("Add Record", systemImage: "plus") }
                     .keyboardShortcut("n")
@@ -29,26 +29,23 @@ struct RecordsSettings: View {
                         }
                         Spacer()
                         Button("Edit") { editing = record }
+                            .accessibilityLabel("Edit \(record.name)")
                         Button { deleting = record } label: { Image(systemName: "minus.circle") }
                             .accessibilityLabel("Remove \(record.name) configuration")
+                            .help("Remove \(record.name) configuration")
                     }.padding(.vertical, 4)
                 }
             }
         }.padding(12)
         .settingsHelp(.records)
         .sheet(item: $editing) { record in
-            RecordEditor(record: record) { saved in
-                var config = model.configuration
-                if let index = config.records.firstIndex(where: { $0.id == saved.id }) { config.records[index] = saved }
-                else { config.records.append(saved) }
-                Task { await model.save(config) }
-            }
+            RecordEditor(record: record) { edited in try await model.trySaving(model.configuration.saving(edited)) }
         }
         .confirmationDialog("Remove this record from Kite?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Remove Configuration", role: .destructive) {
                 guard let deleting else { return }
                 var config = model.configuration; config.records.removeAll { $0.id == deleting.id }
-                self.deleting = nil; Task { await model.save(config) }
+                self.deleting = nil; Task { if await model.save(config) { announce("Changes saved.") } }
             }
         } message: { Text("The record stays in Cloudflare. Kite will stop updating it.") }
     }
@@ -57,11 +54,13 @@ struct RecordsSettings: View {
 private struct RecordEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var record: RecordConfiguration
-    var save: (RecordConfiguration) -> Void
+    /// Throws, and the sheet stays open with what was typed, if the record can't be saved.
+    var save: @MainActor (RecordConfiguration) async throws -> Void
     @State private var error: LocalizedStringResource?
+    @State private var saving = false
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("DNS Record").font(.title2.bold())
+            Text("DNS Record").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             Form {
                 TextField("Zone ID", text: $record.zoneID)
                 TextField("DNS name", text: $record.name, prompt: Text("home.example.com"))
@@ -75,10 +74,18 @@ private struct RecordEditor: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save") {
-                    do { save(try record.validated()); dismiss() }
-                    catch { self.error = DDNSError(error).message }
+                    saving = true
+                    Task {
+                        defer { saving = false }
+                        do { try await save(record); dismiss(); announce("Changes saved.") }
+                        catch {
+                            let message = DDNSError(error).message
+                            self.error = message; announce(message)
+                        }
+                    }
                 }.keyboardShortcut(.defaultAction)
             }
         }.padding(24).frame(width: 460)
+        .disabled(saving)
     }
 }

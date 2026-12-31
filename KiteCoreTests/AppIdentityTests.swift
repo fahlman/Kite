@@ -8,7 +8,11 @@ enum ConfigFolder {
         .deletingLastPathComponent().appending(path: "Config", directoryHint: .isDirectory)
 
     static func propertyList(_ name: String) throws -> [String: Any] {
-        let data = try Data(contentsOf: url.appending(path: name))
+        try propertyList(at: url.appending(path: name))
+    }
+
+    static func propertyList(at file: URL) throws -> [String: Any] {
+        let data = try Data(contentsOf: file)
         return try #require(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
     }
 }

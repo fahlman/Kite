@@ -11,8 +11,50 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld of %2$lld records need attention."
+            "state" : "translated",
+            "value" : "%1$lld of %#@total@ %#@failed@."
+          },
+          "substitutions" : {
+            "failed" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "needs attention"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "need attention"
+                    }
+                  }
+                }
+              }
+            },
+            "total" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg record"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg records"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -98,6 +140,9 @@
         }
       }
     },
+    "Changes saved." : {
+
+    },
     "Check for updates automatically" : {
 
     },
@@ -175,9 +220,6 @@
           }
         }
       }
-    },
-    "Cloudflare asked us to wait. Checks will resume after its cooldown." : {
-
     },
     "Cloudflare rejected the token or its permissions. Check access to this zone." : {
 
@@ -281,6 +323,9 @@
         }
       }
     },
+    "Edit %@" : {
+
+    },
     "Enable updates" : {
       "localizations" : {
         "en" : {
@@ -346,6 +391,9 @@
     "Keep updating when Kite is closed" : {
 
     },
+    "Kite was asked to slow down. Checks resume when the wait is over." : {
+
+    },
     "Last actual update" : {
       "localizations" : {
         "en" : {
@@ -406,6 +454,9 @@
 
     },
     "macOS couldn’t confirm the change to Open at Login." : {
+
+    },
+    "macOS couldn’t turn on background updates. Updates run while Kite is open." : {
 
     },
     "More than one matching DNS record exists. Choose an unambiguous record." : {
@@ -545,6 +596,9 @@
           }
         }
       }
+    },
+    "Removed record" : {
+
     },
     "Replace Token" : {
 
@@ -743,7 +797,7 @@
         }
       }
     },
-    "Use an interval from 60 to 86,400 seconds and at most 100 records." : {
+    "Use an interval from 60 to %@ seconds and at most 100 records." : {
 
     },
     "Use Current Network" : {

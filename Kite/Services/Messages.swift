@@ -23,7 +23,7 @@ extension DDNSError {
         case .identityChanged: "The DNS record changed during this check. No further changes were made."
         case .authentication: "Cloudflare rejected the token or its permissions. Check access to this zone."
         case .http: "The service returned an error. If this continues, check your settings."
-        case .rateLimited: "Cloudflare asked us to wait. Checks will resume after its cooldown."
+        case .rateLimited: "Kite was asked to slow down. Checks resume when the wait is over."
         case .networkChanged: "The connection changed. Waiting for a fresh check."
         case .timeout: "The check exceeded its time limit."
         case .helperUnavailable: "Background updates are enabled, but the helper is not responding."
@@ -40,7 +40,8 @@ extension ConfigurationProblem {
         case .zoneID: "Enter the 32-character Cloudflare zone ID."
         case .dnsName: "Enter an exact DNS name."
         case .fullDNSName: "Enter a valid full DNS name, such as home.example.com."
-        case .limits: "Use an interval from 60 to 86,400 seconds and at most 100 records."
+        // Written as the interval's field shows it, so the translations don't write it themselves.
+        case .limits: "Use an interval from 60 to \(86_400.formatted()) seconds and at most 100 records."
         case .duplicateRecord: "Each zone, name and record type can appear only once."
         case .noNetworkChosen: "Choose an identifiable network before restricting updates."
         case .tokenFormat: "Paste a single API token without spaces."
@@ -59,6 +60,15 @@ extension PauseReason {
         case .splitConnection: "IPv4 and IPv6 use different or unidentified connections."
         case .ambiguousConnection: "The active connection is ambiguous. Restricted updates remain paused."
         case .unidentifiedRouter: "The router could not be identified. Restricted updates remain paused; try again after using this connection."
+        }
+    }
+}
+
+extension NetworkBinding.Kind {
+    var name: LocalizedStringResource {
+        switch self {
+        case .wifi: "Wi-Fi"
+        case .ethernet: "Ethernet"
         }
     }
 }

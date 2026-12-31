@@ -1,6 +1,5 @@
 import Foundation
 import AppKit
-import ServiceManagement
 import XPC
 import OSLog
 import KiteCore
@@ -14,7 +13,7 @@ struct HelperMain {
             Task { await host.start() }
             withExtendedLifetime(host) { RunLoop.main.run() }
         } catch {
-            Logger(subsystem: AppIdentity.app, category: "Helper").error("Helper could not start.")
+            HelperHost.fail("Helper could not start.")
         }
     }
 }
@@ -51,10 +50,13 @@ final class HelperHost {
                 requirement: .isFromSameTeam(andMatchesSigningIdentifier: AppIdentity.app)) { [weak self] request in
                 request.accept { (message: HelperRequest) -> (any Encodable)? in
                     let config = try? store.configuration()
-                    let accepted = message.command == .status || message.command == .cancel || message.revision == config?.revision
+                    let accepted = message.isAccepted(revision: config?.revision)
+                    // Before the command starts, so the app can tell the check it asks for from the
+                    // one before, even if the new one ends at once.
+                    let reply = HelperReply(id: message.id, accepted: accepted, revision: config?.revision,
+                                            status: try? store.status(), credentialAvailable: (try? CredentialStore().read()) != nil)
                     if accepted { Task { @MainActor in await self?.handle(message.command) } }
-                    return HelperReply(id: message.id, accepted: accepted, revision: config?.revision,
-                                       status: try? store.status(), credentialAvailable: (try? CredentialStore().read()) != nil)
+                    return reply
                 }
             }
             await network.start { [weak self] in await self?.scheduler.networkChanged() }
@@ -69,8 +71,14 @@ final class HelperHost {
             })
             scheduler.schedule(after: 1)
         } catch {
-            Logger(subsystem: AppIdentity.app, category: "Helper").error("Authenticated listener could not start.")
+            Self.fail("Authenticated listener could not start.")
         }
+    }
+    /// Ends a helper that can't work. It would run no checks and answer nobody, while the app
+    /// leaves the checks to it. launchd starts it again, at most every 30 seconds.
+    static func fail(_ reason: StaticString) -> Never {
+        Logger(subsystem: AppIdentity.app, category: "Helper").error("\(reason, privacy: .public)")
+        exit(EXIT_FAILURE)
     }
     private func handle(_ command: HelperRequest.Command) async {
         switch command {

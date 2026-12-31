@@ -24,12 +24,19 @@ final class HelperRegistration {
         switch change(requested: requested) {
         case .none: break
         case .register: try await register()
-        case .unregister: try await Self.unregister()
+        case .unregister: try await unregister()
         case .renew:
             // Apple recommends this order when the program changed. Unregistering returns once the
             // old helper has ended.
-            try await Self.unregister()
+            try await unregister()
             try await register()
+        }
+    }
+
+    private func unregister() async throws {
+        do { try await Self.unregister() } catch {
+            // macOS also answers with an error when there's nothing left to unregister.
+            guard status == .notRegistered || status == .notFound else { throw error }
         }
     }
 

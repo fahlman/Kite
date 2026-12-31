@@ -3,7 +3,7 @@ import Carbon.Help
 import OSLog
 import KiteCore
 
-/// Opens Kite Help at the page for a topic.
+/// Opens Kite Help at a page.
 ///
 /// SwiftUI's `HelpLink(anchor:)` and `NSHelpManager` find a topic by its anchor, and an anchor
 /// lookup finds nothing until macOS has indexed the book. macOS starts that when the book is
@@ -13,15 +13,6 @@ import KiteCore
 /// AppKit can open a page by path, this file uses that.
 @MainActor
 enum AppHelp {
-    /// The page each Help button opens, by its path in the book.
-    enum Topic: String {
-        case start = "index.html"
-        case cloudflare = "cloudflare.html"
-        case records = "records.html"
-        case updates = "updates.html"
-        case diagnostics = "diagnostics.html"
-    }
-
     private static let logger = Logger(subsystem: AppIdentity.app, category: "Help")
 
     /// Registers the book with macOS, which lets Help find it by name and starts indexing it
@@ -32,13 +23,13 @@ enum AppHelp {
         }
     }
 
-    /// Asks macOS to show the topic's page. macOS doesn't say whether the page appeared, so a
-    /// refused request is only logged.
-    static func open(_ topic: Topic) {
+    /// Asks macOS to show the page. macOS doesn't say whether it appeared, so a refused request
+    /// is only logged.
+    static func open(_ page: HelpPage) {
         let book = Bundle.main.object(forInfoDictionaryKey: "CFBundleHelpBookName") as? String
-        let status = AHGotoPage(book.map { $0 as CFString }, topic.rawValue as CFString, nil)
+        let status = AHGotoPage(book.map { $0 as CFString }, page.rawValue as CFString, nil)
         if status != OSStatus(noErr) {
-            logger.error("Help didn't open \(topic.rawValue, privacy: .public): \(status)")
+            logger.error("Help didn't open \(page.rawValue, privacy: .public): \(status)")
         }
     }
 }

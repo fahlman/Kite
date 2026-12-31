@@ -24,6 +24,17 @@ extension SharedStore {
     }
 }
 
+extension Configuration {
+    /// These settings with a record added, or put in place of the one it was edited from. Throws
+    /// if they couldn't be saved, for example because another record has the same name and type.
+    public func saving(_ record: RecordConfiguration) throws -> Self {
+        var result = self
+        if let index = records.firstIndex(where: { $0.id == record.id }) { result.records[index] = record }
+        else { result.records.append(record) }
+        return try result.validated()
+    }
+}
+
 extension UpdateCoordinator.Dependencies {
     /// Reads the token from Kite's Keychain item.
     public static let live = Self(token: { try CredentialStore().read() })
