@@ -416,7 +416,8 @@ These follow the shared rules'
     opens, such as at login.
   - SwiftUI doesn't report a click on the Dock icon, so `AppUpdater` is also the
     app's delegate. macOS reports Kite's own request to come forward the same way
-    (`OwnBundle`), so for two seconds after one a click doesn't count.
+    (`OwnBundle`), so that request carries a label in its Apple event
+    (`ReopenRequest`), and a reopen without the label counts as a click.
   - Kite asks to send notifications only after a yes to automatic checks. The badge
     needs that permission too, and the Dock icon doesn't.
   - Someone who chooses **Check for Updates…** gets the window at once, with no Dock

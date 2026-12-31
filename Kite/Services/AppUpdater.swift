@@ -118,9 +118,10 @@ extension AppUpdater: @MainActor SPUStandardUserDriverDelegate {
 
 extension AppUpdater: NSApplicationDelegate {
     /// A click on the Dock icon, or opening Kite again in Finder, shows the version that waits.
-    /// Otherwise macOS and SwiftUI do what they always do.
+    /// Otherwise, as when Kite itself asked to come forward, macOS and SwiftUI do what they always do.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        guard notice.isShown, !OwnBundle.justAsked else { return true }
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        guard ReopenRequest.showsNewVersion(waiting: notice.isShown, event: event) else { return true }
         controller?.updater.checkForUpdates()
         return false
     }
