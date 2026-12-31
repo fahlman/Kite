@@ -34,6 +34,10 @@
 	<string>https://$(KITE_APPCAST)</string>
 	<key>SUPublicEDKey</key>
 	<string>$(KITE_APPCAST_PUBLIC_KEY)</string>
+	<key>SURequireFeedBundleIdentifier</key>
+	<true/>
+	<key>SURequireSignedFeed</key>
+	<true/>
 	<key>SUVerifyUpdateBeforeExtraction</key>
 	<true/>
 </dict>

@@ -51,6 +51,16 @@ import KiteCore
         #expect(!info.keys.contains("SUScheduledCheckInterval"))
     }
 
+    /// The feed is on a website, so installed copies use it only if it's signed with Kite's key and
+    /// names Kite. Sparkle doesn't start if it must check the feed but not each download first.
+    @Test func onlyKitesOwnSignedFeedAndDownloadsCount() throws {
+        let info = try ConfigFolder.propertyList("Kite-Info.plist")
+        for key in ["SURequireSignedFeed", "SURequireFeedBundleIdentifier", "SUVerifyUpdateBeforeExtraction"] {
+            #expect(info[key] as? Bool == true, "\(key)")
+        }
+        #expect(info["SUAllowsPackageUpdates"] as? Bool == false)
+    }
+
     /// A sandboxed app can't replace itself. Sparkle's launcher service does that, and the app
     /// reaches its installer through two service names made from the app's identifier.
     @Test func theSandboxLetsSparkleInstall() throws {
