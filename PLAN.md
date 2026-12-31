@@ -188,8 +188,9 @@ adds Kite's identities, Keychain item, App Group folder and helper messages.
 | `UpdateCoordinator` | One bounded pass with network-policy eligibility, per-record outcomes, cancellation, and shared scheduling/retry policy |
 | `RunLock` | Shared exclusion for a pass or a configuration/credential mutation |
 | `StatusStore` | Atomic sanitized last results, timestamps, and scheduling/rate-limit state; only the executor holding the lock writes pass state |
-| App coordinator | UI state, native lifecycle integration, helper registration, mode transitions, and routing user actions |
-| Helper host | User-scoped lifetime, authenticated XPC endpoint, native lifecycle integration, and background scheduling |
+| `CheckTriggers` | How the Mac's sleep, wake and network changes reach the checks, in either executable |
+| App coordinator | UI state, its own start and stop, helper registration, mode transitions, and routing user actions |
+| Helper host | User-scoped lifetime, authenticated XPC endpoint, and background scheduling |
 
 Keep interfaces small. Inject HTTP transport, credentials, a clock, discovery,
 and logging where needed for meaningful tests. Do not build a general scheduler,
