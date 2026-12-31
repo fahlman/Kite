@@ -79,10 +79,11 @@ import KiteEngine
         defer { try? FileManager.default.removeItem(at: store.directory) }
         let cloudflare = Cloudflare(429, 200)
         for _ in 1...2 {
-            await #expect { try await store.testToken({ "fixture" }, transport: cloudflare) } throws: { error in
-                guard case .rateLimited(let until) = error as? DDNSError else { return false }
-                return until > Date()
+            let error = await #expect(throws: DDNSError.self) {
+                try await store.testToken({ "fixture" }, transport: cloudflare)
             }
+            guard case .rateLimited(let until)? = error else { Issue.record("It didn't say to wait"); return }
+            #expect(until > Date())
         }
         #expect(await cloudflare.requests == 1)
     }
