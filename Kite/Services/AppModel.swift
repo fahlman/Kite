@@ -216,33 +216,17 @@ final class AppModel {
     }
     func testToken() async {
         guard let store, !isChecking, !isSaving else { return }
-        // Reading the records tests user and account API tokens alike. Cloudflare's own token
-        // test needs a different address for each kind (fahlman/Kite#9).
-        guard !configuration.records.isEmpty else {
-            tokenTestMessage = "Add a DNS record first. Kite tests the token by reading your records."
-            return
-        }
         // Like a save, the test holds the lock, so checks wait until it ends.
         testingToken = true; scheduler?.stop()
         defer { testingToken = false; scheduler?.schedule(after: 1) }
         do {
-            try await Task.detached {
-                let lock = try store.lock(); defer { withExtendedLifetime(lock) {} }
-                let config = try store.configuration()
-                let status = try store.status()
-                if let cooldown = status.cooldownUntil, cooldown > Date() { throw DDNSError.rateLimited(cooldown) }
-                let client = CloudflareClient(token: try CredentialStore().read())
-                let context = PassContext()
-                do {
-                    for record in config.records { try await client.checkRecordAccess(record, context: context) }
-                } catch {
-                    if case .rateLimited(let until) = error as? DDNSError {
-                        var saved = status; saved.cooldownUntil = until; try store.save(saved)
-                    }
-                    throw error
-                }
-            }.value
-            tokenTestMessage = "Token is active. Configured records are readable. DNS editing permission has not been tested; no DNS was changed."
+            // Reading the records tests user and account API tokens alike. Cloudflare's own token
+            // test needs a different address for each kind (fahlman/Kite#9).
+            if try await Task.detached(operation: { try await store.testToken() }).value {
+                tokenTestMessage = "Token is active. Configured records are readable. DNS editing permission has not been tested; no DNS was changed."
+            } else {
+                tokenTestMessage = "Add a DNS record first. Kite tests the token by reading your records."
+            }
         } catch { tokenTestMessage = DDNSError(error).message }
     }
     func identifyNetwork() async {
