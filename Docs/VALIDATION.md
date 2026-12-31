@@ -1548,3 +1548,120 @@ change moves the pin. KiteEngine's session ran it at `ac1fec3` itself on
 `swift build` and `swift test` exited 0, and 58 tests in 8 suites passed. It
 used Xcode 27.3 (`27C47`), Apple Swift 6.4.4 and macOS 27.3 (`26C62`)
 ([record](https://github.com/fahlman/KiteEngine/issues/13#issuecomment-7922135916)).
+
+## Findings of the review of #2 — 2026-12-22
+
+Work item: [fahlman/Kite#2](https://github.com/fahlman/Kite/pull/2)'s
+independent review, fahlman/Kite#27 (Claude-F16) and fahlman/Kite#9
+(Claude-F8). Owner: Claude. Branch: `claude/native-app-review`, on #23's
+`claude/xcode-27-3`. Evidence:
+`~/.claude-agent-work/evidence/Kite/2/native-app-review/`.
+
+- `9afb89c` saves through `SharedStore.replaceConfiguration(with:)`, which
+  refuses to replace settings or a status it can't read, and keeps Settings
+  disabled until the saved settings load.
+- `155bbef` tests a saved token by reading the saved records, so account API
+  tokens pass too.
+- `506aa3c` says in Kite Help that the test needs a saved record.
+
+Everything ran on `506aa3c7f053c8342f1dd432b2421be2e5848844`, clean and
+committed, with Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`).
+
+- **Fast check,** run `claude-kite-16-sparkle-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950294633),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7950313505)), in a new derived-data
+  folder. Build 12:10:00–12:10:13 UTC, exit 0, with no compiler warnings.
+  Tests 12:10:13–12:10:16 UTC, exit 0: 5 tests in 2 suites passed.
+- **Fault patch,** run `claude-kite-rest-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7951104488),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7951236047)), 12:36:49–12:36:54 UTC.
+  Without the two reads in `replaceConfiguration(with:)`,
+  `settingsThatCannotBeReadAreKept` and
+  `goodSettingsAreKeptWhenTheStatusCannotBeRead` failed on their expectations,
+  8 issues in all. The tree was clean again afterwards.
+- **Help page:** the built app's `cloudflare.html` is the source page, and its
+  text was read there.
+- **String Catalog export,** in `claude-kite-rest-1` too, on
+  `claude/app-audit-fixes` at `79755f1`, which contains this branch: exit 0, and
+  the exported texts match its catalog. This branch's one new text is among
+  them. So are all its others, except two that the upper branch rewords.
+
+**The KiteEngine pin, 2026-12-23.** `62b95ee` moves it from `ac1fec3` to
+`cf24256b51b0e652d201c6f29d5aee515603ad9d`, which has KiteEngine#31 (Claude-F15),
+KiteEngine#32 (Claude-F7) and KiteEngine#33. I read all three changes first: no public
+name or type changes. Evidence: `~/.claude-agent-work/evidence/Kite/16/pin-1223/`.
+
+- **Fast check** on `62b95ee985d5a54db2542d1419ded1c45ff01d39`, clean and
+  committed, with the same tools, in a new derived-data folder: run
+  `claude-kite-pin-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7992466354),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/22#issuecomment-7992517570)).
+  Build 12:25:26–12:25:42 UTC, exit 0, with no compiler
+  warnings. Tests 12:25:42–12:25:46 UTC, exit 0: 5 tests in 2 suites passed.
+- **KiteEngine's `swift test` at the pin:** its session ran it on 2026-12-22,
+  12:50:23 UTC, on `96cc2fd`, a local merge whose files are exactly those of
+  `cf24256` (tree `fbd714a48d9271868621136171d41bb72d9c298c`), with Xcode 27.3,
+  Apple Swift 6.4.4 and macOS 27.3. `swift build` and `swift test` exited 0, and
+  63 tests in 8 suites passed. Log:
+  `~/.claude-agent-work/evidence/KiteEngine/audit-2026-12-21/run-pin-1.log`.
+
+Not run: Settings with settings it can't load, on screen, and a real account
+API token. No test covers the token test itself, because it needs Cloudflare
+and the Keychain.
+
+## The token test reads the saved records — 2026-12-31
+
+Work item: Codex-42-F1 on fahlman/Kite#42. Owner: Claude. Branch:
+`claude/native-app-review`, and every branch above it. Evidence:
+`~/.claude-agent-work/evidence/Kite/16/token-test/`.
+
+**The finding:** "Test Saved Token" looked at the records on screen, then read the
+saved ones. With the last record removed by another copy of Kite, it read no
+record and still reported an active token. `3897c59` and `3d0e222` move the test to
+`testToken` in `KiteCore/TokenTest.swift`, which goes by the saved records and
+says when there is none. Its four new tests, `TokenTestTests`, use stand-ins for
+Cloudflare and the Keychain. They replace the note above that no test covers it.
+
+Everything ran on clean, committed heads, with Xcode 27.3 (`27C47`), Swift 6.4.4
+(`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`), each in a new derived-data
+folder.
+
+- **First run, failed:** `claude-kite-dec31-updates-page-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8249246473),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8249261028)),
+  08:48:14 to 08:48:48 UTC, on `3d0e222`. The build passed. Of 9 tests, 6 failed
+  with `DDNSError.storage`, older ones among them: they couldn't read back the
+  files they had just saved. The run stopped there. The display had been off since
+  10:31 PM Eastern, so the screen was probably locked. KiteEngine saves these files
+  with the option `completeFileProtectionUnlessOpen`, which can close them then.
+  Kite's own shared files are saved the same way.
+- **Second run, passed:** `claude-kite-dec31-updates-page-2`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8249318811),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8249426731)),
+  08:51 to 08:56 UTC, with the Mac unlocked and nothing changed in the code. No
+  build had a compiler warning, and every test passed:
+
+| Branch | Commit | Tests |
+| --- | --- | --- |
+| `claude/native-app-review` | `3d0e222` | 9 in 3 suites |
+| `claude/sparkle-updates` | `d82a9ae` | 20 in 5 suites |
+| `claude/app-audit-fixes` | `5916367` | 58 in 12 suites |
+| `claude/app-icon` | `0d8a230` | 58 in 12 suites |
+| `claude/publish-script` | `69d8cd3` | 59 in 12 suites |
+| `claude/check-triggers` | `ea2659e` | 60 in 13 suites |
+| `claude/localization` | `896efe6` | 68 in 14 suites |
+| `claude/engine-fixes` | `6fda794` | 63 in 14 suites |
+| `claude/engine-update` | `54ab688` | 65 in 14 suites |
+| `claude/updates-page` | `beb0e31` | 65 in 14 suites |
+
+- **Without a run of their own,** because their app and tests are the same files:
+  `claude/reservation-list` and `claude/release-script` as
+  `claude/native-app-review`, `claude/one-home` as `claude/check-triggers`, and
+  `claude/network-capability` as `claude/engine-fixes`.
+- **Fault patch** on `3d0e222`, in the second run, 08:52:09 to 08:52:26 UTC. It
+  took out the stop without a saved record, read only the first record, and didn't
+  save Cloudflare's wait. All four tests of `TokenTestTests` failed on their
+  expectations, seven issues in all. The tree was clean again afterwards.
+
+**Unverified:** Kite wasn't launched, and no real token or DNS record was used.

@@ -13,6 +13,15 @@ extension SharedStore {
         }
         return try Self(directory: group.appending(path: "Library/Application Support/DDNS", directoryHint: .isDirectory))
     }
+
+    /// Saves changed settings over the ones that are there. It reads the saved settings and
+    /// status first, so it never replaces settings that Kite couldn't show, such as a newer
+    /// version's (fahlman/Kite#27). The caller holds the run lock.
+    public func replaceConfiguration(with configuration: Configuration) throws {
+        _ = try self.configuration()
+        _ = try status()
+        try save(configuration)
+    }
 }
 
 extension UpdateCoordinator.Dependencies {

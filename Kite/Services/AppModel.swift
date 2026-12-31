@@ -16,6 +16,7 @@ final class AppModel {
     var registration: SMAppService.Status = .notRegistered
     private(set) var helperResponding = false
     var currentNetwork: NetworkBinding?
+    /// The saved settings are loaded, so they can be shown and changed.
     private(set) var ready = false
     private var starting = false
     private var checksRunning = 0
@@ -146,7 +147,8 @@ final class AppModel {
         }
     }
     func save(_ draft: Configuration, token: String? = nil, removeToken: Bool = false) async {
-        guard let store, !isSaving else { return }
+        // Until they load, the draft isn't an edit of the saved settings.
+        guard ready, let store, !isSaving else { return }
         // Stopping checks here keeps a pending network change; the check after
         // the save is still fresh, even if the save fails.
         isSaving = true; scheduler?.stop()
@@ -167,7 +169,7 @@ final class AppModel {
                 defer { withExtendedLifetime(acquired) {} }
                 // Revision first: if Keychain subsequently fails, the saved revision
                 // still invalidates old observations. We reload actual state below.
-                try store.save(value)
+                try store.replaceConfiguration(with: value)
                 if let token { try CredentialStore().replace(token) }
                 if removeToken { try CredentialStore().remove() }
             }.value
@@ -190,24 +192,13 @@ final class AppModel {
         testingToken = true; scheduler?.stop()
         defer { testingToken = false; scheduler?.schedule(after: 1) }
         do {
-            try await Task.detached {
-                let lock = try store.lock(); defer { withExtendedLifetime(lock) {} }
-                let config = try store.configuration()
-                let status = try store.status()
-                if let cooldown = status.cooldownUntil, cooldown > Date() { throw DDNSError.rateLimited(cooldown) }
-                let client = CloudflareClient(token: try CredentialStore().read())
-                let context = PassContext()
-                do {
-                    try await client.verifyToken(context: context)
-                    for record in config.records { try await client.checkRecordAccess(record, context: context) }
-                } catch {
-                    if case .rateLimited(let until) = error as? DDNSError {
-                        var saved = status; saved.cooldownUntil = until; try store.save(saved)
-                    }
-                    throw error
-                }
-            }.value
-            tokenTestMessage = "Token is active. Configured records are readable. DNS editing permission has not been tested; no DNS was changed."
+            // Reading the records tests user and account API tokens alike. Cloudflare's own token
+            // test needs a different address for each kind (fahlman/Kite#9).
+            if try await Task.detached(operation: { try await store.testToken() }).value {
+                tokenTestMessage = "Token is active. Configured records are readable. DNS editing permission has not been tested; no DNS was changed."
+            } else {
+                tokenTestMessage = "Add a DNS record first. Kite tests the token by reading your records."
+            }
         } catch { tokenTestMessage = DDNSError(error).message }
     }
     func identifyNetwork() async {

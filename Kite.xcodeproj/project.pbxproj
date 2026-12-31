@@ -418,7 +418,7 @@
 "CD8A24C41BA13849A1ADB220" = {
 "isa" = "PBXFrameworksBuildPhase";
 "buildActionMask" = "2147483647";
-"files" = ("D96BDAEBD9B4EC5C32C4940D");
+"files" = ("D96BDAEBD9B4EC5C32C4940D","654E10A1703F4945A2E0140E");
 "runOnlyForDeploymentPostprocessing" = "0";
 };
 "5FBA420A16A4873E923E8AB1" = {
@@ -469,6 +469,7 @@
 "dependencies" = ("94F019E6B57DC6E206388E30");
 "fileSystemSynchronizedGroups" = ("B97F1B0259CB68FB0A6FBD49");
 "name" = "KiteCoreTests";
+"packageProductDependencies" = ("36CFEB5C8E1A4994B9F349B5");
 "productName" = "KiteCoreTests";
 "productReference" = "F0B40B35754C86295E470F2E";
 "productType" = "com.apple.product-type.bundle.unit-test";
@@ -478,7 +479,7 @@
 "repositoryURL" = "https://github.com/fahlman/KiteEngine.git";
 "requirement" = {
 "kind" = "revision";
-"revision" = "ac1fec3baecba51a928b8ea6045ea95886f37f2b";
+"revision" = "cf24256b51b0e652d201c6f29d5aee515603ad9d";
 };
 };
 "D51A8509612A7E042DEC8E3B" = {
@@ -487,6 +488,11 @@
 "productName" = "KiteEngine";
 };
 "5542675B9EBE025CC8EF811D" = {
+"isa" = "XCSwiftPackageProductDependency";
+"package" = "D6B641D8722D34336F9CDEA6";
+"productName" = "KiteEngine";
+};
+"36CFEB5C8E1A4994B9F349B5" = {
 "isa" = "XCSwiftPackageProductDependency";
 "package" = "D6B641D8722D34336F9CDEA6";
 "productName" = "KiteEngine";
@@ -503,6 +509,10 @@
 "E3B4AD4FD51A7F4614C97BB0" = {
 "isa" = "PBXBuildFile";
 "productRef" = "194D71E60C326F4D97117C7C";
+};
+"654E10A1703F4945A2E0140E" = {
+"isa" = "PBXBuildFile";
+"productRef" = "36CFEB5C8E1A4994B9F349B5";
 };
 "FBDC4F23F93125BBEEAE800C" = {
 "isa" = "PBXGroup";
