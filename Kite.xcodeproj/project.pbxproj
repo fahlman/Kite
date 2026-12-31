@@ -335,6 +335,7 @@
 "buildSettings" = {
 "PRODUCT_NAME" = "Kite";
 "PRODUCT_MODULE_NAME" = "Kite";
+"ASSETCATALOG_COMPILER_APPICON_NAME" = "Kite";
 "PRODUCT_BUNDLE_IDENTIFIER" = "com.fahlsing.DDNS";
 "GENERATE_INFOPLIST_FILE" = "NO";
 "CODE_SIGN_ENTITLEMENTS" = "Config/Kite.entitlements";
@@ -354,6 +355,7 @@
 "buildSettings" = {
 "PRODUCT_NAME" = "Kite";
 "PRODUCT_MODULE_NAME" = "Kite";
+"ASSETCATALOG_COMPILER_APPICON_NAME" = "Kite";
 "PRODUCT_BUNDLE_IDENTIFIER" = "com.fahlsing.DDNS";
 "GENERATE_INFOPLIST_FILE" = "NO";
 "CODE_SIGN_ENTITLEMENTS" = "Config/Kite.entitlements";

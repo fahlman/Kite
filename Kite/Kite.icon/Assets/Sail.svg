@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="translate(552 440) scale(.88) rotate(20)">
+    <!-- The whole sail lies under the shaded panels, so no gap shows where they meet. -->
+    <path d="M0-350L290-90L0 350L-290-90z" fill="#ffffff"/>
+    <path d="M0-350L290-90H0z" fill="#dcebff"/>
+    <path d="M-290-90L0 350V-90z" fill="#c3dafb"/>
+    <path d="M290-90L0 350V-90z" fill="#f4f8ff"/>
+  </g>
+</svg>

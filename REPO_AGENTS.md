@@ -83,7 +83,12 @@ factually, with appropriate attribution, and give the app an original icon. The
 menu bar and the panel's header show a kite: a custom symbol in
 `Kite/Assets.xcassets`, made from Apple's custom-symbol template, which Ryan chose
 on 2026-12-14 (fahlman/Kite#6). While a check runs, the menu bar shows circling
-arrows instead.
+arrows instead. The app icon, which Finder, Login Items and Sparkle's windows
+show, is `Kite/Kite.icon`, an Icon Composer document that both app
+configurations select: a white kite on a blue sky, darker in the dark style. It's
+the recommended one of three options on
+[fahlman/Kite#16](https://github.com/fahlman/Kite/issues/16#issuecomment-7930123000),
+and Ryan can still change it; he judges it in a real build before a release.
 The name does not change the approved `com.fahlsing.DDNS` bundle identifier.
 Issue fahlman/Kite#3 records the naming decisions; its earlier
 Aerostat checks do not establish availability of Kite. The official name search
