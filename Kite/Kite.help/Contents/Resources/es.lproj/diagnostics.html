@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Consulta los resultados de la última comprobación de Kite." />
+<title>Comprobar qué ha pasado</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Ayuda de Kite</a></header>
+<main><h1>Comprobar qué ha pasado</h1>
+<p class="summary">Consulta los resultados de la última comprobación de Kite.</p>
+<p>En los ajustes de Kite, “Diagnóstico” muestra cuándo hizo Kite la última comprobación, cuál fue la última correcta y cuándo cambió un registro por última vez. Si un servicio ha pedido a Kite que espere, “Esperando hasta” muestra cuándo se reanudan las comprobaciones.</p>
+<section><h2>Resultados de los registros</h2>
+<p>Cada registro muestra su último resultado: “Ya coincide”, “Actualizado”, “Se actualizaría” (durante una simulación) o qué ha fallado. “Confirmado tras volver a conectar” también significa que se actualizó: la respuesta de Cloudflare se perdió, así que Kite volvió a leer el registro y encontró el cambio.</p>
+</section>
+<section><h2>Los resultados guardados pueden estar desactualizados</h2>
+<p>Aparece cuando los resultados pueden no ser actuales: antes de la primera comprobación, después de cambiar los ajustes, cuando una comprobación se retrasa o sigue en curso, o cuando el asistente en segundo plano no responde. Elige “Actualizar estado”, o haz clic en Kite en la barra de menús y elige “Comprobar ahora”.</p>
+</section>
+<section><h2>Direcciones detectadas</h2>
+<p>Kite oculta las direcciones públicas que ha detectado a menos que actives “Mostrar las direcciones públicas detectadas”.</p>
+</section>
+</main></body></html>

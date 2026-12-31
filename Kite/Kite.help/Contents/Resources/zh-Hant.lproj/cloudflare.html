@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="為 Kite 提供可以編輯 DNS 記錄的 Cloudflare API 權杖。" />
+<title>連接 Cloudflare</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Kite 輔助說明</a></header>
+<main><h1>連接 Cloudflare</h1>
+<p class="summary">為 Kite 提供可以編輯 DNS 記錄的 Cloudflare API 權杖。</p>
+<!-- Link to Cloudflare’s guide instead of repeating its steps: Cloudflare changes its screens, and copied steps would go out of date (fahlman/Kite#8). -->
+<section><h2>Kite 需要的權杖</h2>
+<p>Kite 需要可以編輯 DNS 記錄的 API 權杖，並且僅限於你想更新的區域。使用者權杖和帳號權杖都可以使用。Cloudflare 在<a href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/">建立 API 權杖的指南</a>中說明了如何建立權杖。</p>
+</section>
+<section><h2>儲存並測試權杖</h2>
+<p>在 Kite 的設定中，打開「Cloudflare」，貼上權杖，然後選擇「儲存權杖」。權杖會保留在這部 Mac 的鑰匙圈中。</p>
+<p>加入 DNS 記錄後，請選擇「測試已儲存的權杖」，以檢查 Cloudflare 是否接受該權杖，以及權杖能否讀取你的記錄。測試不會變更 DNS，也無法確認權杖是否有權編輯記錄。</p>
+</section>
+<section><h2>取代或移除權杖</h2>
+<p>若要使用其他權杖，請貼上該權杖並選擇「取代權杖」。選擇「移除」可刪除已儲存的權杖：在你儲存另一個權杖之前，更新會停止，而你的 DNS 記錄會保持原樣。</p>
+</section>
+<p>若要瞭解 Kite 傳送給 Cloudflare 的內容，請閱讀<a href="privacy.html">隱私權</a>。</p>
+</main></body></html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="DNSレコードを編集できるCloudflareのAPIトークンをKiteに設定します。" />
+<title>Cloudflareに接続する</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Kiteヘルプ</a></header>
+<main><h1>Cloudflareに接続する</h1>
+<p class="summary">DNSレコードを編集できるCloudflareのAPIトークンをKiteに設定します。</p>
+<!-- Link to Cloudflare’s guide instead of repeating its steps: Cloudflare changes its screens, and copied steps would go out of date (fahlman/Kite#8). -->
+<section><h2>Kiteに必要なトークン</h2>
+<p>Kiteには、DNSレコードを編集でき、更新したいゾーンだけに制限したAPIトークンが必要です。ユーザートークンとアカウントトークンのどちらも使用できます。作成方法は、Cloudflareの<a href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/">APIトークンの作成ガイド</a>で説明されています。</p>
+</section>
+<section><h2>トークンを保存してテストする</h2>
+<p>Kiteの設定で“Cloudflare”を開き、トークンをペーストして、“トークンを保存”を選択します。トークンはこのMacのキーチェーンに保管されます。</p>
+<p>DNSレコードを追加したら、“保存済みのトークンをテスト”を選択して、Cloudflareがトークンを受け付けることと、トークンでレコードを読み取れることを確認します。テストでDNSが変更されることはありません。また、トークンにレコードの編集が許可されているかどうかは確認できません。</p>
+</section>
+<section><h2>トークンを置き換える/削除する</h2>
+<p>別のトークンを使用するには、トークンをペーストして“トークンを置き換える”を選択します。保存済みのトークンを削除するには、“削除”を選択します。別のトークンを保存するまで更新は停止しますが、DNSレコードはそのまま残ります。</p>
+</section>
+<p>KiteがCloudflareに送信する内容については、<a href="privacy.html">プライバシー</a>を参照してください。</p>
+</main></body></html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="it"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Fornisci a Kite un token API di Cloudflare che possa modificare i tuoi record DNS." />
+<title>Collegare Cloudflare</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Aiuto Kite</a></header>
+<main><h1>Collegare Cloudflare</h1>
+<p class="summary">Fornisci a Kite un token API di Cloudflare che possa modificare i tuoi record DNS.</p>
+<!-- Link to Cloudflare’s guide instead of repeating its steps: Cloudflare changes its screens, and copied steps would go out of date (fahlman/Kite#8). -->
+<section><h2>Il token necessario a Kite</h2>
+<p>Kite ha bisogno di un token API che possa modificare i record DNS, limitato alle zone che vuoi aggiornare. Va bene sia un token utente sia un token dell’account. Cloudflare spiega come crearne uno nella sua <a href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/">guida alla creazione dei token API</a>.</p>
+</section>
+<section><h2>Salvare e verificare il token</h2>
+<p>Nelle impostazioni di Kite, apri “Cloudflare”, incolla il token e scegli “Salva token”. Il token resta nel portachiavi di questo Mac.</p>
+<p>Dopo aver aggiunto un record DNS, scegli “Verifica token salvato” per controllare che Cloudflare accetti il token e che questo possa leggere i tuoi record. La verifica non modifica il DNS e non può confermare che il token sia autorizzato a modificare i record.</p>
+</section>
+<section><h2>Sostituire o rimuovere il token</h2>
+<p>Per usare un altro token, incollalo e scegli “Sostituisci token”. Scegli “Rimuovi” per eliminare il token salvato: gli aggiornamenti si interrompono finché non ne salvi un altro e i tuoi record DNS restano come sono.</p>
+</section>
+<p>Per sapere cosa invia Kite a Cloudflare, leggi <a href="privacy.html">Privacy</a>.</p>
+</main></body></html>

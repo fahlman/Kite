@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Lege fest, welche vorhandenen Einträge Kite aktuell halten soll." />
+<title>DNS-Einträge wählen</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Kite-Hilfe</a></header>
+<main><h1>DNS-Einträge wählen</h1>
+<p class="summary">Lege fest, welche vorhandenen Einträge Kite aktuell halten soll.</p>
+<p>Kite aktualisiert die Adresse in vorhandenen A-Einträgen (IPv4) und AAAA-Einträgen (IPv6). Kite erstellt und löscht nie Einträge und ändert weder TTL noch Proxystatus, Kommentare oder Tags.</p>
+<section><h2>Einen Eintrag hinzufügen</h2>
+<p>Öffne in den Einstellungen von Kite „DNS-Einträge“ und wähle „Eintrag hinzufügen“. Gib die Zonen-ID, den genauen Namen des Eintrags, zum Beispiel home.example.com, und den Typ ein. Der Eintrag muss in Cloudflare bereits vorhanden sein. Wo du eine Zonen-ID findest, zeigt Cloudflare in der <a href="https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/">Anleitung zu Konto- und Zonen-IDs</a>.</p>
+<p>Deaktiviere „Aktualisierung aktivieren“, um einen Eintrag in der Liste zu behalten, ohne ihn zu aktualisieren.</p>
+</section>
+<section><h2>Einen Eintrag entfernen</h2>
+<p>Wenn du einen Eintrag aus Kite entfernst, bleibt er in Cloudflare erhalten. Kite aktualisiert ihn nur nicht mehr.</p>
+</section>
+</main></body></html>

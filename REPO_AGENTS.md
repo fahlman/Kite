@@ -183,7 +183,8 @@ with the result.
   clean, and never commit it.
 - *Repeats:* for a change to timing or concurrency, to show a race is gone. Say
   how many runs and why.
-- *The String Catalog export:* after user-visible text changes.
+- *The String Catalog export:* after user-visible text changes. The change also
+  brings the text's translations ([Languages](#languages)).
 
 **Reusing a result.** Keep each result under the commit it ran on, and reuse it
 for the same commit, settings and dependencies instead of running it again. A
@@ -380,3 +381,27 @@ taken back: check the commit before pushing one.
 - **Number fields** hold text, read when it's saved, because a field bound to the
   number keeps the old number when the text isn't one, and drops decimals,
   without a word.
+
+### Languages
+
+Kite, its Help and its notifications come in the twelve languages that the
+[shared rules](https://github.com/fahlman/AgentGuidelines/blob/main/guides/AGENTS.md#1-building-mac-software)
+list, Ryan's choice of 2026-12-21 for all his Mac apps. The project file's
+`knownRegions` holds them for Kite, and the tests hold the String Catalog and the
+Help Book to it.
+
+- **A change to user-visible text changes it in every language,** in the same
+  pull request. Settle the English first, then translate it.
+- **Each text's comment tells translators** where it appears and what it means
+  when the words alone don't say, such as whether an "update" is of DNS or of
+  Kite.
+- **Use macOS's own words** in each language for what macOS names, such as Login
+  Items, Keychain and Settings, and its form of address. macOS's `.loctable`
+  files hold them, and `plutil` reads those.
+- **Don't translate names,** such as Kite and Cloudflare. The catalog marks a
+  text that is only a name with `shouldTranslate`.
+- **Someone who didn't write a translation reads it** next to the English before
+  it's merged. Say in `Docs/VALIDATION.md` who read it, and don't claim more: a
+  reading by an agent isn't one by a native speaker.
+
+Release notes, and the documents on GitHub, are in English only.

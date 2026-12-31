@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-Hans"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="告诉 Kite 要让哪些现有记录保持最新。" />
+<title>选取 DNS 记录</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Kite 帮助</a></header>
+<main><h1>选取 DNS 记录</h1>
+<p class="summary">告诉 Kite 要让哪些现有记录保持最新。</p>
+<p>Kite 会更新现有 A（IPv4）和 AAAA（IPv6）记录中的地址。它绝不会在 Cloudflare 中创建或删除记录，也不会更改记录的 TTL、代理状态、备注或标签。</p>
+<section><h2>添加记录</h2>
+<p>在 Kite 的设置中，打开“DNS 记录”，然后选取“添加记录”。输入区域 ID、记录的准确名称（例如 home.example.com）及其类型。该记录必须已存在于 Cloudflare 中。Cloudflare 在<a href="https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/">账户 ID 和区域 ID 指南</a>中说明了在哪里可以找到区域 ID。</p>
+<p>关闭“启用更新”可将记录保留在列表中而不更新它。</p>
+</section>
+<section><h2>移除记录</h2>
+<p>从 Kite 中移除的记录仍会保留在 Cloudflare 中，只是 Kite 不再更新它。</p>
+</section>
+</main></body></html>

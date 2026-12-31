@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Indica a Kite qué registros existentes debe mantener actualizados." />
+<title>Elegir registros DNS</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Ayuda de Kite</a></header>
+<main><h1>Elegir registros DNS</h1>
+<p class="summary">Indica a Kite qué registros existentes debe mantener actualizados.</p>
+<p>Kite actualiza la dirección de registros A (IPv4) y AAAA (IPv6) existentes. Nunca crea ni elimina registros en Cloudflare, y no cambia su TTL, estado de proxy, comentarios ni etiquetas.</p>
+<section><h2>Añadir un registro</h2>
+<p>En los ajustes de Kite, abre “Registros DNS” y elige “Añadir registro”. Introduce el ID de zona, el nombre exacto del registro, como home.example.com, y su tipo. El registro ya debe existir en Cloudflare. Cloudflare muestra dónde encontrar un ID de zona en su <a href="https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/">guía sobre los ID de cuenta y de zona</a>.</p>
+<p>Desactiva “Activar actualizaciones” para mantener un registro en la lista sin actualizarlo.</p>
+</section>
+<section><h2>Eliminar un registro de Kite</h2>
+<p>Al eliminar un registro de Kite, este sigue en Cloudflare. Kite simplemente deja de actualizarlo.</p>
+</section>
+</main></body></html>

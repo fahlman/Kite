@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Укажите, какие существующие записи Kite должно обновлять." />
+<title>Выбор записей DNS</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Справка Kite</a></header>
+<main><h1>Выбор записей DNS</h1>
+<p class="summary">Укажите, какие существующие записи Kite должно обновлять.</p>
+<p>Kite обновляет адрес в существующих записях A (IPv4) и AAAA (IPv6). Приложение никогда не создает и не удаляет записи в Cloudflare и не меняет их TTL, статус прокси, комментарии и теги.</p>
+<section><h2>Добавление записи</h2>
+<p>В настройках Kite откройте раздел «Записи DNS» и выберите «Добавить запись». Введите ID зоны, точное имя записи, например home.example.com, и ее тип. Запись уже должна существовать в Cloudflare. Cloudflare показывает, где найти ID зоны, в <a href="https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/">руководстве по ID учетных записей и зон</a>.</p>
+<p>Выключите «Включить обновления», чтобы оставить запись в списке, но не обновлять ее.</p>
+</section>
+<section><h2>Удаление записи из Kite</h2>
+<p>Запись, удаленная из Kite, остается в Cloudflare. Kite просто перестает ее обновлять.</p>
+</section>
+</main></body></html>

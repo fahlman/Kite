@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="nl"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Geef Kite een Cloudflare-API-token waarmee je DNS-records kunnen worden gewijzigd." />
+<title>Cloudflare koppelen</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Kite Help</a></header>
+<main><h1>Cloudflare koppelen</h1>
+<p class="summary">Geef Kite een Cloudflare-API-token waarmee je DNS-records kunnen worden gewijzigd.</p>
+<!-- Link to Cloudflare’s guide instead of repeating its steps: Cloudflare changes its screens, and copied steps would go out of date (fahlman/Kite#8). -->
+<section><h2>Het token dat Kite nodig heeft</h2>
+<p>Kite heeft een API-token nodig waarmee DNS-records kunnen worden gewijzigd en dat is beperkt tot de zones die Kite moet bijwerken. Een gebruikerstoken en een accounttoken werken allebei. In de <a href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/">handleiding voor het aanmaken van API-tokens</a> legt Cloudflare uit hoe je er een aanmaakt.</p>
+</section>
+<section><h2>Het token bewaren en testen</h2>
+<p>Open ‘Cloudflare’ in de instellingen van Kite, plak het token en kies ‘Bewaar token’. Het token blijft in de sleutelhanger van deze Mac.</p>
+<p>Nadat je een DNS-record hebt toegevoegd, kies je ‘Test bewaard token’ om te controleren of Cloudflare het token accepteert en of je records ermee kunnen worden gelezen. De test wijzigt niets aan DNS en kan niet bevestigen dat het token records mag wijzigen.</p>
+</section>
+<section><h2>Het token vervangen of verwijderen</h2>
+<p>Als je een ander token wilt gebruiken, plak je dat en kies je ‘Vervang token’. Kies ‘Verwijder’ om het bewaarde token te verwijderen: het bijwerken stopt totdat je een ander token bewaart, en je DNS-records blijven zoals ze zijn.</p>
+</section>
+<p>In <a href="privacy.html">Privacy</a> lees je wat Kite naar Cloudflare stuurt.</p>
+</main></body></html>

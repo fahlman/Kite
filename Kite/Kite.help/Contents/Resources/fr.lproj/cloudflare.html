@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Donnez à Kite un jeton d’API Cloudflare autorisé à modifier vos enregistrements DNS." />
+<title>Connecter Cloudflare</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Aide Kite</a></header>
+<main><h1>Connecter Cloudflare</h1>
+<p class="summary">Donnez à Kite un jeton d’API Cloudflare autorisé à modifier vos enregistrements DNS.</p>
+<!-- Link to Cloudflare’s guide instead of repeating its steps: Cloudflare changes its screens, and copied steps would go out of date (fahlman/Kite#8). -->
+<section><h2>Le jeton dont Kite a besoin</h2>
+<p>Kite a besoin d’un jeton d’API autorisé à modifier les enregistrements DNS et limité aux zones que vous souhaitez mettre à jour. Un jeton d’utilisateur ou un jeton de compte convient. Cloudflare explique comment en créer un dans son <a href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/">guide de création de jetons d’API</a>.</p>
+</section>
+<section><h2>Enregistrer et tester le jeton</h2>
+<p>Dans les réglages de Kite, ouvrez « Cloudflare », collez le jeton, puis choisissez « Enregistrer le jeton ». Le jeton reste dans le trousseau de ce Mac.</p>
+<p>Après avoir ajouté un enregistrement DNS, choisissez « Tester le jeton enregistré » pour vérifier que Cloudflare accepte le jeton et qu’il permet de lire vos enregistrements. Le test ne modifie pas le DNS et ne peut pas confirmer que le jeton est autorisé à modifier des enregistrements.</p>
+</section>
+<section><h2>Remplacer ou supprimer le jeton</h2>
+<p>Pour utiliser un autre jeton, collez-le, puis choisissez « Remplacer le jeton ». Choisissez « Supprimer » pour supprimer le jeton enregistré : les mises à jour s’arrêtent jusqu’à ce que vous en enregistriez un autre, et vos enregistrements DNS restent tels quels.</p>
+</section>
+<p>Pour savoir ce que Kite envoie à Cloudflare, consultez <a href="privacy.html">Confidentialité</a>.</p>
+</main></body></html>

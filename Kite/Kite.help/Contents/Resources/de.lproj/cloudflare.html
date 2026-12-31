@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Gib Kite ein Cloudflare-API-Token, das deine DNS-Einträge bearbeiten darf." />
+<title>Cloudflare verbinden</title>
+<link rel="stylesheet" href="../Shared/help.css" />
+</head><body>
+<header><a href="index.html">Kite-Hilfe</a></header>
+<main><h1>Cloudflare verbinden</h1>
+<p class="summary">Gib Kite ein Cloudflare-API-Token, das deine DNS-Einträge bearbeiten darf.</p>
+<!-- Link to Cloudflare’s guide instead of repeating its steps: Cloudflare changes its screens, and copied steps would go out of date (fahlman/Kite#8). -->
+<section><h2>Welches Token Kite benötigt</h2>
+<p>Kite benötigt ein API-Token, das DNS-Einträge bearbeiten darf und auf die Zonen beschränkt ist, die Kite aktualisieren soll. Ein Benutzertoken funktioniert ebenso wie ein Kontotoken. Wie du eines erstellst, erklärt Cloudflare in der <a href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/">Anleitung zum Erstellen von API-Tokens</a>.</p>
+</section>
+<section><h2>Das Token sichern und testen</h2>
+<p>Öffne in den Einstellungen von Kite „Cloudflare“, setze das Token ein und wähle „Token sichern“. Das Token bleibt im Schlüsselbund dieses Mac.</p>
+<p>Sobald du einen DNS-Eintrag hinzugefügt hast, kannst du mit „Gesichertes Token testen“ prüfen, ob Cloudflare das Token akzeptiert und ob es deine Einträge lesen kann. Der Test ändert nichts an DNS. Ob das Token Einträge bearbeiten darf, kann er nicht bestätigen.</p>
+</section>
+<section><h2>Das Token ersetzen oder entfernen</h2>
+<p>Wenn du ein anderes Token verwenden möchtest, setze es ein und wähle „Token ersetzen“. Mit „Entfernen“ löschst du das gesicherte Token. Danach wird nicht mehr aktualisiert, bis du ein anderes sicherst. Deine DNS-Einträge bleiben, wie sie sind.</p>
+</section>
+<p>Was Kite an Cloudflare sendet, erfährst du unter <a href="privacy.html">Datenschutz</a>.</p>
+</main></body></html>
