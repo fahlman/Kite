@@ -258,12 +258,15 @@ moves that pin, also run KiteEngine's `swift test` at the pinned commit (see its
   its own Kite PR.
 - **Sparkle** updates installed copies ([App updates](PLAN.md#app-updates)). It's
   the one third-party dependency, and only the app target links it.
-  - The project pins 2.11.1 by its commit,
-    `7653e0fd5fedeac1951de8059ca891396f8b808c`. That's also the oldest version
+  - The project pins 2.11.2 by its commit,
+    `436ee087635f9632a2337e3f8ad0d91a6daeff65`. That's also the oldest version
     Kite accepts. 2.11.0 closed a way out of the sandbox
     ([GHSA-rw5q-p75w-q253](https://github.com/sparkle-project/Sparkle/security/advisories/GHSA-rw5q-p75w-q253)),
-    and 2.11.1 fixed memory errors in applying partial updates
-    ([GHSA-gp69-q8j4-86h7](https://github.com/sparkle-project/Sparkle/security/advisories/GHSA-gp69-q8j4-86h7)).
+    2.11.1 fixed memory errors in applying partial updates
+    ([GHSA-gp69-q8j4-86h7](https://github.com/sparkle-project/Sparkle/security/advisories/GHSA-gp69-q8j4-86h7)),
+    and 2.11.2 closed a way to root access through apps without a team's
+    signature
+    ([GHSA-x8vx-9cjg-vr2f](https://github.com/sparkle-project/Sparkle/security/advisories/GHSA-x8vx-9cjg-vr2f)).
   - It's under the MIT License, with parts under similar ones. The app carries
     them in `Kite/Licenses/Sparkle License.txt`. Replace that file when the pin
     moves.
