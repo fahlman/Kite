@@ -1964,3 +1964,9 @@ folder.
   expectations, seven issues in all. The tree was clean again afterwards.
 
 **Unverified:** Kite wasn't launched, and no real token or DNS record was used.
+
+**On `claude/engine-update`,** the token test asks `UpdateStatus` how long to wait,
+as the checks do, so a wait saved while the clock was ahead doesn't stop it.
+`aWaitThatALaterClockSavedDoesNotStopTheTest` covers that. A second fault patch, in
+the same run on `54ab688`, 08:55:33 to 08:55:51 UTC, put the plain date comparison
+back: that test failed, one issue, and the tree was clean again afterwards.
