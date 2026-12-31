@@ -11,21 +11,14 @@ import KiteCore
 /// forward; SwiftGuard uses the same call. Once SwiftUI can bring an app forward, this file goes.
 enum OwnBundle {
     private static let logger = Logger(subsystem: AppIdentity.app, category: "OwnBundle")
-    @MainActor private static var lastRequest: ContinuousClock.Instant?
-
-    /// Whether Kite itself asked in the last two seconds. macOS reports that request to the app the
-    /// same way as a click on its Dock icon, and says nothing about who asked.
-    @MainActor static var justAsked: Bool {
-        lastRequest.map { $0.duration(to: .now) < .seconds(2) } ?? false
-    }
 
     /// Asks macOS to open Kite, which brings the running app in front of the others. If
     /// macOS can't, the window stays where it opened and nothing else changes, so the failure
-    /// is only logged.
+    /// is only logged. The request says that it's Kite's own, so nothing takes it for a click.
     static func comeForward() async {
-        await MainActor.run { lastRequest = .now }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
+        configuration.appleEvent = ReopenRequest.own()
         let failure: (any Error)? = await withCheckedContinuation { continuation in
             NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
                 continuation.resume(returning: error)
