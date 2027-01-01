@@ -1932,3 +1932,63 @@ folder.
   expectations, seven issues in all. The tree was clean again afterwards.
 
 **Unverified:** Kite wasn't launched, and no real token or DNS record was used.
+
+## A Dock click is never taken for Kite's own request — 2027-01-01
+
+Work item: Codex-43-F1 on fahlman/Kite#43. Owner: Claude. Branch:
+`claude/sparkle-updates`, and every branch above it. Evidence:
+`~/.claude-agent-work/evidence/Kite/43/reopen/`.
+
+**The finding:** Kite asks macOS to open Kite to bring its Settings window forward,
+and told that request from a click on its Dock icon by time. For two seconds after
+it, a real click was lost. `1302650` and `e5a4d18` put a label in the Apple event
+of Kite's own request (`ReopenRequest` in KiteCore) and take the clock out. A
+reopen without the label counts as a click.
+
+Everything used Xcode 27.3 (`27C47`), Swift 6.4.4 (`swiftlang-6.4.4.3.6`) and
+macOS 27.3 (`26C62`).
+
+- **Builds and tests:** `claude-kite-dec31-reopen-light-1`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/121#issuecomment-8262676458),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/121#issuecomment-8262748972)),
+  18:48:26 to 18:51:52 UTC on 2026-12-31, on clean, committed heads, each in a new
+  derived-data folder. No build had a compiler warning, and every test passed:
+
+| Branch | Commit | Tests |
+| --- | --- | --- |
+| `claude/sparkle-updates` | `e5a4d18` | 25 in 6 suites |
+| `claude/app-audit-fixes` | `bde46c2` | 63 in 13 suites |
+| `claude/app-icon` | `c7d7a24` | 63 in 13 suites |
+| `claude/publish-script` | `6b1eddf` | 64 in 13 suites |
+| `claude/check-triggers` | `ab85275` | 65 in 14 suites |
+| `claude/localization` | `c2a2d72` | 73 in 15 suites |
+| `claude/engine-fixes` | `b72116b` | 68 in 15 suites |
+| `claude/engine-update` | `90edf88` | 70 in 15 suites |
+| `claude/updates-page` | `5576d80` | 70 in 15 suites |
+| `claude/sparkle-2-11-2` | `f84f597` | 70 in 15 suites |
+
+- **Without a run of their own,** because their app and tests are the same files:
+  `claude/one-home` as `claude/check-triggers`, and `claude/network-capability` as
+  `claude/engine-fixes`.
+- **Fault patch** on `e5a4d18`, in the same run, 18:48:46 to 18:49:03 UTC. All five
+  tests of `ReopenRequestTests` failed on their expectations, six issues in all.
+  The tree was clean again afterwards.
+- **Whether macOS passes the label on,** which a unit test can't show:
+  `claude-kite-jan1-reopen-2`
+  ([active](https://github.com/fahlman/AgentGuidelines/issues/121#issuecomment-8283052560),
+  [released](https://github.com/fahlman/AgentGuidelines/issues/121#issuecomment-8283059727)),
+  at 14:21 UTC on 2027-01-01, exit 0. A small sandboxed test app, not Kite, used
+  the same `ReopenRequest.swift` and asked macOS to open itself the way Kite does.
+  - All three of its own labeled requests arrived with the label, in the running
+    app and without an error, once without and twice with a Dock icon. Each brought
+    the app in front.
+  - Another open request, sent with the `open` tool right after the third, arrived
+    0.1 seconds later without the label and counted as a click.
+  - Its own request without the label, as Kite's was before the fix, counted as a
+    click, so it's the label that tells them apart.
+  - Calling `activate()` alone didn't bring the app in front, so Kite still asks
+    macOS to open it.
+
+**Unverified:** Kite itself wasn't launched. A click on its real Dock icon while a
+new version waits can't be tried until Kite has its update key.
+`Docs/Releasing.md` lists those steps for the screen session.
