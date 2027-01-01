@@ -1971,6 +1971,37 @@ as the checks do, so a wait saved while the clock was ahead doesn't stop it.
 the same run on `54ab688`, 08:55:33 to 08:55:51 UTC, put the plain date comparison
 back: that test failed, one issue, and the tree was clean again afterwards.
 
+## The Updates page every app with Sparkle has — 2026-12-31
+
+Work item: fahlman/Kite#16. Owner: Claude. Branch: `claude/updates-page`, on
+`claude/engine-update`. Evidence:
+`~/.claude-agent-work/evidence/Kite/16/updates-page/`.
+
+`1e6b822` gives Settings a last tab, Updates, with one switch, and calls the tab
+about DNS updates General. Everything ran on
+`beb0e3141069c5b229a39d1775172da2dab9a26b`, clean and committed, with Xcode 27.3
+(`27C47`), Swift 6.4.4 (`swiftlang-6.4.4.3.6`) and macOS 27.3 (`26C62`), as the last
+part of run `claude-kite-dec31-updates-page-2`
+([active](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8249318811),
+[released](https://github.com/fahlman/AgentGuidelines/issues/101#issuecomment-8249426731)).
+
+- **Fast check,** in a new derived-data folder. The build ended at 08:56:11 UTC,
+  exit 0, with no compiler warnings. The tests ended at 08:56:17 UTC, exit 0: 65
+  tests in 14 suites passed.
+- **Fault patch,** 08:56:17 to 08:56:34 UTC. The tab's old name was put back in the
+  English `privacy.html` and the German `updates.html`. `helpUsesTheAppsWords`
+  failed for both, two issues, and the tree was clean again afterwards.
+- **String Catalog export,** 08:56:34 to 08:56:46 UTC, exit 0. It lists the catalog's
+  145 texts, one of them with its four plural parts besides, and changed nothing in
+  the checkout.
+- **Help:** every page in the built app is the checkout's, and the Help Book's
+  version there is 16.
+
+**Unverified:** Kite wasn't launched, so nobody has seen the Settings window. Its
+size on each tab needs a look, since the four older tabs now set it themselves. The
+new tab shows only once Kite has its update key. No native speaker has read the
+translations.
+
 ## A Dock click is never taken for Kite's own request — 2027-01-01
 
 Work item: Codex-43-F1 on fahlman/Kite#43. Owner: Claude. Branch:

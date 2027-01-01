@@ -15,7 +15,7 @@ import KiteCore
         "cloudflare.html": ["Save Token", "Test Saved Token", "Replace Token", "Remove…"],
         "records.html": ["DNS Records", "Add Record", "Enable updates"],
         "updates.html": [
-            "Updates", "Save Changes", "Open at Login", "Check Now", "Keep updating when Kite is closed",
+            "General", "Save Changes", "Open at Login", "Check Now", "Keep updating when Kite is closed",
             "Follow current connection", "Designated network only", "Use Current Network",
             "Dry run — preview changes without updating DNS", "Diagnostics",
         ],
@@ -24,7 +24,7 @@ import KiteCore
             "Confirmed after reconnecting", "Refresh Status", "Check Now", "Show observed public addresses",
         ],
         "privacy.html": [
-            "Diagnostics", "Updates", "Keep updating when Kite is closed", "Save Changes", "Remove…",
+            "Diagnostics", "General", "Keep updating when Kite is closed", "Save Changes", "Remove…",
         ],
     ]
     /// Labels that a page explains under a heading with the same words.

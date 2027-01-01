@@ -6,18 +6,25 @@ struct SettingsView: View {
     @Bindable var model: AppModel
     var loginItem: LoginItem
     var updater: AppUpdater
-    /// The Updates tab's unsaved changes. The window keeps them, because the tab appears anew each time
+    /// The General tab's unsaved changes. The window keeps them, because the tab appears anew each time
     /// someone comes back to it from another.
     @State private var edits = UpdateEdits(Configuration())
     var body: some View {
         TabView {
-            CloudflareSettings(model: model).tabItem { Label("Cloudflare", systemImage: "key") }
-            RecordsSettings(model: model).tabItem { Label("DNS Records", systemImage: "list.bullet.rectangle") }
-            UpdateSettings(model: model, loginItem: loginItem, updater: updater, edits: $edits).tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
-            DiagnosticsSettings(model: model).tabItem { Label("Diagnostics", systemImage: "waveform.path.ecg") }
+            Tab("Cloudflare", systemImage: "key") { settingsPage(CloudflareSettings(model: model)) }
+            Tab("DNS Records", systemImage: "list.bullet.rectangle") { settingsPage(RecordsSettings(model: model)) }
+            Tab("General", systemImage: "gearshape") {
+                settingsPage(GeneralSettings(model: model, loginItem: loginItem, edits: $edits))
+            }
+            Tab("Diagnostics", systemImage: "waveform.path.ecg") { settingsPage(DiagnosticsSettings(model: model)) }
+            // Always last, with nothing of Kite's own on it, as in every app that uses Sparkle.
+            if updater.isOn {
+                Tab("Updates", systemImage: "arrow.down.circle") {
+                    UpdatesPage(checksAutomatically: Binding(get: { updater.checksAutomatically }, set: { updater.setChecksAutomatically($0) }),
+                                appName: "Kite")
+                }
+            }
         }
-        .padding(16).frame(width: 640, height: 520)
-        .disabled(model.isSaving || !model.ready)
         .onAppear { edits = UpdateEdits(model.configuration) }
         // Unsaved changes give way only when the settings they're about have changed, not when a record
         // or a token was saved.
@@ -28,6 +35,12 @@ struct SettingsView: View {
         .alert("Kite", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: { if let message = model.errorMessage { Text(message) } }
+    }
+
+    /// A page about Kite's own settings. They wait until Kite has read them, and while it saves.
+    private func settingsPage(_ page: some View) -> some View {
+        page.padding(16).frame(width: 640, height: 520)
+            .disabled(model.isSaving || !model.ready)
     }
 }
 
