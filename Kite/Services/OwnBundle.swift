@@ -14,10 +14,11 @@ enum OwnBundle {
 
     /// Asks macOS to open Kite, which brings the running app in front of the others. If
     /// macOS can't, the window stays where it opened and nothing else changes, so the failure
-    /// is only logged.
+    /// is only logged. The request says that it's Kite's own, so nothing takes it for a click.
     static func comeForward() async {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
+        configuration.appleEvent = ReopenRequest.own()
         let failure: (any Error)? = await withCheckedContinuation { continuation in
             NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
                 continuation.resume(returning: error)

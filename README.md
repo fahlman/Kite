@@ -10,9 +10,11 @@ source code is licensed under the [MIT License](LICENSE).
 ## Build and run
 
 Requires Apple Silicon, macOS 27.3 and Xcode 27.3, which builds with its own
-Swift 6.4.4. Development signing uses team `PUT2KYMV2W`. Xcode fetches Kite's
-engine, the public KiteEngine package (`fahlman/KiteEngine`), at the exact
-commit the project pins. No third-party packages are required.
+Swift 6.4.4. Development signing uses team `PUT2KYMV2W`. Xcode fetches two
+packages, each at the exact commit the project pins: Kite's engine, the public
+KiteEngine package (`fahlman/KiteEngine`), and
+[Sparkle](https://sparkle-project.org), which will update installed copies. It
+stays off in development builds.
 
 ```sh
 ./Scripts/build-and-run.swift --verify
@@ -22,7 +24,8 @@ xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -destinatio
 The Codex Run action uses the same Swift build-and-run script. You can also open
 `Kite.xcodeproj` and select the shared Kite scheme.
 If background updates are enabled, turn them off and save in Settings before
-rebuilding a changed helper. Re-enable them after launching the new build.
+rebuilding a changed helper under the same build number. Re-enable them after
+launching the new build.
 
 ## Set up
 
