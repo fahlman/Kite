@@ -101,7 +101,8 @@ The script does six things, and stops at the first step that fails:
    - Each approved profile has to be an installed, unexpired Developer ID
      profile for its bundle, and accept the approved certificate and no other.
      So no other identity can sign with it, older or newer. It also has to allow
-     every capability that its bundle claims.
+     every one of Apple's capabilities (`com.apple.developer.*`) that its bundle
+     claims.
    - The notarytool profile has to work.
 2. **Archives** the Release configuration in a new build folder,
    `~/Library/Caches/Kite/Package.*`. It keeps that folder and prints its

@@ -87,4 +87,15 @@ import KiteEngine
         }
         #expect(await cloudflare.requests == 1)
     }
+
+    /// After the Mac's clock is set back, a wait that the later clock saved doesn't hold the test back.
+    @Test func aWaitThatALaterClockSavedDoesNotStopTheTest() async throws {
+        let store = try Self.makeStore(records: "home.example.com")
+        defer { try? FileManager.default.removeItem(at: store.directory) }
+        var status = UpdateStatus()
+        status.lastCheck = Date(timeIntervalSinceNow: 3600); status.cooldownUntil = Date(timeIntervalSinceNow: 7200)
+        try store.save(status)
+        let tested = try await store.testToken({ "fixture" }, transport: Cloudflare(200))
+        #expect(tested)
+    }
 }

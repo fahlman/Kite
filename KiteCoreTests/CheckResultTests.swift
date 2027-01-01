@@ -43,7 +43,7 @@ import KiteEngine
 
     /// The engine doesn't check again until an edit or a manual check, so a day later this is still
     /// what the person needs to know.
-    @Test(arguments: [DDNSError.authentication, .missingToken, .keychain(-25308)])
+    @Test(arguments: [DDNSError.authentication, .missingToken])
     func aCredentialProblemStaysTheReason(problem: DDNSError) {
         var status = self.status(.stopped(problem)); status.blockedRevision = configuration.revision
         #expect(status.holdReason(for: configuration, now: checked + 86_400) == problem)
@@ -60,13 +60,23 @@ import KiteEngine
         #expect(status.holdReason(for: configuration, now: until) == nil)
     }
 
+    /// Set back an hour or a year, the Mac's clock must not keep Kite waiting for a date that the
+    /// later clock saved.
+    @Test func aWaitThatALaterClockSavedDoesNotCount() {
+        var status = self.status(.allMatch); status.cooldownUntil = checked + 3_600
+        #expect(status.serviceWait(for: configuration, now: checked - 60) == nil)
+        #expect(status.holdReason(for: configuration, now: checked - 60) == nil)
+    }
+
     @Test func aProblemOnlyThePersonCanEndComesFirst() {
         var status = self.status(.stopped(.authentication)); status.blockedRevision = configuration.revision
         status.cooldownUntil = checked + 3_600
         #expect(status.holdReason(for: configuration, now: checked) == .authentication)
+        // Check Now and a token test get past the problem, but not past the wait.
+        #expect(status.serviceWait(for: configuration, now: checked) == checked + 3_600)
     }
 
-    @Test(arguments: [UpdateStatus.Summary.allMatch, .stopped(.timeout), .needAttention(failed: 1, of: 2)])
+    @Test(arguments: [UpdateStatus.Summary.allMatch, .stopped(.timeout), .stopped(.keychain(-25308)), .needAttention(failed: 1, of: 2)])
     func otherwiseChecksGoOn(summary: UpdateStatus.Summary) {
         #expect(self.status(summary).holdReason(for: configuration, now: checked) == nil)
     }

@@ -35,9 +35,8 @@ final class HelperHost {
             ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] == AppIdentity.helper
         }
         scheduler = CheckScheduler(
-            check: { manual, fresh in try await .checked(coordinator.check(manual: manual, freshContext: fresh)) },
+            coordinator: coordinator,
             delay: { outcome in CheckScheduler.helperDelay(after: outcome) },
-            cancelPass: { await coordinator.cancel() },
             // Whatever a due date or a server limit says, the helper's checks
             // come at least five seconds apart.
             minimumDelay: 5)

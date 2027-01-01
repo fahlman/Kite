@@ -231,7 +231,7 @@ final class AppModel {
         var latest = first
         for _ in 0..<20 {
             // During a server's wait, no check runs.
-            if let until = latest.status?.cooldownUntil, until > Date() { return latest }
+            if latest.status?.serviceWait(for: configuration) != nil { return latest }
             if latest.status?.isFinishedCheck(after: first.status, of: configuration) == true { return latest }
             try await Task.sleep(for: .seconds(1))
             latest = try await HelperClient.send(HelperRequest(.status))
