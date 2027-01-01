@@ -276,7 +276,7 @@ final class AppModel {
         try await Task.detached {
             // Revision first: if Keychain subsequently fails, the saved revision
             // still invalidates old observations. We reload actual state below.
-            try store.replaceConfiguration(with: configuration)
+            try store.save(configuration)
             if let token { try CredentialStore().replace(token) }
             if removeToken { try CredentialStore().remove() }
         }.value
